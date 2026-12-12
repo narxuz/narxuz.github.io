@@ -1,0 +1,72 @@
+/* Translations for the side cart, shopping-list sync and the add buttons around the site (EN / RU / UZ). */
+(function () {
+  'use strict';
+  const L = window.NARX_I18N;
+  const T = {
+    'cart.title': ['Shopping cart', 'Корзина', 'Savat'],
+    'cart.open': ['Shopping cart, {n} items', 'Корзина, товаров: {n}', 'Savat, {n} ta mahsulot'],
+    'cart.openEmpty': ['Shopping cart, empty', 'Корзина пуста', 'Savat bo‘sh'],
+    'cart.close': ['Close cart', 'Закрыть корзину', 'Savatni yopish'],
+    'cart.sub': ['{p} · {u}', '{p} · {u}', '{p} · {u}'],
+    'cart.wProd': ['product|products', 'товар|товара|товаров', 'mahsulot'],
+    'cart.wUnit': ['unit|units', 'шт.|шт.|шт.', 'dona'],
+    'cart.list': ['Shopping list', 'Список покупок', 'Xarid ro‘yxati'],
+    'cart.newList': ['New list', 'Новый список', 'Yangi ro‘yxat'],
+    'cart.empty': ['Your cart is empty', 'Корзина пуста', 'Savat bo‘sh'],
+    'cart.emptyD': ['Add products from search, product pages or price tables. They go into your active shopping list, “{b}”.', 'Добавляйте товары из поиска, со страниц товаров и из таблиц цен. Они попадают в активный список «{b}».', 'Mahsulotlarni qidiruv, mahsulot sahifalari yoki narx jadvallaridan qo‘shing. Ular faol ro‘yxatga — «{b}» — tushadi.'],
+    'cart.browse': ['Browse products', 'Смотреть товары', 'Mahsulotlarni ko‘rish'],
+    'cart.added': ['Added: {x}', 'Добавлено: {x}', 'Qo‘shildi: {x}'],
+    'cart.addedMore': ['{x}: quantity is now {q}', '{x}: теперь {q} шт.', '{x}: endi {q} dona'],
+    'cart.justAdded': ['Just added', 'Только что добавлено', 'Hozirgina qo‘shildi'],
+    'cart.remove': ['Remove {x}', 'Удалить: {x}', 'Olib tashlash: {x}'],
+    'cart.undo': ['Undo', 'Отменить', 'Bekor qilish'],
+    'cart.clear': ['Clear list', 'Очистить список', 'Ro‘yxatni tozalash'],
+    'cart.clearT': ['Clear “{b}”?', 'Очистить «{b}»?', '«{b}» tozalansinmi?'],
+    'cart.clearD': ['All {n} products will be removed from this list. You can undo straight after.', 'Из списка будут удалены все товары ({n}). Сразу после этого действие можно отменить.', 'Ro‘yxatdagi barcha mahsulotlar ({n}) olib tashlanadi. Darhol bekor qilish mumkin.'],
+    'cart.cleared': ['List cleared', 'Список очищен', 'Ro‘yxat tozalandi'],
+    'cart.restored': ['Restored', 'Восстановлено', 'Qaytarildi'],
+    'cart.each': ['{p} each', '{p} за шт.', 'donasi {p}'],
+    'cart.subtotal': ['Subtotal', 'Сумма', 'Oraliq jami'],
+    'cart.unavailable': ['Price unavailable', 'Цена недоступна', 'Narx mavjud emas'],
+    'cart.unavailD': ['NARX has no current price for this product, so it is not in the total.', 'В NARX нет актуальной цены на этот товар, поэтому он не входит в сумму.', 'NARXda bu mahsulotning joriy narxi yo‘q, shuning uchun u jamiga kirmagan.'],
+    'cart.lowestOf': ['Lowest of {n} current prices', 'Самая низкая из {n} актуальных цен', '{n} ta joriy narxning eng arzoni'],
+    'cart.onlyOffer': ['Only current price in NARX', 'Единственная актуальная цена в NARX', 'NARXdagi yagona joriy narx'],
+    'cart.yourPick': ['Store you chose', 'Выбранный вами магазин', 'Siz tanlagan do‘kon'],
+    'cart.lost': ['The store you chose has no current price; the lowest is shown.', 'У выбранного магазина нет актуальной цены; показана самая низкая.', 'Tanlangan do‘konda joriy narx yo‘q; eng arzoni ko‘rsatilgan.'],
+    'cart.srcLabel': ['Price source for {x}', 'Источник цены: {x}', '{x} uchun narx manbai'],
+    'cart.srcAuto': ['Lowest current price (automatic)', 'Самая низкая цена (авто)', 'Eng arzon narx (avto)'],
+    'cart.sumProducts': ['Different products', 'Разных товаров', 'Turli mahsulotlar'],
+    'cart.sumUnits': ['Units', 'Штук всего', 'Jami dona'],
+    'cart.total': ['Estimated total', 'Ориентировочная сумма', 'Taxminiy jami'],
+    'cart.totalMulti': ['Adds up the price shown for each item, from {n} different stores ({r}). It is not one shop’s bill: compare the basket to see the total at each store.', 'Сумма цен, показанных у каждого товара, из {n} разных магазинов ({r}). Это не чек одного магазина: сравните корзину, чтобы увидеть сумму в каждом магазине.', 'Har bir mahsulot yonidagi narxlar yig‘indisi, {n} ta turli do‘kondan ({r}). Bu bitta do‘kon cheki emas: har bir do‘kondagi jamini ko‘rish uchun savatni solishtiring.'],
+    'cart.totalOne': ['All prices shown come from {r}.', 'Все показанные цены — из {r}.', 'Ko‘rsatilgan barcha narxlar — {r}.'],
+    'cart.missing': ['Without a current price', 'Без актуальной цены', 'Joriy narxsiz'],
+    'cart.missingNote': ['not in the total', 'не входят в сумму', 'jamiga kirmagan'],
+    'cart.fresh': ['Prices observed', 'Цены собраны', 'Narxlar olingan'],
+    'cart.demoN': ['{n} of these prices are demo data, not real stores.', 'Из этих цен {n} — демо-данные, не реальные магазины.', 'Bu narxlardan {n} tasi demo ma’lumot, haqiqiy do‘kon emas.'],
+    'cart.areaN': ['Prices for: {d}', 'Цены для района: {d}', 'Narxlar hududi: {d}'],
+    'cart.compare': ['Compare my basket', 'Сравнить корзину', 'Savatni solishtirish'],
+    'cart.continue': ['Continue shopping', 'Продолжить покупки', 'Xaridni davom ettirish'],
+    'cart.addFrom': ['Add to cart at {s}', 'В корзину по цене {s}', '{s} narxida savatga qo‘shish'],
+    'cart.addFromShort': ['Add', 'Добавить', 'Qo‘shish'],
+    'cart.shiftHint': ['Shift+Enter adds the highlighted product to your cart', 'Shift+Enter — добавить выбранный товар в корзину', 'Shift+Enter — tanlangan mahsulotni savatga qo‘shish'],
+    'cart.storeSet': ['{x}: price from {s}', '{x}: цена из {s}', '{x}: narx {s}dan'],
+    'bk.myList': ['My shopping list', 'Мой список покупок', 'Mening xarid ro‘yxatim'],
+    'cart.listSwitched':['Active list: {b}', 'Активный список: {b}', 'Faol ro‘yxat: {b}'],
+    // shopping-list sync
+    'sync.local': ['Saved in this browser', 'Сохранено в этом браузере', 'Shu brauzerda saqlangan'],
+    'sync.on': ['Saved to your account', 'Сохранено в аккаунте', 'Hisobingizda saqlangan'],
+    'sync.busy': ['Saving to your account…', 'Сохраняем в аккаунт…', 'Hisobingizga saqlanmoqda…'],
+    'sync.err': ['Account sync failed — saved in this browser', 'Синхронизация не удалась — сохранено в этом браузере', 'Sinxronlash bo‘lmadi — shu brauzerda saqlangan'],
+    'sync.merged': ['Shopping lists merged with your account', 'Списки покупок объединены с аккаунтом', 'Xarid ro‘yxatlari hisobingiz bilan birlashtirildi'],
+    'sync.wipeNote': ['The shopping lists saved to your account are deleted as well.', 'Списки покупок, сохранённые в аккаунте, тоже будут удалены.', 'Hisobingizda saqlangan xarid ro‘yxatlari ham o‘chiriladi.'],
+    'sync.title': ['Sync across devices', 'Синхронизация между устройствами', 'Qurilmalar orasida sinxronlash'],
+    'sync.onD': ['Your shopping lists are saved privately to the account you are signed in with on claude.ai, where this NARX prototype runs. Open NARX there on another device and the same lists appear. Nobody else, the NARX team included, can read them.', 'Ваши списки покупок приватно сохраняются в аккаунте, с которым вы вошли на claude.ai, где работает этот прототип NARX. Откройте NARX там на другом устройстве — появятся те же списки. Никто другой, включая команду NARX, их не видит.', 'Xarid ro‘yxatlaringiz claude.ai’da kirgan hisobingizga maxfiy saqlanadi (NARX prototipi shu yerda ishlaydi). NARXni u yerda boshqa qurilmada oching — o‘sha ro‘yxatlar chiqadi. Ularni boshqa hech kim, jumladan NARX jamoasi ham ko‘rmaydi.'],
+    'sync.offD': ['Shopping lists are kept only in this browser. NARX does not have its own login yet. When NARX is opened on claude.ai while signed in, lists are also saved privately to that account and merged with what is here, without duplicating products.', 'Списки покупок хранятся только в этом браузере. Собственного входа у NARX пока нет. Если открыть NARX на claude.ai, войдя в аккаунт, списки также приватно сохраняются в этом аккаунте и объединяются с тем, что здесь, без дублирования товаров.', 'Xarid ro‘yxatlari faqat shu brauzerda saqlanadi. NARXning o‘z kirish tizimi hali yo‘q. NARX claude.ai’da hisobga kirib ochilsa, ro‘yxatlar shu hisobga ham maxfiy saqlanadi va bu yerdagilar bilan mahsulotlarni takrorlamasdan birlashtiriladi.'],
+    'sync.errD': ['NARX could not reach your account just now. Lists are safe in this browser and will be saved to your account the next time it can be reached.', 'NARX сейчас не смог связаться с аккаунтом. Списки сохранены в этом браузере и попадут в аккаунт, когда связь восстановится.', 'NARX hozir hisobingizga ulana olmadi. Ro‘yxatlar shu brauzerda saqlangan va aloqa tiklanganda hisobga yoziladi.']
+  };
+  Object.keys(T).forEach(k => { L.T[k] = T[k]; });
+  // the site calls it a cart now, in English; Russian and Uzbek already say корзина / savat
+  L.T['c.add'] = ['Add to cart', 'В корзину', 'Savatga qo‘shish'];
+  L.T['c.added'] = ['Added to “{b}”', 'Добавлено в «{b}»', '«{b}» ro‘yxatiga qo‘shildi'];
+})();

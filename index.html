@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NARX — Compare grocery prices. Shop smarter.</title>
+<meta name="claude:search" content="NARX is a grocery price-comparison site for Tashkent with real Korzinka and Makro promotional prices and shelf prices checked in stores. Shoppers search products, add them to a side cart and compare the basket per store; a basic basket of 46 staples compares stores item by item. The NARX team records shelf prices with a phone form. Interface in English, Russian and Uzbek (Latin or Cyrillic).">
+<meta name="description" content="Compare grocery prices. Shop smarter. Real promotional prices from Korzinka and Makro in Tashkent with source links, promotion dates and price per kg or litre, plus whole-basket comparisons.">
+<meta name="author" content="Abduhakim Hakimov, Co-Founder, NARX">
+<meta name="theme-color" content="#0F3D2E">
+<link rel="canonical" href="https://narxuz.github.io/"><meta property="og:url" content="https://narxuz.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NARX">
+<meta property="og:title" content="NARX — Compare grocery prices. Shop smarter.">
+<meta property="og:description" content="Real Korzinka and Makro prices in Tashkent, compared per package and per kg, with source and date for every price.">
+<meta property="og:image" content="https://narxuz.github.io/brand/og-image.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="ru_RU"><meta property="og:locale:alternate" content="uz_UZ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NARX — Compare grocery prices. Shop smarter.">
+<meta name="twitter:image" content="brand/og-image.png">
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>/* load the web font without blocking first paint; system fonts show until it arrives */(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap';document.head.appendChild(l);})();</script>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="css/narx.css">
+<script type="application/ld+json" id="ldOrg">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"#org","name":"NARX","description":"Grocery price comparison for Tashkent, Uzbekistan: real promotional prices published by Korzinka and Makro, with source, dates and unit prices.","logo":"brand/app-icon-512.png","email":"abduhakimhakimov5@gmail.com","areaServed":{"@type":"City","name":"Tashkent"},"founder":{"@type":"Person","name":"Abduhakim Hakimov","jobTitle":"Co-Founder"}},{"@type":"WebSite","name":"NARX","inLanguage":["en","ru","uz"],"publisher":{"@id":"#org"}}]}</script>
+</head>
+<body>
+<a class="sr" href="#app" data-i18n="hdr.skip">Skip to content</a>
+<div class="demo-strip" id="demoStrip" data-i18n="demo.banner2">Korzinka and Makro prices are real, published by the retailers and collected on 7–8 Dec 2026. Other stores are labelled demo data.</div>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home" aria-label="NARX" data-logo="30"></a>
+    <nav class="main" aria-label="Main">
+      <a href="#home" data-r="home" data-i18n="nav.home">Home</a>
+      <a href="#compare" data-r="compare" data-i18n="nav.search">Search</a>
+      <a href="#products" data-r="products" data-i18n="nav.products">Products</a>
+      <a href="#stores" data-r="stores" data-i18n="nav.stores">Stores</a>
+      <a href="#basket" data-r="basket" data-i18n="nav.basket">Smart Basket</a>
+      <a href="#insights" data-r="insights" data-i18n="nav.insights">Market Insights</a>
+      <a href="#business" data-r="business" data-i18n="nav.business">For Businesses</a>
+      <a href="#about" data-r="about" data-i18n="nav.about">About</a>
+    </nav>
+    <div class="hsearch" id="hsearchWrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <form role="search" style="margin:0"><input id="hsearch" type="search" placeholder="Search products…" data-i18n-ph="hdr.searchPh" data-i18n-al="search.label" aria-label="Search products" autocomplete="off" role="combobox" aria-controls="hsearch-l" aria-expanded="false"></form>
+      <div class="sugg" id="hsearch-l" role="listbox" hidden></div>
+    </div>
+    <div class="tools">
+      <button class="tbtn" id="locBtn" type="button" data-i18n-al="hdr.chooseArea" aria-label="Choose area">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span class="loc-l" id="locLabel">All Tashkent</span>
+      </button>
+      <label class="tbtn langw"><span class="sr" data-i18n="hdr.lang">Language</span>
+        <select id="langSel"><option value="en">EN</option><option value="ru">RU</option><option value="uz">UZ</option></select>
+      </label>
+      <a class="tbtn sbtn" href="#compare" data-focus-search data-i18n-al="search.label" aria-label="Search products"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a>
+      <a class="tbtn acct" href="#account" data-i18n-al="nav.account" aria-label="Account"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+      <button type="button" class="tbtn cartb" id="cartBtn" aria-haspopup="dialog" aria-controls="cart" aria-expanded="false" aria-label="Shopping cart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 9h18l-2.2 10.2a1.5 1.5 0 0 1-1.5 1.2H6.7a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9l3-5M16 9l-3-5"/></svg><span class="badge" id="bCount" hidden>0</span></button>
+      <button class="tbtn menu-btn" id="menuBtn" type="button" data-i18n-al="hdr.openMenu" aria-label="Open menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"><div class="loading" aria-busy="true"><div class="skel" style="height:44px;width:60%"></div><div class="skel" style="height:18px;width:40%"></div><div class="skel" style="height:220px"></div><span class="sr" data-i18n="loading">Loading NARX…</span></div></main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div class="stack-m">
+        <a class="logo" href="#home" aria-label="NARX" data-logo="30"></a>
+        <p style="color:var(--on-band-mute);max-width:34ch" data-i18n="foot.tag">Your Market. Your Prices. Your Choice.</p>
+        <p class="small" style="color:var(--on-band-mute)" data-i18n="foot.desc">Price transparency platform, starting in Tashkent, Uzbekistan.</p>
+      </div>
+      <div><h4 data-i18n="foot.product">Product</h4><ul><li><a href="#compare" data-i18n="nav.compare">Compare prices</a></li><li><a href="#products" data-i18n="nav.products">Products</a></li><li><a href="#categories" data-i18n="nav.categories">Categories</a></li><li><a href="#basket" data-i18n="nav.basket">Smart Basket</a></li><li><a href="#staples" data-i18n="nav.staples">Basic basket</a></li><li><a href="#stores" data-i18n="foot.finder">Store finder</a></li><li><a href="#insights" data-i18n="nav.insights">Market Insights</a></li></ul></div>
+      <div><h4 data-i18n="foot.company">Company</h4><ul><li><a href="#about" data-i18n="nav.about">About</a></li><li><a href="#business" data-i18n="nav.business">For Businesses</a></li><li><a href="#methodology" data-i18n="foot.data">How we collect data</a></li><li><a href="#vs" data-i18n="cmp.title">Compare products</a></li><li><a href="#collect" data-i18n="nav.collect">Price check (team)</a></li><li class="team-only"><a href="#admin" data-i18n="nav.admin">Admin (demo)</a></li></ul></div>
+      <div><h4 data-i18n="foot.contact">Contact</h4><ul><li><a href="mailto:abduhakimhakimov5@gmail.com">abduhakimhakimov5@gmail.com</a></li><li><a href="#contact" data-i18n="nav.contact">Contact</a></li><li><a href="#faq" data-i18n="nav.faq">FAQ</a></li><li><a href="#feedback" data-i18n="nav.feedback">Send feedback</a></li><li><button type="button" class="lnk" data-ask="" data-i18n="nav.ask">Ask NARX</button></li><li data-i18n="foot.city">Tashkent, Uzbekistan</li></ul></div>
+    </div>
+    <section class="people" aria-labelledby="peopleT">
+      <h2 id="peopleT" data-i18n="founder.title">Meet the People Behind NARX</h2>
+      <div class="founder">
+        <div class="f-ava f-init" aria-hidden="true">AH</div>
+        <div class="f-body">
+          <span class="f-role" data-i18n="founder.role">Co-Founder</span>
+          <h3>Abduhakim Hakimov</h3>
+          <p class="f-desc" data-i18n="founder.desc">Building NARX to make grocery prices more transparent, accessible, and comparable across Uzbekistan.</p>
+          <div class="f-acts">
+            <a class="f-mail" href="mailto:abduhakimhakimov5@gmail.com"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>abduhakimhakimov5@gmail.com</span></a>
+            <button type="button" class="f-copy" id="founderCopy" data-i18n="founder.copy">Copy email</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="legal"><span data-i18n="foot.copy3">© 2026 NARX (prototype). Korzinka and Makro prices are as published by the retailers; other stores are demo data. NARX has no partnership with any retailer.</span>
+      <span class="row" style="gap:18px"><a class="lnk" href="#terms" data-i18n="foot.terms">Terms of use</a><a class="lnk" href="#privacy" data-i18n="foot.privacy">Privacy</a><button class="lnk" data-legal="method" data-i18n="foot.method">Data methodology</button><button class="lnk" id="replayIntro" data-i18n="intro.replay">Replay intro</button></span></div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Quick navigation">
+  <a href="#home" data-r="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg><span data-i18n="nav.home">Home</span></a>
+  <a href="#compare" data-r="compare" data-focus-search><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="nav.search">Search</span></a>
+  <a href="#basket" data-r="basket"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h18l-2.2 10.2a1.5 1.5 0 0 1-1.5 1.2H6.7a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9l3-5M16 9l-3-5"/></svg><span data-i18n="nav.basketShort">Basket</span><span class="badge" id="bCount2" hidden>0</span></a>
+  <a href="#insights" data-r="insights"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="nav.insightsShort">Insights</span></a>
+  <button type="button" id="moreBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span data-i18n="nav.more">More</span></button>
+</nav>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/i18n-real.js"></script>
+<script src="js/i18n-more.js"></script>
+<script src="js/i18n-cart.js"></script>
+<script src="js/i18n-launch.js"></script>
+<script src="js/brand.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/real-data.js"></script>
+<script src="js/names-en.js"></script>
+<script src="js/real.js"></script>
+<script src="js/staples.js"></script>
+<script src="js/shelf-data.js"></script>
+<script src="js/shelf.js"></script>
+<script src="js/core.js"></script>
+<script src="js/content.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/realpages.js"></script>
+<script src="js/pages-more.js"></script>
+<script src="js/locator.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/collect.js"></script>
+<script src="js/launch.js"></script>
+<script src="js/assistant.js"></script>
+<script src="js/pro.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/app.js"></script>
+<script src="js/assistant-ui.js"></script>
+</body>
+</html>
