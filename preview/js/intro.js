@@ -17,15 +17,15 @@
   // Slots: catalogue type(s) to pick a real product from, fallback illustration, place relative to rim centre (x, bottom y),
   // size, final rotation. Array order = drawing order (back → front); `o` = order in which they drop.
   const ITEMS = [
-    { k: 'oil', pref: 'kz-122064', types: ['oil'], a: () => ART.raw('bottle', { l: '#F4C430', a: '#F2B705', dot: true, cap: '#1F5C43' }), x: -98, y: 30, s: 178, r: -6, o: 2 },
-    { k: 'milk', pref: 'kz-122086', types: ['milk'], a: () => ART.raw('carton', { a: '#4E8FD9' }), x: -30, y: 28, s: 172, r: 0, o: 0 },
-    { k: 'rice', pref: 'kz-122075', types: ['rice', 'buckwheat', 'flour'], a: () => ART.raw('bag', { b: '#F1E6CC', t: '#DCCBA4', a: '#C2423A' }), x: 40, y: 32, s: 160, r: 4, o: 1 },
-    { k: 'yogurt', pref: 'kz-122071', types: ['yogurt', 'kefir'], a: () => ART.raw('bottle', { l: '#F4F1E8', a: '#E8D25B', cap: '#2E7FC1' }), x: 108, y: 30, s: 142, r: 8, o: 3 },
-    { k: 'cheese', pref: 'kz-122067', types: ['cheese'], a: () => ART.raw('box', { b: '#F3D36B', a: '#D9A92E' }), x: -112, y: 46, s: 122, r: -6, o: 4 },
-    { k: 'eggs', pref: 'kz-121575', types: ['eggs', 'chicken'], a: () => ART.raw('eggs'), x: -48, y: 48, s: 132, r: 0, o: 5 },
-    { k: 'potato', pref: 'kz-122045', types: ['vegetable'], a: () => ART.raw('potato'), x: 18, y: 48, s: 128, r: 0, o: 6 },
-    { k: 'kiwi', pref: 'kz-122044', types: ['fruit'], a: () => ART.raw('apple', { b: '#7BAA3A' }), x: 76, y: 46, s: 112, r: 6, o: 7 },
-    { k: 'butter', pref: 'kz-121562', types: ['butter'], a: () => ART.raw('box', { b: '#F4EFD8', a: '#3C8C5A' }), x: 130, y: 44, s: 104, r: -8, o: 8 }
+    { k: 'oil', pref: 'kz-122064', types: ['oil'], a: () => ART.raw('bottle', { l: '#F4C430', a: '#F2B705', dot: true, cap: '#1F5C43' }), x: -98, y: 30, s: 230, r: -6, o: 2 },
+    { k: 'milk', pref: 'kz-122086', types: ['milk'], a: () => ART.raw('carton', { a: '#4E8FD9' }), x: -30, y: 28, s: 222, r: 0, o: 0 },
+    { k: 'rice', pref: 'kz-122075', types: ['rice', 'buckwheat', 'flour'], a: () => ART.raw('bag', { b: '#F1E6CC', t: '#DCCBA4', a: '#C2423A' }), x: 40, y: 32, s: 206, r: 4, o: 1 },
+    { k: 'yogurt', pref: 'kz-122071', types: ['yogurt', 'kefir'], a: () => ART.raw('bottle', { l: '#F4F1E8', a: '#E8D25B', cap: '#2E7FC1' }), x: 108, y: 30, s: 184, r: 8, o: 3 },
+    { k: 'cheese', pref: 'kz-122067', types: ['cheese'], a: () => ART.raw('box', { b: '#F3D36B', a: '#D9A92E' }), x: -112, y: 46, s: 158, r: -6, o: 4 },
+    { k: 'eggs', pref: 'kz-121575', types: ['eggs', 'chicken'], a: () => ART.raw('eggs'), x: -48, y: 48, s: 168, r: 0, o: 5 },
+    { k: 'potato', pref: 'kz-122045', types: ['vegetable'], a: () => ART.raw('potato'), x: 18, y: 48, s: 164, r: 0, o: 6 },
+    { k: 'kiwi', pref: 'kz-122044', types: ['fruit'], a: () => ART.raw('apple', { b: '#7BAA3A' }), x: 76, y: 46, s: 146, r: 6, o: 7 },
+    { k: 'butter', pref: 'kz-121562', types: ['butter'], a: () => ART.raw('box', { b: '#F4EFD8', a: '#3C8C5A' }), x: 130, y: 44, s: 136, r: -8, o: 8 }
   ];
   const SLOTS = ITEMS;
   const COUNT = ITEMS.length;
