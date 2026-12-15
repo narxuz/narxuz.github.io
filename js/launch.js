@@ -41,7 +41,7 @@
 
   /* ---------- Uzbek in Cyrillic script: the Uzbek interface, transliterated on screen ---------- */
   // Brand and store names, numbers, links and e-mail addresses stay as they are.
-  const KEEP = new Set(['korzinka', 'makro', 'havas', 'mahalla', 'go', 'coca-cola', 'claude.ai', 'claude', 'openstreetmap', 'github', 'telegram', 'uzs', 'csv', 'json', 'pdf', 'ai', 'faq']);
+  const KEEP = new Set(['korzinka', 'makro', 'havas', 'baraka', 'market', 'mahalla', 'go', 'coca-cola', 'claude.ai', 'claude', 'openstreetmap', 'github', 'telegram', 'uzs', 'csv', 'json', 'pdf', 'ai', 'faq']);
   let brands = null;
   const brandSet = () => { if (!brands) { brands = new Set(); N.products.forEach(p => { if (p.brand) String(p.brand).toLowerCase().split(/\s+/).forEach(w => brands.add(w)); }); } return brands; };
   const MAP = [["o‘", 'ў'], ["o'", 'ў'], ['oʻ', 'ў'], ['o`', 'ў'], ["g‘", 'ғ'], ["g'", 'ғ'], ['gʻ', 'ғ'], ['g`', 'ғ'], ['sh', 'ш'], ['ch', 'ч'], ['yo', 'ё'], ['yu', 'ю'], ['ya', 'я'], ['ye', 'е'],
@@ -50,7 +50,7 @@
     const lw = w.toLowerCase();
     if (!/[a-z]/i.test(w) || KEEP.has(lw) || brandSet().has(lw) || /^[A-Z0-9]{2,4}$/.test(w) || /[@/]|\.(uz|com|ai)\b/.test(w)) return w;
     const cp = w.match(/^([A-Z]{2,4})([a-z]+)$/); if (cp) return cp[1] + word(cp[2]); // NARXning
-    for (const b of ['korzinka', 'makro', 'havas']) if (lw.startsWith(b) && lw.length > b.length && /^[a-z]+$/.test(lw.slice(b.length))) return w.slice(0, b.length) + word(w.slice(b.length)); // Korzinkada
+    for (const b of ['korzinka', 'makro', 'havas', 'baraka']) if (lw.startsWith(b) && lw.length > b.length && /^[a-z]+$/.test(lw.slice(b.length))) return w.slice(0, b.length) + word(w.slice(b.length)); // Korzinkada
     let out = '', i = 0;
     while (i < w.length) {
       let hit = null;

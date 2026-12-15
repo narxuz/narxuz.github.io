@@ -61,7 +61,7 @@
     'ask.sub': ['Ask about a product, a price or a deal in Uzbek, Russian or English. Answers come only from NARX price data, with the source and date of every price — and when NARX doesn’t know something, it says so.', 'Спросите о товаре, цене или акции на узбекском, русском или английском. Ответы — только по данным NARX, с источником и датой каждой цены, а если NARX чего-то не знает, он так и скажет.', 'Mahsulot, narx yoki aksiya haqida o‘zbek, rus yoki ingliz tilida so‘rang. Javoblar faqat NARX ma’lumotlariga asoslanadi, har bir narxning manbasi va sanasi bilan — NARX biror narsani bilmasa, shuni aytadi.'],
     'ask.cta': ['Open the assistant', 'Открыть помощника', 'Yordamchini ochish'],
     'ask.try': ['Try asking', 'Попробуйте спросить', 'Shunday so‘rab ko‘ring'],
-    'home.rsT': ['Korzinka and Makro right now', 'Korzinka и Makro сейчас', 'Korzinka va Makro hozir'],
+    'home.rsT': ['Korzinka, Makro and Baraka Market right now', 'Korzinka, Makro и Baraka Market сейчас', 'Korzinka, Makro va Baraka Market hozir'],
     'home.rs1': ['current real offers', 'текущих реальных предложений', 'joriy haqiqiy taklif'],
     'home.rs2': ['median published discount', 'медианная скидка', 'o‘rtacha (mediana) chegirma'],
     'home.rs3': ['largest discount', 'максимальная скидка', 'eng katta chegirma'],

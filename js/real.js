@@ -11,7 +11,8 @@
   R.RETAILERS = [
     { id: 'korzinka', name: 'Korzinka', group: 'korzinka', type: 'chain', format: 'Supermarket chain', verification: 'none', real: true, website: 'https://korzinka.uz', partner: false },
     { id: 'korzinka-mahalla', name: 'Korzinka Mahalla', group: 'korzinka', type: 'chain', format: 'Korzinka Mahalla', verification: 'none', real: true, website: 'https://korzinka.uz', partner: false, noData: true },
-    { id: 'makro', name: 'Makro', group: 'makro', type: 'chain', format: 'Supermarket chain', verification: 'none', real: true, website: 'https://www.makromarket.uz', partner: false }
+    { id: 'makro', name: 'Makro', group: 'makro', type: 'chain', format: 'Supermarket chain', verification: 'none', real: true, website: 'https://www.makromarket.uz', partner: false },
+    { id: 'baraka', name: 'Baraka Market', group: 'baraka', type: 'chain', format: 'Supermarket chain', verification: 'none', real: true, website: 'https://barakamarket.uz', partner: false }
   ];
   // Channels are where a price was published, not physical shops: no branch, address or district is implied.
   R.STORES = [
@@ -19,8 +20,9 @@
     { id: 'kzgo-cat', r: 'korzinka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'korzinka' },
     { id: 'mk-net', r: 'makro', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'makro' },
     { id: 'mk-tash', r: 'makro', branch: 'channel', district: '', scope: 'region', real: true, verifiedLocation: false, source: 'makro' },
+    { id: 'bk-net', r: 'baraka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'baraka' },
     { id: 'kzm-ch', r: 'korzinka-mahalla', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'upload' }
-  ].concat([['kz', 'korzinka'], ['kzgo', 'korzinka'], ['kzm', 'korzinka-mahalla'], ['mk', 'makro']].flatMap(([k, r]) => [
+  ].concat([['kz', 'korzinka'], ['kzgo', 'korzinka'], ['kzm', 'korzinka-mahalla'], ['mk', 'makro'], ['bk', 'baraka']].flatMap(([k, r]) => [
     // kept apart from official listings: shopper reports, third-party aggregators and in-store checks each have their own channel
     { id: k + '-com', r, branch: 'channel', district: '', scope: 'community', kind: 'community', real: true, verifiedLocation: false },
     { id: k + '-agg', r, branch: 'channel', district: '', scope: 'aggregator', kind: 'aggregator', real: true, verifiedLocation: false },
@@ -30,11 +32,12 @@
   R.BATCHES = [
     { id: 'kz-993', retailer: 'korzinka', source: 'korzinka', sourceType: 'official_catalogue', url: RAW.korzinka.meta.url, collectedAt: RAW.korzinka.meta.collectedAt, rows: RAW.korzinka.rows.length, label: 'Korzinka catalogue issue 993', base: true },
     { id: 'mk-20261207', retailer: 'makro', source: 'makro', sourceType: 'official_online', url: RAW.makro.meta.url, collectedAt: RAW.makro.meta.collectedAt, rows: RAW.makro.rows.length, label: 'Makro website promotions', base: true }
-  ];
+  ].concat(RAW.baraka ? [{ id: 'bk-20261215', retailer: 'baraka', source: 'baraka', sourceType: 'official_online', url: RAW.baraka.meta.url, collectedAt: RAW.baraka.meta.collectedAt, rows: RAW.baraka.rows.length, label: 'Baraka Market discount catalogue', base: true }] : []);
   R.candidates = function (which) {
     const out = [];
     if (!which || which === 'korzinka') RAW.korzinka.rows.forEach(r => out.push(Object.assign(P.fromKorzinka(r, RAW.korzinka.meta), { batch: 'kz-993' })));
     if (!which || which === 'makro') RAW.makro.rows.forEach(r => out.push(Object.assign(P.fromMakro(r, RAW.makro.meta), { batch: 'mk-20261207' })));
+    if ((!which || which === 'baraka') && RAW.baraka) RAW.baraka.rows.forEach(r => out.push(Object.assign(P.fromBaraka(r, RAW.baraka.meta), { batch: 'bk-20261215' })));
     return out;
   };
   const tsOf = c => {

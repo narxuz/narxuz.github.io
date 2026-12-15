@@ -273,7 +273,7 @@
     }
     const b = tgt.getBoundingClientRect();
     const el = document.createElement('div'); el.className = 'cart-fly'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = window.NARX_ART ? window.NARX_ART.svg(p, 36) : '';
+    el.innerHTML = N.icon ? N.icon(p, 40) : '';
     el.style.left = (a.left + a.width / 2 - 24) + 'px'; el.style.top = (a.top + a.height / 2 - 24) + 'px';
     document.body.appendChild(el);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);

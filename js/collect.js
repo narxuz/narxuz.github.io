@@ -67,6 +67,18 @@
   };
 
   /* ---------- #staples: the basic basket, store by store ---------- */
+  /* ---------- official national averages (Statistics Agency): a reference, never a store price ---------- */
+  N.statHtml = function () {
+    const ST = window.NARX_STAT; if (!ST) return '';
+    const L = { en: 1, ru: 2, uz: 3 }[S.lang] || 2;
+    const unit = u => t(u === 'l' ? 'stx.perL' : u === '10pc' ? 'stx.per10' : 'stx.perKg');
+    const month = m => { const [y, mo] = m.split('-').map(Number); return N.mon(mo - 1) + ' ' + y; };
+    return '<section class="stack-m" aria-labelledby="statT"><h2 id="statT" class="h3">' + t('stx.title', { m: esc(month(ST.month)) }) + '</h2>' +
+      '<p class="muted small" style="max-width:75ch">' + t('stx.lead') + '</p><div class="scroll"><table class="st-tab"><thead><tr><th>' + t('sb.item') + '</th><th>' + esc(month(ST.month)) + '</th><th>' + t('stx.change') + '</th></tr></thead><tbody>' +
+      ST.rows.map(r => { const ch = r[6] - r[5], pct = Math.round(ch / r[5] * 1000) / 10; return '<tr><th scope="row">' + esc(r[L]) + '</th><td><b class="num">' + uzs(Math.round(r[6])) + '</b> <span class="tiny muted">' + unit(r[4]) + '</span></td><td class="small ' + (pct > 0 ? '' : 'muted') + '">' + (pct > 0 ? '+' : '') + String(pct).replace('.', S.lang === 'en' ? '.' : ',') + '%</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="tiny muted">' + t('stx.src', { s: t('stx.agency'), d: N.isoDate ? esc(N.isoDate(ST.updated)) : esc(ST.updated) }) + ' <a href="' + esc(ST.url) + '" target="_blank" rel="noopener">siat.stat.uz</a></p></section>' +
+      '<section class="card stack-s" style="padding:20px;background:var(--sunk)" aria-labelledby="bzNoteT"><h2 id="bzNoteT" class="h3">' + t('stx.bzT') + '</h2><p class="small">' + t('stx.bzD') + '</p><p><a class="btn sm" href="#collect">' + t('sb.toCollect') + '</a></p></section>';
+  };
   R.staples = function () {
     const T = N.stapleTable(), stores = T.stores.slice(0, 8), groups = SP.groups;
     const common = SP.items.filter(it => stores.length && stores.every(x => T.cells[it.id + '|' + x.s.id]));
@@ -101,6 +113,7 @@ ${body}
 <section class="stack-m" aria-labelledby="stList"><h2 id="stList" class="h3">${t('sb.listT', { n: SP.items.length })}</h2><p class="muted small">${t('sb.listD')}</p>
 ${groups.map(g => '<h3 class="small" style="margin-top:12px">' + esc(tx(g.name)) + '</h3><ul class="st-list">' + SP.items.filter(it => it.g === g.id).map(it => '<li><b>' + esc(tx(it.name)) + '</b> — <span class="muted small">' + esc(tx(it.spec)) + '</span>' + (it.rule === 'brand' ? ' <span class="chip plain">' + t('cl.ruleBrand') + '</span>' : '') + '</li>').join('') + '</ul>').join('')}
 </section>
+${N.statHtml()}
 <p class="small"><a href="#collect">${t('sb.teamLink')}</a></p>
 </div>`);
   };

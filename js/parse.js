@@ -71,7 +71,7 @@
     return last;
   };
   // "вес", ", кг" with no number → priced per kilogram
-  P.isPerKg = (title, typeFlag) => typeFlag === 'w' || /(?:^|[\s,])вес\s*$|,\s*вес|(?:^|,\s*)кг\.?\s*$|,\s*kg\s*$/i.test(String(title || '').replace(/\*+/g, '').trim());
+  P.isPerKg = (title, typeFlag) => typeFlag === 'w' || /(?:\s|,)КГ(?:\s*,|\s+[А-ЯЁ ]{4,}$)/.test(String(title || '')) || /(?:^|[\s,])вес\s*$|,\s*вес|(?:^|,\s*)кг\.?\s*$|,\s*kg\s*$/i.test(String(title || '').replace(/\*+/g, '').trim());
 
   // Compare two parsed sizes. Returns null when compatible, else a conflict code.
   function sizeConflict(a, b) {
@@ -149,7 +149,7 @@
   const TYPES = [
     ['nappies', /подгуз|трусики|taglik|trusik/, 'diapers', 'nappy', 'Nappies'],
     ['formula', /смесь молочн|сухой молочный|nutrilak/, 'baby-food', 'tin', 'Infant formula'],
-    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)/, 'baby-food', 'babyjar', 'Baby food'],
+    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)|фруктовое пюре|бегемотик/, 'baby-food', 'babyjar', 'Baby food'],
     ['wipes', /влаж\.?\s*салфет|nam salfetka/, 'hygiene', 'pads', 'Wet wipes'],
     ['pet-food', /корм для/, 'pet', 'pet', 'Pet food'],
     ['pads', /прокладк|прок\.|carefree|prokladka/, 'hygiene', 'pads', 'Sanitary pads'],
@@ -162,16 +162,19 @@
     ['toilet-paper', /туалетн[а-я]* бумаг|туалет\.бумаг|hoj\.?qog|hojat[a-z.]* qog/, 'paper', 'toilet', 'Toilet paper'],
     ['paper', /салфетк|полотенц|salfetka|sochiq/, 'paper', 'toilet', 'Tissues and towels'],
     ['cleaner', /унитаз|туал\.блок|bref|стекол|д\/мытья|д\.мытья|для мытья|посуд|чистк|освежитель|утёнок|утенок|pril|для кухни|xushbo/, 'cleaning', 'dish', 'Cleaning'],
-    ['ice-cream', /(?<!за)морожен|muzqaymoq/, 'frozen', 'icecream', 'Ice cream'],
+    ['ice-cream', /(?<!за)морожен|muzqaymoq|вафельный пломбир|пломбир/, 'frozen', 'icecream', 'Ice cream'],
     ['seafood', /креветк|краб|кальмар|морской коктейль|икра/, 'fish', 'fish', 'Seafood'],
     ['fish', /лосось|сельдь|скумбр|шпрот|килька|рыб/, 'fish', 'fish', 'Fish'],
     ['sausage', /колбас|колба\.|сосиск|ветчин|сервелат|п\/к|дел\. |kolbasa|sosiska/, 'sausages', 'sausage', 'Sausages and deli meat'],
+    ['nuggets', /наггетс/, 'meat', 'chicken', 'Nuggets'],
+    ['seasoning', /приправа|ziravor/, 'sauces', 'sauce', 'Seasoning'],
+    ['fries', /картофель фри/, 'frozen', 'box', 'Frozen fries'],
     ['chicken', /куриц|куриное|курин|бройлер|tovuq/, 'meat', 'chicken', 'Chicken'],
     ['meat', /говядин|баранин|телятин(?!ы)/, 'meat', 'beef', 'Meat'],
     ['curd-snack', /сырок/, 'dairy', 'yogurt', 'Glazed curd snack'],
     ['cheese', /сыр|моцарелла|брынза|маскарпоне|mascarpone|pishloq|hochland.{0,3}нарезк|kesma sendvich/, 'cheese', 'cheese', 'Cheese'],
     ['eggs', /яйц|tuxum/, 'eggs', 'eggs', 'Eggs'],
-    ['butter', /масло сливочн|масло топл|масло musaffo|sariyog|маргарин/, 'dairy', 'butter', 'Butter and margarine'],
+    ['butter', /масло сладко-сливочн|масло сливочн|масло топл|масло musaffo|sariyog|маргарин/, 'dairy', 'butter', 'Butter and margarine'],
     ['yogurt', /йогурт|йог\.|йог |даниссимо|actimel|fruttis/, 'dairy', 'yogurt', 'Yogurt'],
     ['kefir', /кефир|катык|айран|qatiq/, 'dairy', 'kefir', 'Kefir and fermented milk'],
     ['condensed-milk', /сгущ|сг\.вар|quy\.sut|quyuq/, 'dairy', 'tin', 'Condensed milk'],
@@ -179,11 +182,12 @@
     ['milk', /молоко/, 'dairy', 'milk', 'Milk'],
     ['olive-oil', /масло оливк|zaytun yog/, 'oil', 'oil', 'Olive oil'],
     ['oil', /масло подсолн|масло раст|kungaboqar/, 'oil', 'oil', 'Cooking oil'],
-    ['chips', /чипсы|chips/, 'snacks', 'chips', 'Crisps'],
+    ['chips', /картофельн[а-я]* чипс|кукурузн[а-я]* чипс|чипсы|chips/, 'snacks', 'chips', 'Crisps'],
     ['crackers', /крекер|kreker/, 'biscuits', 'biscuit', 'Crackers'],
     ['gum', /жевательн|saqich/, 'sweets', 'sweets', 'Chewing gum'],
     ['marmalade', /мармелад|marmelad/, 'sweets', 'sweets', 'Jelly sweets'],
     ['puffs', /паффс|хлебцы/, 'snacks', 'chips', 'Puffs and crispbread'],
+    ['pastry', /круассан|кекс/, 'biscuits', 'biscuit', 'Pastries'],
     ['biscuits', /печень|pechen|вафл|бисквит|яшкино|two bite/, 'biscuits', 'biscuit', 'Biscuits and wafers'],
     ['chocolate', /шоколад|шок\.|шок |плитк|ritter|lindt|lind |merci|alpen gold/, 'sweets', 'chocolate', 'Chocolate'],
     ['sweets', /конфет|конф\.|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
@@ -192,7 +196,7 @@
     ['sauce', /соус|горчиц|аджика|sous/, 'sauces', 'sauce', 'Sauces'],
     ['stock', /бульон/, 'sauces', 'sauce', 'Stock cubes'],
     ['pickles', /маринов|марин\.|марин |корниш|ассорти черри|bodring|pomidor 365/, 'canned', 'jar', 'Pickles'],
-    ['canned', /горошек|ананасы|оливки|консерв/, 'canned', 'jar', 'Canned food'],
+    ['canned', /горошек|ананасы|оливки|консерв|кукуруза[^,|]*ж\/б/, 'canned', 'jar', 'Canned food'],
     ['porridge', /каша|хлопья|готовый завтрак|nonushta/, 'cereal', 'cereal', 'Porridge and cereal'],
     ['buckwheat', /гречн|grechixa|grechka/, 'grains', 'buckwheat', 'Buckwheat'],
     ['rice', /рис |рис$|guruch/, 'grains', 'rice', 'Rice'],
@@ -264,6 +268,18 @@
       image: img ? meta.imageBase + img : null, sourceUrl: meta.url, sourceType: 'official_catalogue',
       observedAt: meta.collectedAt, region: meta.region,
       conditions: ['limited_qty'].concat(go ? ['go_only'] : ['not_mahalla']), loyalty: 'none_stated',
+      raw: row
+    };
+  };
+  P.fromBaraka = function (row, meta) {
+    const [id, ru, uz, regular, price, , img] = row;
+    return {
+      src: 'baraka', srcId: String(id), srcRef: String(id), retailer: 'baraka', store: 'bk-net',
+      titleRu: ru, titleUz: uz === 0 ? ru : uz, section: null, typeFlag: null, param: null,
+      price, old: regular, stated: null, mechanic: null,
+      validity: { from: meta.validFrom, until: meta.validUntil, basis: 'not_published' },
+      image: img ? meta.imageBase + img : null, sourceUrl: meta.url, sourceType: 'official_online',
+      observedAt: meta.collectedAt, observedDateOnly: false, region: meta.region, conditions: [], loyalty: 'none_stated', barcode: null,
       raw: row
     };
   };
@@ -368,7 +384,7 @@
         if (hit && !hit.groups.has(grp)) { pid = hit.pid; how = 'brand_size_variant'; }
       }
       const wasKnown = !!known || (!!pid && existingPids.has(pid));
-      if (!pid) pid = (c.src === 'makro' ? 'mk-' : c.src === 'korzinka' ? 'kz-' : String(c.src).slice(0, 2) + '-') + String(c.srcId).replace(/[^a-z0-9-]/gi, '');
+      if (!pid) pid = (c.src === 'makro' ? 'mk-' : c.src === 'korzinka' ? 'kz-' : c.src === 'baraka' ? 'bk-' : String(c.src).slice(0, 2) + '-') + String(c.srcId).replace(/[^a-z0-9-]/gi, '');
       if (!products.has(pid)) products.set(pid, { id: pid, srcs: [], items: [], groups: new Set() });
       const pr = products.get(pid); pr.items.push(it); if (!pr.srcs.includes(c.src)) pr.srcs.push(c.src); pr.groups.add(grp);
       it.matchedBy = how;

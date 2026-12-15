@@ -76,7 +76,7 @@
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:6px 18px;font-size:14px;color:var(--muted);margin-top:12px}.facts b{color:var(--ink)}
 .alt{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none}.alt:last-child{border:0}</style>
 <div class="wrap page-head"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#products">${t('nav.products')}</a> / <a href="#cat-${esc(p.cat)}">${esc(N.cname(p.cat))}</a> / ${esc(N.pname(p))}</div>
-<div class="phead"><div class="hero-img">${N.icon(p, 128)}</div><div><h1 style="font-size:clamp(26px,3.4vw,40px)">${esc(N.pname(p))}</h1>
+<div class="phead"><div class="hero-wrap"><div class="hero-img">${N.icon(p, 128)}</div>${p.image && N.photoBy(p.image) ? '<span class="tiny muted ph-credit">' + t('rd.photoBy', { r: esc(N.photoBy(p.image)) }) + '</span>' : ''}</div><div><h1 style="font-size:clamp(26px,3.4vw,40px)">${esc(N.pname(p))}</h1>
 <div class="row" style="margin-top:8px;gap:6px">${retailersListing.map(r => '<span class="chip official">' + esc(N.rname(N.R[r])) + '</span>').join('')}</div>
 <div class="facts"><span>${t('pp.brand')} <b>${esc(N.brand(p))}</b></span><span>${t('pp.category')} <b>${esc(N.cname(p.cat))}</b></span>${p.typeEn ? '<span>' + t('rd.type') + ' <b>' + esc(N.ptype(p)) + '</b></span>' : ''}
 <span>${t('pp.package')} <b>${esc(N.pack(p))}</b>${sizeNote}</span><span>${t('c.unitPrice')} <b>${u.unknown ? t('c.unitNA') : t('rd.perU', { u: esc(u.label) })}</b></span>
@@ -195,7 +195,7 @@ ${comparable.length ? '<div class="card" style="margin-top:12px">' + comparable.
       let n = 0, prods = new Set(), last = 0, promos = 0;
       chans.forEach(s => N.products.forEach(p => { const l = N.byPS.get(p.id + '|' + s.id); if (!l) return; const o = l[l.length - 1]; if (o.expired) return; n++; prods.add(p.id); last = Math.max(last, o.t); if (o.discount || o.mechanic) promos++; }));
       const upN = (N.upcoming || []).filter(o => o.r === r.id).length, heldN = (N.held || []).filter(o => o.r === r.id).length;
-      const src = r.id === 'makro' ? 'sl.online' : 'sl.catalogue';
+      const src = r.id === 'makro' || r.id === 'baraka' ? 'sl.online' : 'sl.catalogue';
       return '<article class="card scard"><div class="row between"><div><h3>' + esc(N.rname(r)) + '</h3><div class="tiny muted">' + esc(N.fname(r.format)) + '</div></div>' + (r.noData ? '<span class="chip plain">' + t('rs.noData') + '</span>' : '<span class="chip official">' + t(src) + '</span>') + '</div>' +
         (r.noData ? '<p class="small muted">' + t('rs.mahalla') + '</p>' :
           '<div class="small">' + t('rs.counts', { n: N.fmt(n), p: N.fmt(prods.size), d: N.fmt(promos) }) + (upN ? '<br>' + t('rs.upcoming', { n: upN }) : '') + (heldN ? '<br>' + t('rs.held', { n: heldN }) : '') + '</div>' +
@@ -217,9 +217,9 @@ ${comparable.length ? '<div class="card" style="margin-top:12px">' + comparable.
     const ending = []; cur.forEach(x => x.st.cur.forEach(r => { if (r.o.validUntil && r.o.promoStatus === 'active') ending.push(r); }));
     ending.sort((a, b) => P.dayStart(a.o.validUntil) - P.dayStart(b.o.validUntil) || (b.o.discount || 0) - (a.o.discount || 0));
     const soonest = ending.length ? ending[0].o.validUntil : null, endingSoon = ending.filter(r => r.o.validUntil === soonest);
-    const kz = cur.filter(x => x.st.cur.some(r => /^korzinka/.test(r.s.r))).length, mk = cur.filter(x => x.st.cur.some(r => r.s.r === 'makro')).length;
+    const kz = cur.filter(x => x.st.cur.some(r => /^korzinka/.test(r.s.r))).length, mk = cur.filter(x => x.st.cur.some(r => r.s.r === 'makro')).length, bk = cur.filter(x => x.st.cur.some(r => r.s.r === 'baraka')).length;
     return `<section class="wrap" aria-labelledby="rlT" style="padding-top:clamp(32px,5vw,56px)"><div class="row between"><div><span class="eyebrow">${t('hr.eyebrow')}</span><h2 id="rlT" style="font-size:clamp(26px,3.2vw,38px);margin-top:6px">${t('hr.title')}</h2>
-<p class="muted" style="margin-top:8px;max-width:70ch">${t('hr.sub', { k: kz, m: mk })}</p></div><a class="btn" href="#products">${t('hr.all')}</a></div>
+<p class="muted" style="margin-top:8px;max-width:70ch">${t('hr.sub', { k: kz, m: mk, b: bk })}</p></div><a class="btn" href="#products">${t('hr.all')}</a></div>
 <div class="pgrid" style="margin-top:18px">${deals.map(x => N.productCard(x.p)).join('')}</div></section>
 ${endingSoon.length ? `<section class="wrap" aria-labelledby="esT" style="padding-top:clamp(28px,4vw,48px)"><h2 id="esT" style="font-size:clamp(22px,2.6vw,30px)">${t('hr.endingT', { d: esc(N.isoDate(soonest)) })}</h2><p class="muted small" style="margin-top:6px">${t('hr.endingD', { n: endingSoon.length })}</p>
 <div class="tbl" style="margin-top:12px"><table class="stack"><thead><tr><th>${t('c.product')}</th><th>${t('c.retailer')}</th><th class="r">${t('c.price')}</th><th class="r">${t('c.unitPrice')}</th><th>${t('pr.valid')}</th><th><span class="sr">${t('c.add')}</span></th></tr></thead><tbody>${endingSoon.slice(0, 5).map(r => '<tr><td><a href="#p-' + esc(r.p.id) + '"><b>' + esc(N.pname(r.p)) + '</b></a><br><span class="tiny muted">' + esc(N.pack(r.p)) + '</span></td><td>' + esc(N.rname(r.s.ret)) + '</td><td class="r">' + N.priceCell(r.o) + '</td><td class="r num">' + (isFinite(r.unit) ? N.uzs(r.unit) + ' / ' + esc(N.unitInfo(r.p).label) : '—') + '</td><td class="small">' + N.validity(r.o) + '</td><td><button class="btn sm addc" data-add="' + esc(r.p.id) + '" data-store="' + esc(r.s.id) + '" aria-label="' + esc(t('cart.addFrom', { s: N.rname(r.s.ret) }) + ': ' + N.pname(r.p)) + '">' + t('cart.addFromShort') + '</button></td></tr>').join('')}</tbody></table></div>

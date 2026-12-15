@@ -12,10 +12,10 @@
 
   /* ---------------- strings ---------------- */
   const T = {
-    hello: ['Hi! I’m the NARX assistant. Ask me about grocery prices at Korzinka and Makro, compare products, or find deals within your budget.', 'Здравствуйте! Я помощник NARX. Спросите о ценах на продукты в Korzinka и Makro, сравните товары или подберите акции под ваш бюджет.', 'Salom! Men NARX yordamchisiman. Korzinka va Makro’dagi oziq-ovqat narxlari haqida so‘rang, mahsulotlarni solishtiring yoki byudjetingizga mos aksiyalarni toping.'],
+    hello: ['Hi! I’m the NARX assistant. Ask me about grocery prices at Korzinka, Makro and Baraka Market, compare products, or find deals within your budget.', 'Здравствуйте! Я помощник NARX. Спросите о ценах на продукты в Korzinka, Makro и Baraka Market, сравните товары или подберите акции под ваш бюджет.', 'Salom! Men NARX yordamchisiman. Korzinka, Makro va Baraka Market’dagi oziq-ovqat narxlari haqida so‘rang, mahsulotlarni solishtiring yoki byudjetingizga mos aksiyalarni toping.'],
     thanks: ['You’re welcome! Anything else I can look up?', 'Пожалуйста! Что-нибудь ещё подсказать?', 'Arzimaydi! Yana nimadir topib beraymi?'],
     notFound: ['I couldn’t find “{q}” in NARX data.', 'Не нашёл «{q}» в данных NARX.', 'NARX ma’lumotlarida «{q}» topilmadi.'],
-    coverage: ['NARX currently has real prices only for products on promotion at Korzinka and Makro, so many everyday items aren’t covered yet.', 'Сейчас у NARX есть реальные цены только на акционные товары Korzinka и Makro, поэтому многие повседневные товары пока не охвачены.', 'Hozircha NARX’da faqat Korzinka va Makro’dagi aksiya mahsulotlarining haqiqiy narxlari bor, shuning uchun ko‘plab kundalik mahsulotlar hali qamrab olinmagan.'],
+    coverage: ['NARX currently has real prices only for products on promotion at Korzinka, Makro and Baraka Market, so many everyday items aren’t covered yet.', 'Сейчас у NARX есть реальные цены только на акционные товары Korzinka, Makro и Baraka Market, поэтому многие повседневные товары пока не охвачены.', 'Hozircha NARX’da faqat Korzinka, Makro va Baraka Market’dagi aksiya mahsulotlarining haqiqiy narxlari bor, shuning uchun ko‘plab kundalik mahsulotlar hali qamrab olinmagan.'],
     didYouMean: ['Did you mean “{q}”?', 'Возможно, вы имели в виду «{q}»?', '«{q}» demoqchimisiz?'],
     searchedFor: ['I searched for “{q}”.', 'Искал по запросу «{q}».', '«{q}» bo‘yicha qidirdim.'],
     notAt: ['Not listed at {r} in NARX data. Here is where it is listed:', 'В данных NARX у {r} этого товара нет. Вот где он есть:', 'NARX ma’lumotlarida {r} da bu mahsulot yo‘q. U quyidagi joylarda bor:'],
@@ -63,6 +63,7 @@
     retailer: ['{r}: {n} products with current prices from {src} ({per}), collected {d}.', '{r}: товаров с текущими ценами — {n}, источник — {src} ({per}), собрано {d}.', '{r}: joriy narxli {n} ta mahsulot, manba — {src} ({per}), {d} da yig‘ilgan.'],
     srcKz: ['the official Korzinka catalogue, issue 993', 'официальный каталог Korzinka, выпуск 993', 'rasmiy Korzinka katalogi, 993-son'],
     srcMk: ['the promotions on makromarket.uz', 'акции на makromarket.uz', 'makromarket.uz’dagi aksiyalar'],
+    srcBk: ['the discount catalogue on barakamarket.uz', 'каталог скидок на barakamarket.uz', 'barakamarket.uz’dagi chegirmalar katalogi'],
     goNote: ['{n} of the Korzinka listings are valid only for online delivery orders in Korzinka’s app, not in stores.', 'Из них {n} действуют только при заказе с доставкой в приложении Korzinka, не в магазинах.', 'Ulardan {n} tasi faqat Korzinka ilovasida yetkazib berish bilan buyurtma qilinganda amal qiladi, do‘konlarda emas.'],
     noPartner: ['NARX has no partnership with any retailer.', 'У NARX нет партнёрства ни с одной сетью.', 'NARX’ning hech qaysi tarmoq bilan hamkorligi yo‘q.'],
     policyIntro: ['About the product itself, here is what NARX knows:', 'По самому товару в NARX есть вот что:', 'Mahsulotning o‘zi bo‘yicha NARX’da quyidagilar bor:'],
@@ -94,7 +95,7 @@
     ui_send: ['Send', 'Отправить', 'Yuborish'],
     ui_close: ['Close assistant', 'Закрыть помощника', 'Yordamchini yopish'],
     ui_clear: ['New chat', 'Новый чат', 'Yangi suhbat'],
-    ui_note: ['Can’t place orders. Real prices: Korzinka and Makro, checked 11 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka и Makro, проверены 11 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka va Makro, 11 dek 2026 da tekshirilgan.'],
+    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 15 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 15 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 15 dek 2026 da tekshirilgan.'],
     ui_thinking: ['Looking it up…', 'Ищу…', 'Qidiryapman…'],
     ui_claude: ['Use Claude for questions I can’t parse', 'Использовать Claude для сложных вопросов', 'Murakkab savollar uchun Claude’dan foydalanish'],
     ui_claudeErr: ['Claude isn’t available right now, so this answer uses NARX data directly.', 'Claude сейчас недоступен, поэтому ответ основан напрямую на данных NARX.', 'Claude hozir mavjud emas, shuning uchun javob to‘g‘ridan-to‘g‘ri NARX ma’lumotlariga asoslangan.'],
@@ -143,8 +144,8 @@
     + ' что сколько стоит стоят стоимость цена цены цену ценой почем почём где какой какая какое какие каком какую самый самая самое самые самого самую дешевле дешевый дешевая дешевое дешевые дешевого дешевую недорогой недорого выгодно выгоднее выгодный выгодная купить куплю найти найди покажи показать подскажи скажи есть ли у вас в на по за и или с со до от для мне меня я мы нам это этот эта эти этого тот та то а но же бы можно нужно нужен нужна нужны хочу хотел хотела пожалуйста сравни сравнить сравнение между чем посоветуй порекомендуй подбери бюджет сум сумов суммы тысяч тыс тысячи скидка скидки скидку скидкой скидках акция акции акций акцию акциях магазин магазине магазинах магазина сеть сети сейчас сегодня продается продаются продают лучше лучший лучшая будет какой-нибудь кг литр штука штук наличии наличие товар товары товаров продукт продукты вариант варианты мой моя мою корзину корзина корзине добавь добавить положи когда закончится заканчивается действует срок другие другой размер размеры побольше поменьше больше меньше еще ещё также тоже а там тут вообще самые большие большая крупные'
     + ' nima narx narxi narxlari narxini narxlar qancha qanchadan turadi qayerda qayerdan qaysi eng arzon arzonroq arzonini arzoni yaxshi sotib olish olsam olay olaman bormi bor mavjud kerak kerakmi menga men mening uchun va yoki bilan gacha dan da ni ko\'rsat ko\'rsating ayting aytib bering iltimos solishtir solishtiring tavsiya maslahat byudjet so\'m so\'mgacha som ming minggacha chegirma chegirmalar chegirmali chegirmasi aksiya aksiyalar aksiyada aksiyasi do\'kon do\'konda do\'konlar hozir bugun qilib bo\'ladimi mumkin mahsulot mahsulotlar tejamkor kg litr dona ichida qachongacha qachon tugaydi amal qiladi savatga savatim savat qo\'sh qo\'shing boshqa hajmi hajmlari kattaroq kichikroq katta kichik yana ham biri bu shu uni buni shuni'
     + ' нарх нархи нархлари қанча қаерда қайси энг арзон сотиб олиш борми керак менга учун ва ёки билан гача кўрсат айтинг илтимос сўм минг чегирма акция дўкон ҳозир бугун').split(/\s+/));
-  const RETAILER_RE = [['korzinka-mahalla', /mahalla|махалл/], ['korzinka', /korzinka|корзинк/], ['makro', /makro|макро|makromarket/]];
-  const RET_WORDS = /^(korzinka\S*|корзинк\S*|makro\S*|макро\S*|mahalla\S*|махалл\S*|go|го)$/;
+  const RETAILER_RE = [['korzinka-mahalla', /mahalla|махалл/], ['korzinka', /korzinka|корзинк/], ['makro', /makro|макро|makromarket/], ['baraka', /baraka|барака/]];
+  const RET_WORDS = /^(korzinka\S*|корзинк\S*|makro\S*|макро\S*|baraka\S*|барак\S*|mahalla\S*|махалл\S*|go|го)$/;
   const SIZE_RE = /(\d+(?:[.,]\d+)?)\s*(kg|кг|kilo|g|gr|г|гр|грамм\S*|gramm|l|л|litr\S*|литр\S*|ml|мл|pcs|шт|dona|ta)(?![a-zа-я])/g;
   const RU_END = /(ами|ями|ого|его|ому|ему|ой|ей|ий|ый|ая|яя|ое|ее|ые|ие|ую|юю|ов|ев|ом|ем|ам|ям|ах|ях|а|я|ы|и|у|ю|е)$/;
   const UZ_END = /(larning|larni|lardan|larga|lar|ning|dagi|dan|ga|ni|si|i)$/;
@@ -206,7 +207,7 @@
     howBuy: /(how (do|can) i (buy|shop|purchase)|how to (buy|shop)|как купить|как покупать|как совершить покуп|qanday sotib olaman|qanday xarid|қандай сотиб)/,
     pron: /((^|[^a-zа-я'])(it|this|that|them|this one|that one|его|ее|это|этот|эту|этого|него|нее|bu|shu|uni|buni|shuni)(?![a-zа-я'])|^(and|а|va|и)(?![a-zа-я]))/,
     ord: /(first|second|third|1st|2nd|3rd|перв\S*|втор\S*|трет\S*|birinchi\S*|ikkinchi\S*|uchinchi\S*)/,
-    retailerOnly: /^(and |а |va |и )?(at |in |в |на )?(korzinka|корзинк\S*|makro|макро|go|го)\S*\s*(da|dachi|-chi|chi|\?)?\s*\??$/
+    retailerOnly: /^(and |а |va |и )?(at |in |в |на )?(korzinka|корзинк\S*|makro|макро|baraka|барак\S*|go|го)\S*\s*(da|dachi|-chi|chi|\?)?\s*\??$/
   };
   const ordIdx = low => { const m = RX.ord.exec(low); if (!m) return -1; const w = m[1]; return /^(first|1st|перв|birinchi)/.test(w) ? 0 : /^(second|2nd|втор|ikkinchi)/.test(w) ? 1 : 2; };
 
@@ -322,7 +323,7 @@
   const faqHtml = (l, f) => P(esc(f.a[LI[l]]).replace(esc(C.email), '<a href="mailto:' + C.email + '">' + C.email + '</a>'));
   function staleNote(l) {
     const anyCur = N.real && N.real.obs.some(o => N.obsFresh(o) !== 'outdated');
-    return anyCur ? '' : P('<span class="as-m">' + esc(tt(l, 'outdatedData', { d: '11 ' + N.mon(11) + ' 2026' })) + '</span>');
+    return anyCur ? '' : P('<span class="as-m">' + esc(tt(l, 'outdatedData', { d: '15 ' + N.mon(11) + ' 2026' })) + '</span>');
   }
 
   /* ---------------- main local answer ---------------- */
@@ -358,7 +359,7 @@
     const pol = faqs.find(f => f.id === 'policies') || (faqs.find(f => f.id === 'buy'));
     if (pol && !intents.howBuy) {
       let h = faqHtml(l, pol);
-      if (pol.id === 'policies') h += P(esc(l === 'ru' ? 'Сайты сетей: ' : l === 'uz' ? 'Tarmoq saytlari: ' : 'Retailer websites: ') + '<a href="https://www.korzinka.uz/">korzinka.uz</a> · <a href="https://www.makromarket.uz/">makromarket.uz</a>');
+      if (pol.id === 'policies') h += P(esc(l === 'ru' ? 'Сайты сетей: ' : l === 'uz' ? 'Tarmoq saytlari: ' : 'Retailer websites: ') + '<a href="https://www.korzinka.uz/">korzinka.uz</a> · <a href="https://www.makromarket.uz/">makromarket.uz</a> · <a href="https://barakamarket.uz/">barakamarket.uz</a>');
       if (hasQuery) { const fp = findProducts(pq); if (fp.real.length || fp.demo.length) { const p = (fp.real[0] || fp.demo[0]).p; h += P(esc(tt(l, 'policyIntro'))) + productBlock(l, p, pq.retailers, refs); out.ctx.focus = p.id; } }
       return done('policy', h + contactHtml(l), chipsFor(l, ['f_sources', 'f_deals']));
     }
@@ -408,7 +409,7 @@
       const f = faqs.find(x => x.id !== 'assistant') || faqs[0];
       let h = faqHtml(l, f);
       if (['contact', 'business', 'report', 'policies', 'hours', 'stock'].includes(f.id) && f.id !== 'contact') h += contactHtml(l);
-      if (f.id === 'hours' || f.id === 'mahalla') h += P('<a href="https://www.korzinka.uz/">korzinka.uz</a> · <a href="https://www.makromarket.uz/">makromarket.uz</a>');
+      if (f.id === 'hours' || f.id === 'mahalla') h += P('<a href="https://www.korzinka.uz/">korzinka.uz</a> · <a href="https://www.makromarket.uz/">makromarket.uz</a> · <a href="https://barakamarket.uz/">barakamarket.uz</a>');
       return done('faq', h, chipsFor(l, f.id === 'sources' ? ['f_deals', 'f_contact'] : ['f_sources', 'f_deals']), { faq: f.id });
     }
 
@@ -596,7 +597,7 @@
     const meta = window.NARX_RAW && window.NARX_RAW[grp] && window.NARX_RAW[grp].meta;
     const per = meta ? N.isoDate(meta.validFrom) + ' – ' + N.isoDate(meta.validUntil) : '';
     const d = grp === 'korzinka' ? N.dt(Date.parse('2026-12-07T19:06:19Z')) : N.isoDate('2026-12-07');
-    let h = P(esc(tt(l, 'retailer', { r: N.rname(N.R[grp]), n, src: tt(l, grp === 'korzinka' ? 'srcKz' : 'srcMk'), per, d })));
+    let h = P(esc(tt(l, 'retailer', { r: N.rname(N.R[grp]), n, src: tt(l, grp === 'korzinka' ? 'srcKz' : grp === 'baraka' ? 'srcBk' : 'srcMk'), per, d })));
     if (grp === 'korzinka') h += P(esc(tt(l, 'goNote', { n: go }))) + faqHtml(l, C.faq('mahalla'));
     h += P(esc(tt(l, 'noPartner')) + ' <a href="' + C.sources[grp] + '">' + esc(C.sources[grp].replace(/^https:\/\/(www\.)?/, '')) + '</a>');
     return done('retailer', h, [tt(l, 'f_deals') + (l === 'ru' ? ' в ' : l === 'uz' ? ' — ' : ' at ') + N.rname(N.R[grp])]);

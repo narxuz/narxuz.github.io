@@ -398,9 +398,18 @@
   N.icon = function (p, size) {
     size = size || 56;
     if (S.images[p.id]) return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy" width="' + size + '" height="' + size + '"></span>';
-    // Retailer photos are not copied (no permission and the page's security policy blocks other hosts): a neutral illustration stands in.
-    return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + window.NARX_ART.svg(p, Math.round(size * 0.86)) + '</span>';
+    // Real products: the retailer's own product photo, shown from the retailer's server (not copied) and credited on the product page.
+    // If the photo cannot load (offline, blocked by a page's security policy, removed by the retailer) the illustration underneath stays.
+    const art = window.NARX_ART.svg(p, Math.round(size * 0.86));
+    if (p.real && p.image && /^https:\/\//.test(p.image)) return '<span class="pimg has-ph" style="width:' + size + 'px;height:' + size + 'px">' + art +
+      '<img class="ph" src="' + N.esc(p.image) + '" alt="' + N.esc(N.pname(p)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="' + size + '" height="' + size + '"></span>';
+    return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + art + '</span>';
   };
+  // who published a product photo, from its address (for the credit line on product pages)
+  N.photoBy = url => /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
+  // a photo that fails to load is removed, so the illustration under it shows
+  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph') && el.parentNode) el.parentNode.classList.add('ph-ok'); }, true);
+  document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = el.parentNode; el.remove(); if (w) w.classList.remove('has-ph'); } }, true);
   N.productCard = function (p, o) {
     o = o || {};
     const st = N.stats(p.id, o.filter), u = N.unitInfo(p), b = st.best;
