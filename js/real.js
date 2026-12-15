@@ -80,7 +80,7 @@
       if (!products.has(pid)) {
         const z = x.size.size;
         products.set(pid, {
-          id: pid, real: true, nameRu: P.clean(c.titleRu), nameUz: (window.NARX_NAMES_UZ || {})[pid] && (!c.titleUz || c.titleUz === c.titleRu || !/[a-z]{3}/i.test(c.titleUz)) ? window.NARX_NAMES_UZ[pid] : P.clean(c.titleUz || c.titleRu), nameEn: (window.NARX_NAMES_EN || {})[pid] || null, name: P.clean(c.titleRu), rawTitle: c.titleRu,
+          id: pid, real: true, rawTitleUz: c.titleUz && c.titleUz !== c.titleRu && /[a-z]{3}/i.test(c.titleUz) ? P.clean(c.titleUz) : null, nameRu: P.clean(c.titleRu), nameUz: (window.NARX_NAMES_UZ || {})[pid] && (!c.titleUz || c.titleUz === c.titleRu || !/[a-z]{3}/i.test(c.titleUz)) ? window.NARX_NAMES_UZ[pid] : P.clean(c.titleUz || c.titleRu), nameEn: (window.NARX_NAMES_EN || {})[pid] || null, name: P.clean(c.titleRu), rawTitle: c.titleRu,
           brand: x.brand, cat: x.type ? x.type.cat : 'unsorted', type: x.type ? x.type.type : null, typeEn: x.type ? x.type.en : null, fam: x.type ? x.type.fam : 'box',
           qty: z ? z.qty : null, unit: z ? z.unit : null, perKg: !!(z && z.perKg), count: z && z.count || null, each: z && z.each || null, approx: !!(z && z.approx), nappySize: z && z.size || null,
           variant: '', a: [c.titleRu, c.titleUz, x.brand, x.type && x.type.en].filter(Boolean).join(' '), barcode: c.barcode || null, image: c.image, ch: 'real',

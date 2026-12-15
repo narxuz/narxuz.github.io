@@ -3,7 +3,7 @@
   'use strict';
   const L = window.NARX_I18N;
   const T = {
-    'rd.nameEnNote': ['The English name is a translation by NARX; the retailer lists the product in Russian and Uzbek.', 'Английское название — перевод NARX; сеть публикует товар на русском и узбекском.', 'Inglizcha nom — NARX tarjimasi; tarmoq mahsulotni rus va o‘zbek tillarida e’lon qiladi.'],
+    'rd.nameEnNote': ['The English name is a translation by NARX; the retailer’s own name is shown above.', 'Английское название — перевод NARX; название от сети указано выше.', 'Inglizcha nom — NARX tarjimasi; tarmoqning o‘z nomi yuqorida ko‘rsatilgan.'], 'rd.nameUzNote': ['The Uzbek name is a translation by NARX; the retailer published the name in Russian only.', 'Узбекское название — перевод NARX; сеть опубликовала название только на русском.', 'O‘zbekcha nom — NARX tarjimasi; tarmoq nomni faqat rus tilida e’lon qilgan.'],
     // store locator
     'loc.title': ['Find a store', 'Найти магазин', 'Do‘kon topish'],
     'loc.kicker': ['Store map', 'Карта магазинов', 'Do‘konlar xaritasi'],

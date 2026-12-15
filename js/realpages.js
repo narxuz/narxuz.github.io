@@ -82,7 +82,7 @@
 <span>${t('pp.package')} <b>${esc(N.pack(p))}</b>${sizeNote}</span><span>${t('c.unitPrice')} <b>${u.unknown ? t('c.unitNA') : t('rd.perU', { u: esc(u.label) })}</b></span>
 <span>${t('pp.variant')} <b>${t('rd.inName')}</b></span><span>${t('pp.barcode')} <b>${p.barcode ? esc(p.barcode) : t('rd.notPublished')}</b></span>
 <span>${t('rd.photo')} <b>${p.image ? N.extLink(p.image, t('rd.onRetailer')) : t('rd.notPublished')}</b></span></div>
-<p class="tiny muted" style="margin-top:10px">${t('rd.names')} <span lang="ru">${esc(p.rawTitle)}</span>${p.nameUz && p.nameUz !== p.nameRu ? ' · <span lang="uz">' + esc(p.nameUz) + '</span>' : ''}${S.lang === 'en' && p.nameEn ? '<br>' + t('rd.nameEnNote') : ''}</p></div>
+<p class="tiny muted" style="margin-top:10px">${t('rd.names')} <span lang="ru">${esc(p.rawTitle)}</span>${p.rawTitleUz ? ' · <span lang="uz">' + esc(p.rawTitleUz) + '</span>' : ''}${S.lang === 'en' && p.nameEn ? '<br>' + t('rd.nameEnNote') : ''}${S.lang === 'uz' && !p.rawTitleUz && p.nameUz && p.nameUz !== p.nameRu ? '<br>' + t('rd.nameUzNote') : ''}</p></div>
 <div class="acts"><button class="btn pri" data-add="${esc(p.id)}">${t('c.add')}</button>${N.cmpBtn(p, true)}<button class="btn" id="repBtn">${t('c.report')}</button><button class="btn ghost" data-ask="${esc(N.pname(p))}">${t('nav.ask')}</button></div></div></div>
 
 <div class="wrap stack-l" style="padding:20px max(4vw,16px) 72px">
