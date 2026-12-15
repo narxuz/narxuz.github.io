@@ -77,3 +77,7 @@
 .winter footer.site{--logo-cut:#12343A}
 
 @media (prefers-reduced-motion:reduce){.w-garland i,.w-kicker svg{animation:none!important}}
+
+/* opening screen in winter: the same winter night as the hero; snow falls over it (the studio window is shielded) */
+.winter #intro{background:radial-gradient(900px 480px at 78% 12%,rgb(169 203 234/.18),transparent 62%),radial-gradient(700px 420px at 8% 108%,rgb(197 240 78/.08),transparent 60%),linear-gradient(165deg,#0F3D2E 0%,#123940 46%,#142B45 100%)}
+body.intro-on #snow{z-index:205}

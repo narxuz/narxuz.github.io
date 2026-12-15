@@ -208,7 +208,7 @@
     ['water', /вода|borjomi|suv/, 'water', 'water', 'Water'],
     ['juice', /сок |сок$|нектар|sharbat|nektar/, 'juice', 'juice', 'Juice and nectar'],
     ['soft-drink', /лимонад|напиток|энергетич|ichimlik|limonad/, 'soft-drinks', 'soda', 'Soft drinks'],
-    ['fruit', /яблок|апельсин|банан|груш|виноград|мандарин|лимон |olma|apelsin/, 'fruits', 'apple', 'Fruit'],
+    ['fruit', /киви\b|kivi\b|яблок|апельсин|банан|груш|виноград|мандарин|лимон |olma|apelsin/, 'fruits', 'apple', 'Fruit'],
     ['vegetable', /свекл|картоф|морков|лук |капуст|помидор|огурц|lavlagi/, 'vegetables', 'vegetable', 'Vegetables']
   ];
   const STRONG = new Set(['nappies', 'formula', 'baby-food', 'wipes', 'pet-food', 'condensed-milk', 'pickles']);

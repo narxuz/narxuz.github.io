@@ -126,5 +126,5 @@
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => N.loadStores().catch(() => { }), { timeout: 3000 });
   const h = location.hash;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ((!h || h === '#home') && !N.introSeen() && !reduce) N.intro();
+  if ((!h || h === '#home') && !N.introSeen()) N.intro(); // reduced motion: the intro shows its finished composition without movement
 })();

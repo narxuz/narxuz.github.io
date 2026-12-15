@@ -22,58 +22,70 @@
   const ctx = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1, flakes = [], raf = 0, last = 0, running = false;
 
-  // sprites, drawn once: a soft particle, a sharper particle, and a fine six-armed crystal
+  // Snow crystals: ten different six-fold designs, generated once from fixed seeds and drawn into small sprites.
+  // Each design has one main arm repeated six times, with mirrored side branches (some branches carry their own twigs),
+  // and some have a hexagonal centre plate or plates at the tips. White version for dark backgrounds, frost-blue for light ones.
   function sprite(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return c; }
-  const SOFT = sprite(64, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.35, 'rgba(240,247,255,.75)'); r.addColorStop(.7, 'rgba(169,203,234,.28)'); r.addColorStop(1, 'rgba(169,203,234,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
-  const DOT = sprite(32, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.55, 'rgba(236,245,255,.95)'); r.addColorStop(.8, 'rgba(150,186,222,.55)'); r.addColorStop(1, 'rgba(150,186,222,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
-  const CRYSTAL = sprite(96, (g, s) => {
-    const c = s / 2, R = s * 0.42;
-    g.translate(c, c); g.lineCap = 'round';
-    for (const pass of [{ w: 3.2, col: 'rgba(120,160,200,.35)' }, { w: 1.6, col: 'rgba(255,255,255,.95)' }]) {
-      g.strokeStyle = pass.col; g.lineWidth = pass.w;
-      for (let i = 0; i < 6; i++) {
-        g.save(); g.rotate(i * Math.PI / 3);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R);
-        for (const [p, l] of [[.42, .22], [.68, .17]]) { g.moveTo(0, -R * p); g.lineTo(-R * l, -R * (p + l * .85)); g.moveTo(0, -R * p); g.lineTo(R * l, -R * (p + l * .85)); }
+  function design(seed) {
+    let x = seed * 9301 + 49297; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+    const kind = seed % 5;                                   // 0 stellar dendrite, 1 simple, 2 plate + arms, 3 fern, 4 sectored plate
+    const branches = [];
+    const nb = kind === 1 ? 2 : kind === 3 ? 5 + Math.floor(r() * 2) : kind === 4 ? 2 : 2 + Math.floor(r() * 3);
+    for (let i = 0; i < nb; i++) {
+      const at = kind === 3 ? .22 + i * .12 : .3 + (i / Math.max(1, nb)) * .55 + r() * .06;
+      const len = (kind === 1 ? (i ? .16 : .28) : kind === 3 ? .2 - i * .022 : .34 - i * .07) * (.85 + r() * .3);
+      branches.push({ at: Math.min(.92, at), len: Math.max(.06, len), ang: (kind === 3 ? 48 : 55 + r() * 10) * Math.PI / 180, twig: kind === 0 && i === 0 && r() > .3 });
+    }
+    return { kind, branches, plate: kind === 2 || kind === 4 ? .2 + r() * .12 : (r() > .6 ? .11 : 0), tip: kind === 4 || kind === 1 || (kind === 2 && r() > .5), w: .05 + r() * .02 };
+  }
+  const DESIGNS = Array.from({ length: 10 }, (_, i) => design(i * 7 + 3 + (i >= 5 ? 5 : 0)));
+  function drawCrystal(g, d, R, col, halo) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const pass of [{ c: halo, k: 2.3 }, { c: col, k: 1 }]) {
+      g.strokeStyle = pass.c;
+      for (let a = 0; a < 6; a++) {
+        g.save(); g.rotate(a * Math.PI / 3);
+        g.beginPath(); g.lineWidth = R * d.w * pass.k; g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+        g.beginPath(); g.lineWidth = R * d.w * .8 * pass.k;
+        for (const b of d.branches) {
+          const y = -R * b.at, l = R * b.len;
+          for (const sd of [-1, 1]) {
+            const ex = sd * Math.sin(b.ang) * l, ey = y - Math.cos(b.ang) * l;
+            g.moveTo(0, y); g.lineTo(ex, ey);
+            if (b.twig) { const mx = ex * .55, my = y + (ey - y) * .55; g.moveTo(mx, my); g.lineTo(mx + sd * l * .05, my - l * .32); }
+          }
+        }
+        if (d.tip) { const y = -R * .9, w = R * .1; g.moveTo(-w, y + w * .6); g.lineTo(0, y - w * .4); g.lineTo(w, y + w * .6); }
         g.stroke(); g.restore();
       }
     }
-    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill();
-  });
-
-  // on light backgrounds pure white snow would vanish: there the same particles are drawn in frost blue
-  const LSOFT = sprite(64, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(150,186,222,.75)'); r.addColorStop(.45, 'rgba(169,203,234,.5)'); r.addColorStop(1, 'rgba(169,203,234,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
-  const LDOT = sprite(32, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(196,220,243,1)'); r.addColorStop(.75, 'rgba(120,162,204,.75)'); r.addColorStop(1, 'rgba(120,162,204,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
-  const LCRYSTAL = sprite(96, (g, s) => {
-    const c = s / 2, R = s * 0.42; g.translate(c, c); g.lineCap = 'round';
-    for (const pass of [{ w: 3, col: 'rgba(255,255,255,.9)' }, { w: 1.5, col: 'rgba(104,150,196,.9)' }]) {
-      g.strokeStyle = pass.col; g.lineWidth = pass.w;
-      for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); for (const [p, l] of [[.42, .22], [.68, .17]]) { g.moveTo(0, -R * p); g.lineTo(-R * l, -R * (p + l * .85)); g.moveTo(0, -R * p); g.lineTo(R * l, -R * (p + l * .85)); } g.stroke(); g.restore(); }
+    if (d.plate) {
+      g.beginPath();
+      for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3 + Math.PI / 6, p = R * d.plate; if (a) g.lineTo(Math.cos(t) * p, Math.sin(t) * p); else g.moveTo(Math.cos(t) * p, Math.sin(t) * p); }
+      g.closePath(); g.fillStyle = halo; g.fill(); g.lineWidth = R * d.w * .7; g.strokeStyle = col; g.stroke();
     }
-  });
-  const LIGHT = new Map([[SOFT, LSOFT], [DOT, LDOT], [CRYSTAL, LCRYSTAL]]);
+  }
+  const SZ = 96;
+  const SPR_D = DESIGNS.map(d => sprite(SZ, (g, s) => { g.translate(s / 2, s / 2); drawCrystal(g, d, s * .44, 'rgba(255,255,255,.96)', 'rgba(190,220,250,.22)'); }));
+  const SPR_L = DESIGNS.map(d => sprite(SZ, (g, s) => { g.translate(s / 2, s / 2); drawCrystal(g, d, s * .44, 'rgba(92,138,184,.92)', 'rgba(255,255,255,.85)'); }));
   const darkScheme = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
   const pageIsDark = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && darkScheme.matches);
   let darkZones = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
   function make(fresh) {
-    const k = Math.random(), f = {};
-    if (k < .55) Object.assign(f, { layer: 0, img: SOFT, r: rnd(1.6, 3.2), vy: rnd(14, 26), a: rnd(.35, .6) });        // far, soft and slow
-    else Object.assign(f, { layer: 1, img: DOT, r: rnd(1.3, 2.6), vy: rnd(28, 48), a: rnd(.55, .9) });               // middle, crisp
-    f.amp = rnd(6, 22); f.freq = rnd(.25, .7); f.ph = rnd(0, 6.28); f.x = rnd(-20, W + 20);
-    f.y = fresh ? rnd(-H, H) : rnd(-60, -10);
+    const k = Math.random(), f = { d: Math.floor(Math.random() * DESIGNS.length), rot: rnd(0, 6.28), vr: rnd(-.5, .5) };
+    if (k < .45) Object.assign(f, { layer: 0, size: rnd(13, 17), vy: rnd(16, 26), a: rnd(.45, .65) });            // far: small, slow, fainter
+    else if (k < .9) Object.assign(f, { layer: 1, size: rnd(19, 27), vy: rnd(24, 38), a: rnd(.7, .9) });         // middle
+    else Object.assign(f, { layer: 2, size: rnd(32, 44), vy: rnd(30, 42), a: rnd(.8, .95), vr: rnd(-.3, .3) });  // close to the viewer
+    f.amp = rnd(8, 24); f.freq = rnd(.2, .6); f.ph = rnd(0, 6.28); f.x = rnd(-20, W + 20);
+    f.y = fresh ? rnd(-H * .15, H) : rnd(-60, -14);
     return f;
-  }
-  function makeCrystal(fresh) {
-    return { layer: 2, img: CRYSTAL, r: rnd(7, 11), vy: rnd(18, 28), a: rnd(.55, .8), amp: rnd(14, 26), freq: rnd(.15, .3), ph: rnd(0, 6.28), rot: rnd(0, 6.28), vr: rnd(-.35, .35), x: rnd(0, W), y: fresh ? rnd(-H, H) : rnd(-80, -20) };
   }
   function populate() {
     const area = W * H, mobile = W < 640;
-    const n = Math.round(Math.min(mobile ? 55 : 150, Math.max(mobile ? 28 : 60, area / (mobile ? 9000 : 9500))));
-    const crystals = mobile ? 2 : W < 1100 ? 3 : 4;
+    const n = Math.round(Math.min(mobile ? 30 : 75, Math.max(mobile ? 20 : 40, area / (mobile ? 15000 : 15500))));
     flakes = [];
     for (let i = 0; i < n; i++) flakes.push(make(true));
-    for (let i = 0; i < crystals; i++) flakes.push(makeCrystal(true));
   }
   function resize() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -90,7 +102,9 @@
   let shields = [], shieldTimer = 0;
   function refreshShields() {
     const sy = scrollY, sx = scrollX, list = [];
-    const els = document.querySelectorAll('#app ' + SHIELD.split(',').join(',#app ') + ',footer [data-nosnow],footer.site .btn,footer.site a.f-mail');
+    // while the opening screen covers the page, only its own boxes count
+    const els = document.getElementById('intro') ? document.querySelectorAll('#intro .in-card,#intro h1,#intro .btn,#intro .in-skip,#intro .seg,#intro .in-count,#intro .in-note')
+      : document.querySelectorAll('#app ' + SHIELD.split(',').join(',#app ') + ',footer [data-nosnow],footer.site .btn,footer.site a.f-mail');
     for (const el of els) {
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8) continue;
@@ -101,10 +115,11 @@
     const keep = [];
     for (const b of list) if (!keep.some(o => b[0] >= o[0] - 1 && b[1] >= o[1] - 1 && b[0] + b[2] <= o[0] + o[2] + 1 && b[1] + b[3] <= o[1] + o[3] + 1)) keep.push(b);
     shields = keep;
-    darkZones = Array.from(document.querySelectorAll('#app .hero, footer.site')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
+    darkZones = Array.from(document.querySelectorAll('#app .hero, footer.site, #intro')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
   }
   function queueShields() { clearTimeout(shieldTimer); shieldTimer = setTimeout(refreshShields, 120); }
   new MutationObserver(queueShields).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  new MutationObserver(queueShields).observe(document.body, { childList: true });
   addEventListener('hashchange', queueShields);
   addEventListener('load', queueShields);
   setInterval(() => { if (running) refreshShields(); }, 1500);
@@ -117,35 +132,38 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
-    // clip out shielded boxes that are on screen
     const sy = scrollY, sx = scrollX;
-    ctx.beginPath(); ctx.rect(0, 0, W, H);
-    for (const s of shields) {
-      const x = s[0] - sx, y = s[1] - sy;
-      if (y > H || y + s[3] < 0 || x > W || x + s[2] < 0) continue;
-      if (ctx.roundRect && s[4]) ctx.roundRect(x, y, s[2], s[3], Math.min(s[4], 24)); else ctx.rect(x, y, s[2], s[3]);
-    }
-    ctx.clip('evenodd');
     const darkPage = pageIsDark();
     const dz = darkZones.map(z => [z[0] - sx, z[1] - sy, z[2], z[3]]).filter(z => z[1] < H && z[1] + z[3] > 0);
     for (const f of flakes) {
       f.ph += f.freq * dt;
       f.y += f.vy * dt * slow;
       f.x += (Math.cos(f.ph) * f.amp * f.freq + wind * (f.layer === 0 ? .5 : 1)) * dt * slow;
-      if (f.y > H + 20 || f.x < -40 || f.x > W + 40) Object.assign(f, f.layer === 2 ? makeCrystal(false) : make(false));
+      if (f.y > H + 30 || f.x < -50 || f.x > W + 50) Object.assign(f, make(false));
       // appear softly at the top, melt away near the bottom
       const fade = Math.min(1, (f.y + 20) / 90) * Math.min(1, (H + 10 - f.y) / 120);
       if (fade <= 0) continue;
       ctx.globalAlpha = f.a * fade;
       const onDark = darkPage || dz.some(z => f.x >= z[0] && f.x <= z[0] + z[2] && f.y >= z[1] && f.y <= z[1] + z[3]);
-      const img = onDark ? f.img : LIGHT.get(f.img);
-      if (!onDark) ctx.globalAlpha = Math.min(1, f.a * fade * 1.15);
-      const s = f.r * 2 * (f.layer === 0 ? 2.2 : f.layer === 1 ? 1.6 : 1.9) * (onDark ? 1 : 1.12);
-      if (f.layer === 2) { f.rot += f.vr * dt * slow; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore(); }
-      else ctx.drawImage(img, f.x - s / 2, f.y - s / 2, s, s);
+      const img = onDark ? SPR_D[f.d] : SPR_L[f.d];
+      const s = f.size * (onDark ? 1 : 1.06);
+      f.rot += f.vr * dt * slow;
+      const c = Math.cos(f.rot), sn = Math.sin(f.rot);
+      ctx.setTransform(DPR * c, DPR * sn, -DPR * sn, DPR * c, DPR * f.x, DPR * f.y);
+      ctx.drawImage(img, -s / 2, -s / 2, s, s);
     }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // then erase the shielded boxes (cards, tables, inputs…): snow passes behind them; overlapping boxes simply erase together
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000';
+    ctx.beginPath();
+    for (const s of shields) {
+      const x = s[0] - sx, y = s[1] - sy;
+      if (y > H || y + s[3] < 0 || x > W || x + s[2] < 0) continue;
+      if (ctx.roundRect && s[4]) ctx.roundRect(x, y, s[2], s[3], Math.min(s[4], 24)); else ctx.rect(x, y, s[2], s[3]);
+    }
+    ctx.fill('nonzero');
+    ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
-    ctx.globalAlpha = 1;
   }
   function start() {
     if (running || document.hidden) return;
