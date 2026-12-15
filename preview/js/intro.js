@@ -254,6 +254,6 @@
 
     if (reduce) showFinal(); else raf = requestAnimationFrame(frame);
     setTimeout(() => startBtn.focus({ preventScroll: true }), 50);
-    N._introDebug = { seek: ms => { let n = 0; for (let i = 0; i < COUNT; i++) if (place(i, ms - plan[i].start)) n++; landed = n; updateCount(); }, finish, close: () => close(true), state: () => ({ landed, done, photos: usePhoto.filter(Boolean).length, picked: prods.map(p => p && p.id) }) };
+    N._introDebug = { seek: ms => { elapsed = ms; let n = 0; for (let i = 0; i < COUNT; i++) if (place(i, ms - plan[i].start)) n++; landed = n; updateCount(); }, finish, close: () => close(true), state: () => ({ landed, done, photos: usePhoto.filter(Boolean).length, picked: prods.map(p => p && p.id) }) };
   };
 })();
