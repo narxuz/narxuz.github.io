@@ -82,7 +82,7 @@
         'Пока только Ташкент. Самарканд, Бухара, Андижан, Фергана и Наманган запланированы, но пока не охвачены. Цены Makro опубликованы для Ташкента и области; цены каталога Korzinka — для всей сети.',
         'Hozircha faqat Toshkent. Samarqand, Buxoro, Andijon, Farg‘ona va Namangan rejalashtirilgan, lekin hali qamrab olinmagan. Makro narxlari Toshkent va viloyat uchun e’lon qilingan; Korzinka katalog narxlari butun tarmoq uchun.'] },
     { id: 'partner', kw: /partner|official (site|app) of|affiliat|sponsor|партн[её]р|официальный сайт (korzinka|makro|корзинк|макро)|hamkor|ҳамкор|ҳамкорлик/,
-      q: ['Is NARX a partner of Korzinka or Makro?', 'NARX — партнёр Korzinka или Makro?', 'NARX Korzinka yoki Makro’ning hamkorimi?'],
+      q: ['Is NARX a partner of Korzinka, Makro or Baraka Market?', 'NARX — партнёр Korzinka, Makro или Baraka Market?', 'NARX Korzinka, Makro yoki Baraka Market’ning hamkorimi?'],
       a: ['No. NARX has no partnership with any retailer. It shows prices the retailers published themselves, with a link to the source.',
         'Нет. У NARX нет партнёрства ни с одной сетью. Он показывает цены, которые сети опубликовали сами, со ссылкой на источник.',
         'Yo‘q. NARX’ning hech qaysi tarmoq bilan hamkorligi yo‘q. U tarmoqlar o‘zlari e’lon qilgan narxlarni manba havolasi bilan ko‘rsatadi.'] },
