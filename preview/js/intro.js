@@ -21,7 +21,7 @@
     { k: 'rice', pref: 'kz-122075', types: ['rice', 'buckwheat', 'flour'], art: () => ART.raw('bag', { b: '#F1E6CC', t: '#DCCBA4', a: '#C2423A' }), x: 66, y: 58, s: 196, r: 6, o: 2 },
     { k: 'yogurt', pref: 'kz-122071', types: ['yogurt', 'kefir'], art: () => ART.raw('bottle', { l: '#F4F1E8', a: '#E8D25B', cap: '#2E7FC1' }), x: 146, y: 62, s: 168, r: 9, o: 3 },
     { k: 'cheese', pref: 'kz-122067', types: ['cheese'], art: () => ART.raw('box', { b: '#F3D36B', a: '#D9A92E' }), x: -82, y: 74, s: 150, r: -7, o: 4 },
-    { k: 'eggs', pref: 'kz-121575', types: ['eggs'], art: () => ART.raw('eggs'), x: 6, y: 80, s: 168, r: 0, o: 5 },
+    { k: 'eggs', pref: 'kz-121575', types: ['eggs', 'chicken'], art: () => ART.raw('eggs'), x: 6, y: 80, s: 168, r: 0, o: 5 },
     { k: 'potato', pref: 'kz-122045', types: ['vegetable'], art: () => ART.raw('potato'), x: 92, y: 78, s: 160, r: 4, o: 6 },
     { k: 'kiwi', pref: 'kz-122044', types: ['fruit'], art: () => ART.raw('apple', { b: '#7BAA3A' }), x: -150, y: 76, s: 134, r: -6, o: 7 },
     { k: 'butter', pref: 'kz-121562', types: ['butter'], art: () => ART.raw('box', { b: '#F4EFD8', a: '#3C8C5A' }), x: 136, y: 86, s: 132, r: 8, o: 8 }
@@ -39,8 +39,8 @@
       const c = (N.products || []).filter(p => p.real && p.image && /^https:/.test(p.image) && cur.has(p.id) && !used.has(p.id) && (sl.types.includes(p.type) || p.id === sl.pref) &&
         (sl.k !== 'potato' || /картоф|kartosh/i.test(p.nameRu + ' ' + p.nameUz)) && !(sl.k === 'milk' && /растит|ne moloko/i.test(p.nameRu)))
         .sort((a, b) => (b.id === sl.pref) - (a.id === sl.pref) || sl.types.indexOf(a.type) - sl.types.indexOf(b.type) || score(a) - score(b) || a.id.localeCompare(b.id));
-      const p = c[0] || null; if (p) used.add(p.id);
-      return p;
+      const list = c.slice(0, 4); if (list[0]) used.add(list[0].id);
+      return list;
     });
   }
 
@@ -107,7 +107,7 @@
   N.intro = function () {
     if (document.getElementById('intro')) return;
     const t = N.t, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const prods = pickProducts();
+    const cands = pickProducts(), prods = cands.map(l => l[0] || null);
     const el = document.createElement('div');
     el.id = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'introT');
     const itemSvg = (sl, i) => {
@@ -154,11 +154,17 @@
     const usePhoto = new Array(COUNT).fill(false);
     its.forEach((g, i) => {
       const img = g.querySelector('.in-ph'); if (!img) return;
-      const probe = new Image(); probe.referrerPolicy = 'no-referrer';
-      const ok = () => { usePhoto[i] = true; img.setAttribute('opacity', '1'); g.querySelector('.in-art').setAttribute('opacity', '0'); showCredit(); };
-      const bad = () => { usePhoto[i] = false; img.remove(); g.querySelector('.in-art').setAttribute('opacity', '1'); };
-      probe.onload = ok; probe.onerror = bad; probe.src = img.getAttribute('href');
-      setTimeout(() => { if (!usePhoto[i] && img.isConnected && !probe.complete) bad(); }, 2500);
+      let k = 0, timer = 0;
+      const ok = () => { clearTimeout(timer); usePhoto[i] = true; img.setAttribute('href', cands[i][k].image); prods[i] = cands[i][k]; img.setAttribute('opacity', '1'); g.querySelector('.in-art').setAttribute('opacity', '0'); showCredit(); };
+      const bad = () => { clearTimeout(timer); usePhoto[i] = false; img.remove(); g.querySelector('.in-art').setAttribute('opacity', '1'); };
+      // a retailer sometimes removes a photo: then the next matching catalogue product is tried, and only then the illustration
+      const tryOne = () => {
+        const p = cands[i][k]; if (!p) return bad();
+        const probe = new Image(); probe.referrerPolicy = 'no-referrer';
+        probe.onload = ok; probe.onerror = () => { clearTimeout(timer); k++; tryOne(); }; probe.src = p.image;
+        timer = setTimeout(() => { if (!usePhoto[i]) { probe.onload = probe.onerror = null; k++; tryOne(); } }, 2500);
+      };
+      tryOne();
     });
 
     // choreography: each item fades in above the basket, falls with gentle gravity and a slight turn, then settles
