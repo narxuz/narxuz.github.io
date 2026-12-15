@@ -316,6 +316,99 @@
     document.querySelectorAll('.w-wish span').forEach(e => { e.textContent = wish(); });
   }
 
+  /* ------------------------------------- every page: lights in the header, festive side columns */
+  // a string of small coloured lights along the lower edge of the header (inside it, so it never covers content)
+  function headerLights() {
+    const h = document.querySelector('header.top');
+    if (!h || h.querySelector('.w-hlights')) return;
+    const n = Math.max(12, Math.round(innerWidth / 46)), cols = ['#FF6B6B', '#FFD36E', '#7FE0A0', '#8EC5FF', '#FFB86B'];
+    let b = '';
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) / n, seg = (u * n / 4) % 1, y = 1 + 7 * 4 * seg * (1 - seg);
+      b += '<i style="left:' + (u * 100).toFixed(2) + '%;top:' + y.toFixed(1) + 'px;--c:' + cols[i % cols.length] + ';animation-delay:' + (-i * .53 % 4).toFixed(2) + 's"></i>';
+    }
+    const k = Math.round(n / 4) || 1; let d = 'M0 1';
+    for (let j = 0; j < k; j++) { const x0 = j / k * 1000, x1 = (j + 1) / k * 1000; d += 'Q' + ((x0 + x1) / 2).toFixed(0) + ' 15 ' + x1.toFixed(0) + ' 1'; }
+    h.insertAdjacentHTML('beforeend', '<div class="w-hlights" aria-hidden="true"><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="rgba(90,110,130,.35)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>' + b + '</div>');
+  }
+  // fir needles along a path: short strokes on both sides of the twig, three greens, with a little snow on top
+  function firAlong(pts, seed, len) {
+    let sd = seed; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    let back = '', mid = '', front = '', snow = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x, y] = pts[i], [x2, y2] = pts[i + 1], ang = Math.atan2(y2 - y, x2 - x);
+      for (let k = 0; k < 12; k++) {
+        const a = ang + (rr() < .5 ? -1 : 1) * (.5 + rr() * 1.2) + (rr() - .5) * .4, l = len * (.6 + rr() * .5);
+        const p = 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l' + (Math.cos(a) * l).toFixed(1) + ' ' + (Math.sin(a) * l).toFixed(1);
+        const r = rr(); if (r < .33) back += p; else if (r < .7) mid += p; else front += p;
+      }
+      if (i % 5 === 0 && rr() < .5) snow += '<ellipse cx="' + (x + (rr() - .5) * 8).toFixed(1) + '" cy="' + (y - 5 - rr() * 3).toFixed(1) + '" rx="' + (2.5 + rr() * 2.5).toFixed(1) + '" ry="1.4"/>';
+    }
+    return '<path d="' + back + '" stroke="#123E2A" stroke-width="1.8"/><path d="' + mid + '" stroke="#215B3B" stroke-width="1.6"/><path d="' + front + '" stroke="#3B8A58" stroke-width="1.4"/><g fill="#F4F8FC" opacity=".6" stroke="none">' + snow + '</g>';
+  }
+  function sideTop(seed) {
+    // a fir garland draped across the top of the margin and down its outer edge, a red bow at the corner,
+    // baubles hanging straight down on gold threads, warm lights along the garland
+    const pts = [];
+    for (let x = 168; x >= 22; x -= 4) { const u = (168 - x) / 146; pts.push([x, 20 + Math.sin(u * Math.PI) * 26 - u * 4]); }
+    for (let y = 18; y <= 250; y += 4) pts.push([14 + Math.sin(y / 38) * 4 * (1 - y / 300), y]);
+    const yAt = x => { const u = (168 - x) / 146; return 20 + Math.sin(u * Math.PI) * 26 - u * 4; };
+    const balls = [[52, 62, '#D63440', '#F7D27A', 1, 34], [88, 112, '#E9B949', '#B8232F', 3, 28], [124, 74, '#3E7CC0', '#EAF4FF', 2, 30], [150, 132, '#2E8A5B', '#F7D27A', 1, 26]];
+    let hang = '';
+    balls.forEach(([x, len, c, c2, pat, sz], i) => {
+      const y0 = yAt(x) + 2, y1 = y0 + len, hgt = sz * 1.2;
+      hang += '<g class="w-swing" style="transform-origin:' + x + 'px ' + y0.toFixed(1) + 'px;animation-delay:' + (-i * 1.6 - seed % 3).toFixed(1) + 's"><path d="M' + x + ' ' + y0.toFixed(1) + 'V' + y1.toFixed(1) + '" stroke="#D9B45A" stroke-width="1"/>' +
+        '<svg x="' + (x - sz / 2) + '" y="' + (y1 - 1).toFixed(1) + '" width="' + sz + '" height="' + hgt.toFixed(1) + '" viewBox="0 0 40 48">' + BALL(c, c2, pat).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg></g>';
+    });
+    let lights = ''; const cols = ['#FFD36E', '#FF8A7A', '#FFF1CC', '#9FD8FF'];
+    pts.forEach(([x, y], i) => { if (i % 6 === 3) lights += '<circle class="w-lt" cx="' + (x + (i % 12 < 6 ? 3 : -3)).toFixed(1) + '" cy="' + (y + 3).toFixed(1) + '" r="2.7" fill="' + cols[(i / 6 | 0) % 4] + '" style="animation-delay:' + (-i * .17).toFixed(1) + 's"/>'; });
+    const bow = '<g transform="translate(24 22)"><path d="M0 0C-8-13-25-13-23 0C-21 8-7 5 0 0Z" fill="#D63440"/><path d="M0 0C8-13 25-13 23 0C21 8 7 5 0 0Z" fill="#C92A36"/>' +
+      '<path d="M-3-2C-8-8-17-9-18-3" stroke="#F27C84" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><path d="M-2 2L-10 26L-4 22L-1 28Z" fill="#A61E2B"/><path d="M2 2L9 27L3 23L1 29Z" fill="#B8232F"/><ellipse cx="0" cy="1" rx="5.5" ry="6" fill="#B8232F"/></g>';
+    return '<svg class="w-stop" viewBox="0 0 175 270" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">' + hang +
+      '<g fill="none" stroke-linecap="round">' + firAlong(pts, seed, 15) + '</g>' + lights + bow + '</svg>';
+  }
+  function sideBottom(seed) {
+    // a snowdrift with a small decorated fir tree and two wrapped presents
+    let sd = seed; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    let tree = '';
+    for (const [w, y0, y1] of [[46, 40, 92], [38, 22, 70], [28, 6, 48], [16, -8, 26]]) tree += '<path d="M60 ' + y0 + 'L' + (60 + w) + ' ' + y1 + 'Q60 ' + (y1 + 8) + ' ' + (60 - w) + ' ' + y1 + 'Z" fill="#1F5A3C"/><path d="M60 ' + y0 + 'L' + (60 + w * .55) + ' ' + (y0 + (y1 - y0) * .55) + 'Q60 ' + (y0 + (y1 - y0) * .5) + ' ' + (60 - w * .55) + ' ' + (y0 + (y1 - y0) * .55) + 'Z" fill="#F4F8FC" opacity=".8"/>';
+    let orn = ''; const oc = ['#D63440', '#E9B949', '#3E7CC0', '#F4F8FC'];
+    for (let i = 0; i < 11; i++) { const y = 20 + rr() * 66, hw = 6 + (y + 8) * .42; orn += '<circle class="w-lt" cx="' + (60 + (rr() - .5) * hw * 1.5).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (2.2 + rr() * 1.6).toFixed(1) + '" fill="' + oc[i % 4] + '" style="animation-delay:' + (-i * .9).toFixed(1) + 's"/>'; }
+    const star = '<path d="M60 -22l3.2 9.6h10.1l-8.2 5.9 3.1 9.6-8.2-5.9-8.2 5.9 3.1-9.6-8.2-5.9h10.1z" fill="#F7D27A" stroke="#E0A93A" stroke-width="1"/>';
+    const gift = (x, w, h, c, r) => '<g transform="translate(' + x + ' ' + (118 - h) + ')"><rect width="' + w + '" height="' + h + '" rx="2" fill="' + c + '"/><rect width="' + w + '" height="' + h + '" rx="2" fill="url(#wGiftSh)"/>' +
+      '<rect x="' + (w / 2 - 3) + '" width="6" height="' + h + '" fill="' + r + '"/><rect y="' + (h * .3) + '" width="' + w + '" height="5" fill="' + r + '"/>' +
+      '<path d="M' + (w / 2) + ' 0C' + (w / 2 - 6) + ' -10 ' + (w / 2 - 16) + ' -6 ' + (w / 2 - 10) + ' 0ZM' + (w / 2) + ' 0C' + (w / 2 + 6) + ' -10 ' + (w / 2 + 16) + ' -6 ' + (w / 2 + 10) + ' 0Z" fill="' + r + '"/></g>';
+    return '<svg class="w-sbot" viewBox="0 -30 170 160" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false"><defs><linearGradient id="wGiftSh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>' +
+      '<rect x="56" y="90" width="8" height="16" fill="#5A3D27"/>' + tree + orn + star +
+      gift(98, 34, 28, '#D63440', '#F7D27A') + gift(126, 26, 20, '#2E8A5B', '#F4F8FC') +
+      '<path d="M-4 130V108C20 98 44 104 70 106S120 100 174 108V130Z" fill="#F4F8FC"/><path d="M-4 112C22 103 46 108 72 110S124 104 174 111" stroke="#D3E3F2" stroke-width="2" fill="none"/></svg>';
+  }
+  function sides() {
+    if (!document.querySelector('.w-side')) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="w-side l" aria-hidden="true">' + sideTop(17) + sideBottom(23) + '</div><div class="w-side r" aria-hidden="true">' + sideTop(41) + sideBottom(57) + '</div>');
+    }
+    // the free margin beside the page: measured from the header's and the page's own content edges, so nothing is ever covered
+    const vw = document.documentElement.clientWidth;
+    let L = vw / 2, R = vw / 2;
+    // header children can be wider than its wrap (the search box on wide screens), so its logo and tools count too
+    for (const sel of ['header.top .logo', 'header.top .tools', 'header.top nav']) {
+      const e = document.querySelector(sel); if (!e) continue;
+      const r = e.getBoundingClientRect(); if (r.width) { L = Math.min(L, r.left); R = Math.max(R, r.right); }
+    }
+    for (const e of document.querySelectorAll('header.top .wrap, #app .wrap, footer.site .wrap')) {
+      const r = e.getBoundingClientRect(); if (!r.width) continue;
+      const cs = getComputedStyle(e);
+      L = Math.min(L, r.left + parseFloat(cs.paddingLeft)); R = Math.max(R, r.right - parseFloat(cs.paddingRight));
+    }
+    const wl = Math.min(230, Math.floor(L - 12), Math.floor(vw - R - 12)), wr = wl;   // same width on both sides
+    const [l, r] = [document.querySelector('.w-side.l'), document.querySelector('.w-side.r')];
+    l.style.width = wl + 'px'; l.hidden = wl < 58; r.style.width = wr + 'px'; r.hidden = wr < 58;
+  }
+  headerLights(); sides();
+  addEventListener('resize', () => { clearTimeout(sides._t); sides._t = setTimeout(sides, 150); });
+  addEventListener('hashchange', () => setTimeout(sides, 60)); addEventListener('load', sides);
+  new MutationObserver(() => { clearTimeout(sides._m); sides._m = setTimeout(sides, 80); }).observe(document.getElementById('app') || document.body, { childList: true });
+
   /* --------------------------------------------- header: frost when scrolled */
   const hdr = document.querySelector('header.top');
   let scTick = false;

@@ -118,3 +118,22 @@ header.top .logo .w-hat{left:-6px;top:-11px;width:27px;transform:rotate(-16deg)}
 #intro .in-main>:not(.in-stage){flex-shrink:0}
 .winter footer.site .legal{margin-bottom:clamp(64px,8vw,100px)}
 @media(max-height:820px){#intro .in-stage{max-height:44vh}}
+
+/* ---------- New Year on every page: lights along the header, festive side columns ---------- */
+.winter header.top{position:sticky}
+.w-hlights{position:absolute;left:0;right:0;bottom:1px;height:11px;pointer-events:none;z-index:0}
+.w-hlights svg{position:absolute;inset:0;width:100%;height:100%}
+.w-hlights i{position:absolute;width:5px;height:6.5px;margin:-1px 0 0 -2.5px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 6px 1px color-mix(in srgb,var(--c) 55%,transparent);animation:w-glow 4s ease-in-out infinite}
+.w-side{position:fixed;top:0;bottom:0;z-index:42;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.w-side[hidden]{display:none}
+.w-side.l{left:0}.w-side.r{right:0}
+.w-side>svg{display:block;width:100%;height:auto;overflow:visible}
+.w-side.r>svg{transform:scaleX(-1)}
+.w-side .w-stop{max-height:52vh}
+.w-side .w-sbot{max-height:28vh}
+.w-side.r .w-sbot{margin-bottom:84px}
+.w-swing{animation:w-sway 7s ease-in-out infinite}
+.w-lt{animation:w-glow 4s ease-in-out infinite}
+body.intro-on .w-side{display:none}
+@media print{.w-side,.w-hlights{display:none}}
+@media (prefers-reduced-motion:reduce){.w-swing,.w-lt,.w-hlights i{animation:none!important}}

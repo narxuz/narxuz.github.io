@@ -1,7 +1,5 @@
 /* NARX signature intro: empty basket → drag to fill → basket carries the curtain away to reveal the homepage.
-   The products are real items from the NARX catalogue, shown with the retailers' own product photos (hotlinked, not copied);
-   near-white photo backgrounds are made transparent by an SVG filter. If a photo cannot load, the next real product of the
-   same kind is tried, then the NARX illustration. In the winter season (html.winter) the basket wears a ribbon bow, a fir
+   The groceries are original, realistically shaded vector drawings (no photos). In the winter season (html.winter) the basket wears a ribbon bow, a fir
    sprig with baubles, and a string of lights hangs over the screen.
    Pure SVG + requestAnimationFrame, no libraries. Shown once per browser session, only when landing on Home. */
 (function () {
@@ -14,20 +12,18 @@
   // Stage geometry (viewBox 0 0 900 470). Basket rim centre travels from BX0 to BX1 as progress goes 0 → 1.
   const BX0 = 260, BX1 = 600, RIMY = 292;
   const bx = p => BX0 + (BX1 - BX0) * p;
-  // Slots: catalogue type(s) to pick a real product from, fallback illustration, place relative to rim centre (x, bottom y),
-  // size, final rotation. Array order = drawing order (back → front); `o` = order in which they drop.
+  // Items: drawing, slot relative to rim centre (x, bottom y), size, final rotation. Array order = drawing order (back → front).
   const ITEMS = [
-    { k: 'oil', pref: 'kz-122064', types: ['oil'], a: () => ART.raw('bottle', { l: '#F4C430', a: '#F2B705', dot: true, cap: '#1F5C43' }), x: -98, y: 30, s: 230, r: -6, o: 2 },
-    { k: 'milk', pref: 'kz-122086', types: ['milk'], a: () => ART.raw('carton', { a: '#4E8FD9' }), x: -30, y: 28, s: 222, r: 0, o: 0 },
-    { k: 'rice', pref: 'kz-122075', types: ['rice', 'buckwheat', 'flour'], a: () => ART.raw('bag', { b: '#F1E6CC', t: '#DCCBA4', a: '#C2423A' }), x: 40, y: 32, s: 206, r: 4, o: 1 },
-    { k: 'yogurt', pref: 'kz-122071', types: ['yogurt', 'kefir'], a: () => ART.raw('bottle', { l: '#F4F1E8', a: '#E8D25B', cap: '#2E7FC1' }), x: 108, y: 30, s: 184, r: 8, o: 3 },
-    { k: 'cheese', pref: 'kz-122067', types: ['cheese'], a: () => ART.raw('box', { b: '#F3D36B', a: '#D9A92E' }), x: -112, y: 46, s: 158, r: -6, o: 4 },
-    { k: 'eggs', pref: 'kz-121575', types: ['eggs', 'chicken'], a: () => ART.raw('eggs'), x: -48, y: 48, s: 168, r: 0, o: 5 },
-    { k: 'potato', pref: 'kz-122045', types: ['vegetable'], a: () => ART.raw('potato'), x: 18, y: 48, s: 164, r: 0, o: 6 },
-    { k: 'kiwi', pref: 'kz-122044', types: ['fruit'], a: () => ART.raw('apple', { b: '#7BAA3A' }), x: 76, y: 46, s: 146, r: 6, o: 7 },
-    { k: 'butter', pref: 'kz-121562', types: ['butter'], a: () => ART.raw('box', { b: '#F4EFD8', a: '#3C8C5A' }), x: 130, y: 44, s: 136, r: -8, o: 8 }
+    { k: 'oil', a: () => REAL.oil(), x: -96, y: 32, s: 172, r: -6, o: 2 },
+    { k: 'milk', a: () => REAL.milk(), x: -36, y: 30, s: 172, r: 0, o: 0 },
+    { k: 'rice', a: () => REAL.rice(), x: 34, y: 34, s: 160, r: 4, o: 1 },
+    { k: 'bread', a: () => REAL.bread(), x: 104, y: 26, s: 150, r: -14, o: 3 },
+    { k: 'eggs', a: () => REAL.eggs(), x: -106, y: 44, s: 136, r: 0, o: 4 },
+    { k: 'apple', a: () => REAL.apple(), x: -44, y: 44, s: 112, r: -8, o: 5 },
+    { k: 'tomato', a: () => REAL.tomato(), x: 14, y: 46, s: 102, r: 0, o: 6 },
+    { k: 'carrot', a: () => REAL.carrot(), x: 70, y: 40, s: 130, r: 24, o: 7 },
+    { k: 'banana', a: () => REAL.banana(), x: 126, y: 38, s: 122, r: -12, o: 8 }
   ];
-  const SLOTS = ITEMS;
   const COUNT = ITEMS.length;
   // Each item: appears (pop) during [d-0.12, d], drops during [d, d+0.17]; d spaced so the last lands at p≈0.97.
   const drop = o => 0.14 + o * (0.68 / (COUNT - 1));
@@ -35,19 +31,156 @@
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  // pick one real, current catalogue product with a photo for each slot (smaller Korzinka photos first)
-  function pickProducts() {
-    const used = new Set(), cur = new Set((N.obs || []).filter(o => o.real && !o.expired && o.promoStatus !== 'upcoming').map(o => o.p));
-    const score = p => (/korzinka\.uz/.test(p.image) ? 0 : /barakamarket/.test(p.image) ? 1 : 2);
-    return SLOTS.map(sl => {
-      const c = (N.products || []).filter(p => p.real && p.image && /^https:/.test(p.image) && cur.has(p.id) && !used.has(p.id) && (sl.types.includes(p.type) || p.id === sl.pref) &&
-        (sl.k !== 'potato' || /картоф|kartosh/i.test(p.nameRu + ' ' + p.nameUz)) && !(sl.k === 'milk' && /растит|ne moloko/i.test(p.nameRu)))
-        .sort((a, b) => (b.id === sl.pref) - (a.id === sl.pref) || sl.types.indexOf(a.type) - sl.types.indexOf(b.type) || score(a) - score(b) || a.id.localeCompare(b.id));
-      const list = c.slice(0, 4); if (list[0]) used.add(list[0].id);
-      return list;
-    });
+  /* ---------------------------------------------------------- realistic product art
+     Original vector drawings (no photos): each fits a 100×100 box and stands on y≈95, like NARX_ART.
+     Shading uses the shared gradients in realDefs(): irCyl (round bodies), irSph (round fruit), irV (top light). */
+  const rnd = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  function realDefs() {
+    const st = (o, c, a) => '<stop offset="' + o + '" stop-color="' + c + '"' + (a != null ? ' stop-opacity="' + a + '"' : '') + '/>';
+    return '<linearGradient id="irCyl" x1="0" x2="1">' + st(0, '#000', .34) + st(.14, '#000', .08) + st(.27, '#fff', .42) + st(.38, '#fff', 0) + st(.76, '#000', .03) + st(1, '#000', .36) + '</linearGradient>' +
+      '<radialGradient id="irSph" cx=".36" cy=".3" r=".8">' + st(0, '#fff', .6) + st(.2, '#fff', 0) + st(.66, '#000', 0) + st(1, '#000', .42) + '</radialGradient>' +
+      '<linearGradient id="irV" x1="0" y1="0" x2="0" y2="1">' + st(0, '#fff', .28) + st(.5, '#fff', 0) + st(1, '#000', .2) + '</linearGradient>' +
+      '<radialGradient id="irGs">' + st(0, '#000', .34) + st(1, '#000', 0) + '</radialGradient>' +
+      '<linearGradient id="irOil" x1="0" y1="0" x2="0" y2="1">' + st(0, '#FCD85E') + st(.5, '#F0AE17') + st(1, '#C77F06') + '</linearGradient>' +
+      '<linearGradient id="irCarrot" x1="0" x2="1">' + st(0, '#C9560A') + st(.35, '#F9973E') + st(.6, '#EE7A1C') + st(1, '#B54C08') + '</linearGradient>' +
+      '<radialGradient id="irApple" cx=".42" cy=".38" r=".7">' + st(0, '#F2563F') + st(.55, '#C61F2A') + st(1, '#8A101D') + '</radialGradient>' +
+      '<radialGradient id="irBlush" cx=".5" cy=".5" r=".5">' + st(0, '#F6C04A', .75) + st(1, '#F6C04A', 0) + '</radialGradient>' +
+      '<radialGradient id="irTom" cx=".4" cy=".36" r=".72">' + st(0, '#FF6E4A') + st(.5, '#E1352A') + st(1, '#A21812') + '</radialGradient>' +
+      '<radialGradient id="irEgg" cx=".38" cy=".3" r=".78">' + st(0, '#FFF6E8') + st(.55, '#F0D3AE') + st(1, '#C99B6A') + '</radialGradient>' +
+      '<radialGradient id="irNon" cx=".5" cy=".46" r=".55">' + st(0, '#F7D58E') + st(.55, '#E4A452') + st(.85, '#C47A30') + st(1, '#9C5A1E') + '</radialGradient>' +
+      '<linearGradient id="irBan" x1="0" y1="0" x2="0" y2="1">' + st(0, '#FCE277') + st(.55, '#F2C431') + st(1, '#C99A12') + '</linearGradient>' +
+      '<linearGradient id="irLeaf" x1="0" y1="0" x2="1" y2="1">' + st(0, '#6CBF4E') + st(1, '#2E7A2C') + '</linearGradient>' +
+      '<clipPath id="irRiceB"><path d="M27 24C26 40 25 70 26 88C26.5 92 29 94.5 33 94.5H67C71 94.5 73.5 92 74 88C75 70 74 40 73 24Z"/></clipPath>' +
+      '<clipPath id="irRiceW"><rect x="34" y="31" width="32" height="31" rx="9"/></clipPath>';
   }
-
+  const gs = rx => '<ellipse cx="50" cy="95" rx="' + rx + '" ry="4.5" fill="url(#irGs)"/>';
+  const REAL = {
+    oil() {
+      const B = 'M45.5 15.5C45.5 22 34 25 34 35V47C34 51 36.2 52.5 36.2 56V86C36.2 91.5 40 95 45.5 95H54.5C60 95 63.8 91.5 63.8 86V56C63.8 52.5 66 51 66 47V35C66 25 54.5 22 54.5 15.5Z';
+      let petals = '';
+      for (let i = 0; i < 12; i++) petals += '<ellipse cx="50" cy="61.2" rx="1.5" ry="3.3" transform="rotate(' + i * 30 + ' 50 65.4)"/>';
+      return gs(22) +
+        '<path d="' + B + '" fill="url(#irOil)"/><path d="M45.5 15.5C45.5 19 44 21 41.2 22.6H58.8C56 21 54.5 19 54.5 15.5Z" fill="#FFF3C6" opacity=".6"/>' +
+        '<path d="M34.6 48.5Q50 51.5 65.4 48.5M35.4 52.8Q50 55.6 64.6 52.8" stroke="#A86C04" stroke-width="1" fill="none" opacity=".45"/>' +
+        '<rect x="36.2" y="58" width="27.6" height="25" fill="#FFFDF6"/><rect x="36.2" y="74.5" width="27.6" height="8.5" fill="#2F7D4A"/>' +
+        '<g fill="#F4BE18">' + petals + '</g><circle cx="50" cy="65.4" r="3" fill="#6B3E12"/><circle cx="49" cy="64.5" r=".9" fill="#9A6127"/>' +
+        '<rect x="41" y="77.4" width="18" height="1.6" rx=".8" fill="#fff" opacity=".9"/><rect x="44" y="80.2" width="12" height="1.1" rx=".5" fill="#fff" opacity=".6"/>' +
+        '<path d="' + B + '" fill="url(#irCyl)"/>' +
+        '<path d="M39.6 29C38.6 35 38.6 43 39.3 49" stroke="#fff" stroke-width="2.2" opacity=".65" stroke-linecap="round" fill="none"/><path d="M40 86V89" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/>' +
+        '<rect x="41.5" y="12.2" width="17" height="3.6" rx="1.3" fill="#18573A"/><rect x="42.5" y="3" width="15" height="10" rx="2.4" fill="#1F6E47"/>' +
+        '<path d="M45 4.5v7M47.5 4.5v7M50 4.5v7M52.5 4.5v7M55 4.5v7" stroke="#134B31" stroke-width=".9"/><rect x="42.5" y="3" width="15" height="10" rx="2.4" fill="url(#irCyl)"/>';
+    },
+    milk() {
+      return gs(26) +
+        '<path d="M62 34L74 27V88L62 94Z" fill="#D9E0E8"/><path d="M62 58.5L74 52.5V88L62 94Z" fill="#2763AA"/><path d="M62 63L74 57V61.5L62 67.5Z" fill="#7FB0E3"/>' +
+        '<path d="M62 34L74 27V88L62 94Z" fill="#000" opacity=".1"/>' +
+        '<path d="M62 34L46 21L58 14L74 27Z" fill="#CBD3DC"/><path d="M46 21L58 14V10.6L46 17.6Z" fill="#E8ECF1"/><path d="M46 17.6L58 10.6" stroke="#B9C3CE" stroke-width=".8"/>' +
+        '<path d="M30 34L46 21L62 34Z" fill="#F4F7FA"/><path d="M46 21L62 34" stroke="#C5CED8" stroke-width=".8"/>' +
+        '<rect x="30" y="34" width="32" height="60" fill="#FBFCFD"/>' +
+        '<path d="M30 60C38 56 49 64 62 58.5V94H30Z" fill="#2F74C8"/><path d="M30 64.5C40 59.5 50 67.5 62 62.5V67C50 72 40 64 30 69Z" fill="#8DBBEA"/>' +
+        '<circle cx="46" cy="45.5" r="7.2" fill="#2F74C8"/><path d="M46 40.2c2.8 3.6 4.2 5.6 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-1.6 1.4-3.6 4.2-7.2z" fill="#fff"/>' +
+        '<rect x="36" y="75" width="20" height="2.4" rx="1.2" fill="#fff" opacity=".92"/><rect x="39" y="80" width="14" height="1.6" rx=".8" fill="#fff" opacity=".7"/><rect x="41" y="84" width="10" height="1.4" rx=".7" fill="#fff" opacity=".55"/>' +
+        '<rect x="30" y="34" width="32" height="60" fill="url(#irV)"/><path d="M62 34V94" stroke="#BCC6D1" stroke-width=".8"/>' +
+        '<rect x="32.3" y="37" width="2.2" height="20" rx="1.1" fill="#fff" opacity=".8"/><rect x="32.3" y="70" width="2" height="18" rx="1" fill="#fff" opacity=".3"/>';
+    },
+    rice() {
+      const r = rnd(5); let grains = '';
+      for (let i = 0; i < 70; i++) {
+        const x = 33 + r() * 34, y = 30 + r() * 33, a = (r() * 180).toFixed(0);
+        grains += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.25" ry="2.7" transform="rotate(' + a + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+      }
+      let crimp = ''; for (let x = 28; x < 73; x += 2.2) crimp += 'M' + x.toFixed(1) + ' 15.5V22.5';
+      return gs(28) +
+        '<g clip-path="url(#irRiceB)"><rect x="20" y="20" width="60" height="80" fill="#F4EEE1"/>' +
+        '<rect x="34" y="31" width="32" height="31" rx="9" fill="#EDE3CE"/><g clip-path="url(#irRiceW)" fill="#FFFDF7" stroke="#D8CCB0" stroke-width=".35">' + grains + '</g>' +
+        '<rect x="34" y="31" width="32" height="31" rx="9" fill="none" stroke="#D9CDB4" stroke-width="1.2"/>' +
+        '<path d="M20 68Q50 64 80 68V86Q50 82 20 86Z" fill="#C8322E"/><path d="M20 68Q50 64 80 68V70Q50 66 20 70Z" fill="#E6B54A"/>' +
+        '<ellipse cx="50" cy="76.5" rx="11" ry="5.2" fill="#fff"/><g fill="#E6B54A"><ellipse cx="46" cy="76.5" rx="1.1" ry="2.4" transform="rotate(-25 46 76.5)"/><ellipse cx="50" cy="75.8" rx="1.1" ry="2.4"/><ellipse cx="54" cy="76.5" rx="1.1" ry="2.4" transform="rotate(25 54 76.5)"/></g>' +
+        '<rect x="20" y="20" width="60" height="80" fill="url(#irCyl)" opacity=".85"/>' +
+        '<path d="M31 30C30 44 30 58 31 66" stroke="#fff" stroke-width="2.4" opacity=".55" fill="none" stroke-linecap="round"/><path d="M66 27C64 36 67 44 65 52" stroke="#000" stroke-width="1" opacity=".08" fill="none"/></g>' +
+        '<path d="M26.5 14.5H73.5V24C60 25.4 40 25.4 26.5 24Z" fill="#E7DCC6"/><path d="' + crimp + '" stroke="#C8B994" stroke-width=".7"/>' +
+        '<path d="M26.5 14.5H73.5V24C60 25.4 40 25.4 26.5 24Z" fill="url(#irCyl)" opacity=".7"/>';
+    },
+    bread() {
+      const r = rnd(9); let seeds = '', dots = '';
+      for (let i = 0; i < 46; i++) {
+        const a = r() * Math.PI * 2, k = .64 + r() * .3, x = 50 + Math.cos(a) * 42 * k, y = 69 + Math.sin(a) * 18.5 * k;
+        seeds += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.25" ry=".7" transform="rotate(' + (a * 57 + 90).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + (i % 3 ? '#FFF6DE' : '#2A1E14') + '"/>';
+      }
+      for (const [rx, n] of [[0, 1], [6.5, 8], [13, 14], [19, 20]]) for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2; dots += '<circle cx="' + (50 + Math.cos(a) * rx).toFixed(1) + '" cy="' + (69 + Math.sin(a) * rx * .42).toFixed(1) + '" r=".95"/>';
+      }
+      return gs(42) +
+        '<ellipse cx="50" cy="75" rx="44" ry="19" fill="#87491A"/><ellipse cx="50" cy="73" rx="44" ry="19" fill="#A9632A"/>' +
+        '<ellipse cx="50" cy="69" rx="44" ry="19.5" fill="url(#irNon)"/>' +
+        '<g fill="#8E4F1B" opacity=".28"><ellipse cx="22" cy="66" rx="5" ry="2.4"/><ellipse cx="74" cy="77" rx="6" ry="2.6"/><ellipse cx="66" cy="58" rx="4" ry="1.8"/><ellipse cx="30" cy="79" rx="5" ry="2"/></g>' +
+        '<ellipse cx="50" cy="69" rx="23.5" ry="10.2" fill="#F1D29A"/><ellipse cx="50" cy="69.6" rx="23.5" ry="10.2" fill="none" stroke="#C98C42" stroke-width="1.6" opacity=".7"/>' +
+        '<g fill="#B97A35" opacity=".85">' + dots + '</g>' + seeds +
+        '<path d="M12 64C18 55 32 51 50 50.5" stroke="#fff" stroke-width="2.6" opacity=".38" fill="none" stroke-linecap="round"/>';
+    },
+    eggs() {
+      const egg = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0-16C7-16 12-6 12 3C12 11 6.6 16 0 16S-12 11-12 3C-12-6-7-16 0-16Z" fill="url(#irEgg)"/>' +
+        '<ellipse cx="-4.5" cy="-7" rx="2.4" ry="4.2" fill="#fff" opacity=".7" transform="rotate(18 -4.5 -7)"/></g>';
+      let cups = '';
+      for (const x of [22, 40, 60, 78]) cups += '<path d="M' + (x - 9) + ' 66Q' + x + ' 80 ' + (x + 9) + ' 66" fill="#BBB09B"/>';
+      return gs(40) + egg(31, 54, 1) + egg(69, 54, .98) + egg(50, 49, 1.05) +
+        '<path d="M10 62H90L84 91C83.5 93.5 82 95 79.5 95H20.5C18 95 16.5 93.5 16 91Z" fill="#CFC6B4"/>' +
+        '<path d="M8 60.5Q14 57 20 60.5T32 60.5T44 60.5T56 60.5T68 60.5T80 60.5T92 60.5V66H8Z" fill="#DDD5C5"/>' + cups +
+        '<g fill="#B6AB95"><ellipse cx="31" cy="82" rx="5" ry="6"/><ellipse cx="50" cy="82" rx="5" ry="6"/><ellipse cx="69" cy="82" rx="5" ry="6"/></g>' +
+        '<path d="M10 62H90L84 91C83.5 93.5 82 95 79.5 95H20.5C18 95 16.5 93.5 16 91Z" fill="url(#irV)"/>';
+    },
+    apple() {
+      const B = 'M50 38c-6-5-24-5-26 14-2 16 10 33 19 33 3 0 5-2 7-2s4 2 7 2c9 0 21-17 19-33-2-19-20-19-26-14z';
+      return gs(24) + '<g transform="translate(0 9)"><path d="' + B + '" fill="url(#irApple)"/>' +
+        '<ellipse cx="62" cy="48" rx="12" ry="10" fill="url(#irBlush)"/>' +
+        '<path d="M40 46C37 56 38 68 43 78M58 45C62 55 62 68 58 78M48 42C47 54 48 68 50 80" stroke="#F79A5A" stroke-width=".8" opacity=".35" fill="none"/>' +
+        '<path d="' + B + '" fill="url(#irSph)"/><ellipse cx="50" cy="39.5" rx="6" ry="2.4" fill="#6E0C16" opacity=".55"/>' +
+        '<path d="M50 39c-1-6 1-11 4-14" stroke="#5B3A1E" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+        '<path d="M54 30c4-8 13-9 18-5-4 7-12 9-18 5z" fill="url(#irLeaf)"/><path d="M55 29.5C60 27.5 65 26.5 70 26" stroke="#2A6A27" stroke-width=".8" fill="none"/>' +
+        '<ellipse cx="36" cy="52" rx="3.2" ry="7" fill="#fff" opacity=".55" transform="rotate(14 36 52)"/></g>';
+    },
+    tomato() {
+      const B = 'M50 41C65 38.5 81 47 81 64C81 82 67 92 50 92C33 92 19 82 19 64C19 47 35 38.5 50 41Z';
+      // sepals: five narrow pointed leaves around the stem, seen slightly from above
+      let sep = '';
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + .35 + i * 2 * Math.PI / 5, L = 15 + (i % 2) * 3, cx = 50, cy = 43;
+        const tx = cx + Math.cos(a) * L, ty = cy + Math.sin(a) * L * .5 + 1.5, mx = cx + Math.cos(a) * L * .5, my = cy + Math.sin(a) * L * .25;
+        const px = -Math.sin(a) * 3.2, py = Math.cos(a) * 3.2 * .5;
+        sep += '<path d="M' + cx + ' ' + cy + 'Q' + (mx + px).toFixed(1) + ' ' + (my + py).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + 'Q' + (mx - px).toFixed(1) + ' ' + (my - py).toFixed(1) + ' ' + cx + ' ' + cy + 'Z"/>';
+      }
+      return gs(30) + '<path d="' + B + '" fill="url(#irTom)"/>' +
+        '<path d="M50 44C46 56 46 78 50 91M38 46C31 58 31 78 38 89M62 46C69 58 69 78 62 89" stroke="#9C1610" stroke-width="1" opacity=".3" fill="none"/>' +
+        '<path d="' + B + '" fill="url(#irSph)"/>' +
+        '<g fill="url(#irLeaf)" stroke="#2A6A27" stroke-width=".5">' + sep + '</g><ellipse cx="50" cy="43" rx="3.2" ry="1.8" fill="#3B7D2E"/><path d="M50 43.5V36.5Q50 34.5 52 33.8" stroke="#3B7D2E" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="35" cy="56" rx="4" ry="7.5" fill="#fff" opacity=".6" transform="rotate(24 35 56)"/><circle cx="40" cy="50" r="1.6" fill="#fff" opacity=".8"/>';
+    },
+    carrot() {
+      const B = 'M37 33C43 31 57 31 63 33C62 50 56.5 73 51.2 93C50.8 94.6 49.2 94.6 48.8 93C43.5 73 38 50 37 33Z';
+      const r = rnd(3); let fr = '';
+      for (const [ex, ey, w] of [[30, 4, 1], [40, 1, 1], [50, 0, 1.1], [60, 2, 1], [70, 6, .9], [36, 12, .8], [64, 13, .8]]) {
+        const cx = 50 + (ex - 50) * .4, cy = 22;
+        fr += '<path d="M50 33Q' + cx + ' ' + cy + ' ' + ex + ' ' + ey + '" stroke="#3F8F38" stroke-width="' + (1.5 * w).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
+        for (let k = 1; k < 6; k++) {
+          const u = k / 6, x = (1 - u) * (1 - u) * 50 + 2 * (1 - u) * u * cx + u * u * ex, y = (1 - u) * (1 - u) * 33 + 2 * (1 - u) * u * cy + u * u * ey;
+          for (const s of [-1, 1]) fr += '<ellipse cx="' + (x + s * 2.4).toFixed(1) + '" cy="' + (y + .6).toFixed(1) + '" rx="2.6" ry="1.1" transform="rotate(' + (s * 35 + (ex - 50)).toFixed(0) + ' ' + (x + s * 2.4).toFixed(1) + ' ' + (y + .6).toFixed(1) + ')" fill="' + (r() < .5 ? '#56AD44' : '#3E8E36') + '"/>';
+        }
+      }
+      let ridges = ''; for (const [y, w] of [[42, 9], [50, 8], [58, 7], [66, 5.5], [74, 4.2], [82, 3]]) ridges += 'M' + (50 - w - (r() * 2)).toFixed(1) + ' ' + y + 'q' + w + ' 2 ' + (w * 1.3).toFixed(1) + ' -.4';
+      return gs(16) + fr + '<path d="' + B + '" fill="url(#irCarrot)"/><path d="' + ridges + '" stroke="#A9480A" stroke-width="1" fill="none" opacity=".55" stroke-linecap="round"/>' +
+        '<path d="M44 46L40 47M57 60l3 1M46 70l-3 1" stroke="#C9670F" stroke-width=".7" opacity=".6"/>' +
+        '<ellipse cx="50" cy="33" rx="13" ry="2.6" fill="#8A6B2C" opacity=".85"/><path d="M42 38C43 52 45 62 47 72" stroke="#fff" stroke-width="1.8" opacity=".45" fill="none" stroke-linecap="round"/>';
+    },
+    banana() {
+      const one = (dx, dy, rot, sh) => '<g transform="translate(' + dx + ' ' + dy + ') rotate(' + rot + ' 18 46)">' +
+        '<path d="M16 44C20 70 50 84 82 72L86.5 70.5L87.5 74C55 94 14 82 10 48Z" fill="url(#irBan)"/>' +
+        '<path d="M13 47C17 74 50 88 86 73" stroke="#B48710" stroke-width="1" opacity=".55" fill="none"/>' +
+        '<path d="M18 50C24 68 46 78 74 72" stroke="#FFF6C8" stroke-width="1.6" opacity="' + (sh * .6).toFixed(2) + '" fill="none" stroke-linecap="round"/>' +
+        '<path d="M86.5 70.5L89 69.4L90 73.2L87.5 74Z" fill="#4A3618"/></g>';
+      return gs(36) + one(0, 6, 8, .55) + one(0, -2, 0, .6) + one(0, -9, -8, .7) +
+        '<path d="M9.5 34C11 31.5 15.5 31.5 17 34.5L18 47C15 49 12 49 10.5 47Z" fill="#9C8A34"/><path d="M11.5 35.5L12.5 46" stroke="#6B5D1E" stroke-width=".8"/><path d="M8.5 31.2C10 28.6 15.8 28.6 17.6 31.4L17 34.5C15.5 32.6 11 32.6 9.5 34Z" fill="#5A4A16"/>';
+    }
+  };
   // New Year greeting: days left to 1 January in December, a happy-new-year wish in January (local date)
   N.nyGreet = function (now) {
     const d = now || new Date(), y = d.getFullYear(), m = d.getMonth(), t = N.t;
@@ -104,7 +237,6 @@
   N.intro = function () {
     if (document.getElementById('intro')) return;
     const t = N.t;
-    const cands = pickProducts(), prods = cands.map(l => l[0] || null);
     const el = document.createElement('div');
     el.id = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'introT');
     el.innerHTML =
@@ -116,13 +248,8 @@
       '<svg class="in-stage" viewBox="0 0 900 470" aria-hidden="true">' +
       '<ellipse class="in-shadow" cx="' + BX0 + '" cy="' + (RIMY + 186) + '" rx="190" ry="14" fill="#000" opacity=".18"/>' +
       '<g class="in-back" transform="translate(' + BX0 + ' ' + RIMY + ')">' + basketBack() + '</g>' +
-      '<defs><radialGradient id="inBallSh" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>' +
-      // white photo background → transparent; then a small "closing" keeps white parts inside the product (labels, caps) solid
-      '<filter id="inCut" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -7.6 -7.6 -7.6 0 22.75" result="k"/>' +
-      '<feComposite in="SourceGraphic" in2="k" operator="in" result="cut"/><feMorphology in="cut" operator="dilate" radius="3.5" result="d"/><feMorphology in="d" operator="erode" radius="3.5" result="c"/>' +
-      '<feComposite in="SourceGraphic" in2="c" operator="in"/></filter></defs>' +
-      '<g class="in-items">' + ITEMS.map((it, i) => '<g class="in-it" data-i="' + i + '" opacity="0"><g class="in-art"' + (prods[i] ? ' opacity="0"' : '') + '>' + it.a() + '</g>' +
-        (prods[i] ? '<image class="in-ph" href="' + N.esc(prods[i].image) + '" x="0" y="-5" width="100" height="100" preserveAspectRatio="xMidYMax meet" filter="url(#inCut)" opacity="0"/>' : '') + '</g>').join('') + '</g>' +
+      '<defs><radialGradient id="inBallSh" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>' + realDefs() + '</defs>' +
+      '<g class="in-items">' + ITEMS.map((it, i) => '<g class="in-it" data-i="' + i + '" opacity="0"><g>' + it.a() + '</g></g>').join('') + '</g>' +
       '<g class="in-front" transform="translate(' + BX0 + ' ' + RIMY + ')">' + basketFront() + '</g>' +
       '<g class="in-fx"></g></svg>' +
       '<p class="in-count" id="inCount">' + t('intro.empty') + '</p>' +
@@ -130,7 +257,6 @@
       '<button type="button" class="in-handle" id="inHandle" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="' + t('intro.swipe') + '" aria-describedby="inKbd">' +
       '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
       '<p class="in-kbd" id="inKbd">' + t('intro.kbd') + '</p>' +
-      '<p class="in-photo" id="inPhoto" hidden></p>' +
       '<button type="button" class="btn lime in-start" id="inStart">' + t('intro.start') + '</button>' +
       '<p class="sr" aria-live="polite" id="inLive"></p></div>';
     document.body.appendChild(el);
@@ -150,26 +276,6 @@
       box.innerHTML = '<svg viewBox="0 0 1200 34" preserveAspectRatio="none"><path d="M0 4Q200 38 400 4Q600 38 800 4Q1000 38 1200 4" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>' + b;
     })();
     if (!N.nyGreet()) el.querySelector('#inNy').remove();
-    // photos: each slot shows its real product photo once it has loaded; a missing photo → next real product of that kind → illustration
-    const usePhoto = new Array(COUNT).fill(false);
-    function showCredit() {
-      const cr = el.querySelector('#inPhoto');
-      const by = Array.from(new Set(prods.filter((p, i) => p && usePhoto[i]).map(p => N.photoBy && N.photoBy(p.image)).filter(Boolean)));
-      cr.hidden = !by.length; cr.textContent = by.length ? N.t('intro.cap') + ' ' + N.t('rd.photoBy', { r: by.join(', ') }) : '';
-    }
-    its.forEach((g, i) => {
-      const img = g.querySelector('.in-ph'); if (!img) return;
-      let k = 0, timer = 0;
-      const ok = () => { clearTimeout(timer); usePhoto[i] = true; prods[i] = cands[i][k]; img.setAttribute('href', prods[i].image); img.setAttribute('opacity', '1'); g.querySelector('.in-art').setAttribute('opacity', '0'); showCredit(); };
-      const bad = () => { clearTimeout(timer); usePhoto[i] = false; img.remove(); g.querySelector('.in-art').setAttribute('opacity', '1'); };
-      const tryOne = () => {
-        const p = cands[i][k]; if (!p) return bad();
-        const probe = new Image(); probe.referrerPolicy = 'no-referrer';
-        probe.onload = ok; probe.onerror = () => { clearTimeout(timer); k++; tryOne(); }; probe.src = p.image;
-        timer = setTimeout(() => { if (!usePhoto[i]) { probe.onload = probe.onerror = null; k++; tryOne(); } }, 2500);
-      };
-      tryOne();
-    });
     const track = el.querySelector('#inTrack'), handle = el.querySelector('#inHandle'), fill = el.querySelector('#inFill'), label = el.querySelector('#inLabel'), count = el.querySelector('#inCount');
     let target = 0, shown = 0, extra = 0, raf = 0, done = false, landed = new Array(COUNT).fill(false), lastCount = -1, dragging = false, startX = 0, startP = 0;
 
@@ -290,10 +396,10 @@
       N.setLang(b.dataset.il, true);
       el.querySelectorAll('[data-il]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       el.querySelector('#introT').textContent = N.t('intro.title'); label.textContent = N.t('intro.swipe'); handle.setAttribute('aria-label', N.t('intro.swipe'));
-      el.querySelector('#inSkip').textContent = N.t('intro.skip'); el.querySelector('#inStart').textContent = N.t('intro.start'); el.querySelector('#inKbd').textContent = N.t('intro.kbd'); const ny = el.querySelector('#inNy'); if (ny) ny.textContent = N.nyGreet(); showCredit(); lastCount = -1; render();
+      el.querySelector('#inSkip').textContent = N.t('intro.skip'); el.querySelector('#inStart').textContent = N.t('intro.start'); el.querySelector('#inKbd').textContent = N.t('intro.kbd'); const ny = el.querySelector('#inNy'); if (ny) ny.textContent = N.nyGreet(); lastCount = -1; render();
     }));
     render();
     setTimeout(() => handle.focus({ preventScroll: true }), 50);
-    N._introDebug = { setP, auto, close: () => close(true), state: () => ({ target, shown, done, photos: usePhoto.filter(Boolean).length, picked: prods.map(p => p && p.id) }) };
+    N._introDebug = { setP, auto, close: () => close(true), state: () => ({ target, shown, done }) };
   };
 })();
