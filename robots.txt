@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
 Sitemap: https://narxuz.github.io/sitemap.xml
-Disallow: /preview/

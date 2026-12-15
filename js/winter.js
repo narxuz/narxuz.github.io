@@ -103,7 +103,7 @@
   function refreshShields() {
     const sy = scrollY, sx = scrollX, list = [];
     // while the opening screen covers the page, only its own boxes count
-    const els = document.getElementById('intro') ? document.querySelectorAll('#intro .in-card,#intro h1,#intro .btn,#intro .in-skip,#intro .seg,#intro .in-count,#intro .in-note')
+    const els = document.getElementById('intro') ? document.querySelectorAll('#intro h1,#intro .in-ny,#intro .in-slider,#intro .btn,#intro .in-skip,#intro .seg,#intro .in-count,#intro .in-kbd,#intro .in-photo')
       : document.querySelectorAll('#app ' + SHIELD.split(',').join(',#app ') + ',footer [data-nosnow],footer.site .btn,footer.site a.f-mail');
     for (const el of els) {
       const r = el.getBoundingClientRect();
@@ -195,7 +195,7 @@
     S.opt.snow = !snowWanted(); N.save(); apply();
     if (N.toast) N.toast(t(S.opt.snow ? 'win.toastOn' : 'win.toastOff'));
   });
-  const setLang0 = N.setLang; N.setLang = function (l) { const r = setLang0.apply(this, arguments); label(); return r; };
+  const setLang0 = N.setLang; N.setLang = function (l) { const r = setLang0.apply(this, arguments); label(); if (typeof relabelNY === 'function') relabelNY(); return r; };
   N.winter.apply = apply; N.winter.label = label; N.winter._state = () => ({ running, flakes: flakes.length, shields: shields.length, W, H });
 
   /* ------------------------------------------------- hero: garland, pine, note */
@@ -248,11 +248,73 @@
     hero.prepend(g);
     hero.insertAdjacentHTML('afterbegin', PINE(false) + PINE(true));
     const h1 = hero.querySelector('h1');
-    if (h1 && !hero.querySelector('.w-kicker')) h1.insertAdjacentHTML('beforebegin', '<p class="w-kicker">' + FLAKE + '<span data-i18n="win.kicker">' + N.esc(t('win.kicker')) + '</span></p>');
+    if (h1 && !hero.querySelector('.w-kicker')) h1.insertAdjacentHTML('beforebegin', '<p class="w-kicker">' + FLAKE + '<span data-i18n="win.kicker">' + N.esc(t('win.kicker')) + '</span>' +
+      (N.nyGreet && N.nyGreet() ? '<span class="w-ny">' + N.esc(N.nyGreet()) + '</span>' : '') + '</p>');
+    // baubles hanging on thin threads under the pine sprigs, swaying slowly
+    hero.insertAdjacentHTML('afterbegin', BAUBLES('l') + BAUBLES('r'));
     queueShields();
   }
   new MutationObserver(decorateHero).observe(document.getElementById('app') || document.body, { childList: true });
   decorateHero();
+
+  /* ------------------------------------------------- New Year details */
+  function BALL(c, c2, pat) {
+    return '<svg viewBox="0 0 40 48" aria-hidden="true" focusable="false"><defs><radialGradient id="wbS' + pat + '" cx=".34" cy=".38" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs>' +
+      '<path d="M17 4a3 3 0 0 1 6 0" fill="none" stroke="#C9A24C" stroke-width="1.6"/><rect x="14" y="4" width="12" height="7" rx="2" fill="#D9B45A"/><rect x="14" y="8.5" width="12" height="1.5" fill="#A9822F"/>' +
+      '<circle cx="20" cy="28" r="17" fill="' + c + '"/>' +
+      (pat === 1 ? '<path d="M3.5 25Q20 33 36.5 25M3.6 31Q20 39 36.4 31" fill="none" stroke="' + c2 + '" stroke-width="2.2" opacity=".85"/>'
+        : pat === 2 ? '<g fill="' + c2 + '" opacity=".9"><circle cx="12" cy="22" r="2"/><circle cx="22" cy="18" r="1.6"/><circle cx="29" cy="27" r="2"/><circle cx="16" cy="33" r="1.6"/><circle cx="25" cy="37" r="2"/><circle cx="9" cy="30" r="1.3"/></g>'
+        : '<path d="M20 16l2.2 6.8h7.1l-5.8 4.2 2.2 6.8-5.7-4.2-5.7 4.2 2.2-6.8-5.8-4.2h7.1z" fill="' + c2 + '" opacity=".85"/>') +
+      '<circle cx="20" cy="28" r="17" fill="url(#wbS' + pat + ')"/><ellipse cx="13" cy="20" rx="4.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-35 13 20)"/></svg>';
+  }
+  function BAUBLES(side) {
+    const set = side === 'l' ? [[34, 58, '#D63440', '#F7D27A', 1], [82, 34, '#E9B949', '#FFF3C8', 3], [124, 70, '#3E7CC0', '#EAF4FF', 2]]
+      : [[30, 66, '#E9B949', '#B8232F', 2], [76, 40, '#D63440', '#FFF3C8', 3], [120, 54, '#2E8A5B', '#F7D27A', 1]];
+    return '<div class="w-baubles ' + side + '" aria-hidden="true">' + set.map(([x, l, c, c2, pat], i) =>
+      '<span class="w-bb" style="left:' + x + 'px;--l:' + l + 'px;animation-delay:' + (-i * 1.7 - (side === 'r' ? .9 : 0)).toFixed(1) + 's">' + BALL(c, c2, pat) + '</span>').join('') + '</div>';
+  }
+  // a Santa hat on the NARX symbol in the header and on the assistant button (decoration only)
+  const HAT = '<svg class="w-hat" viewBox="0 0 44 36" aria-hidden="true" focusable="false"><path d="M5 25C8 13 17 4 29 5C36 6 40 11 39.5 17.5C36.5 13.5 32 12.4 28.4 13.6C30.6 17.6 30.8 21.8 30.6 25Z" fill="#D63440"/>' +
+    '<path d="M29 5C36 6 40 11 39.5 17.5C37.6 15 35.3 13.7 33 13.2C33.6 10 32 6.8 29 5Z" fill="#A61E2B" opacity=".55"/><path d="M10 19C14 12 19 8.5 25 7.6" fill="none" stroke="#F27C84" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>' +
+    '<rect x="1.5" y="22.5" width="32.5" height="9.5" rx="4.75" fill="#F5F7F9"/><path d="M5 25.5h25" stroke="#DCE3EA" stroke-width="1.4" stroke-linecap="round"/><circle cx="39" cy="18.5" r="4.6" fill="#fff"/><circle cx="37.8" cy="17.2" r="1.6" fill="#E8EEF3"/></svg>';
+  function hats() {
+    const logo = document.querySelector('header.top .logo');
+    if (logo && !logo.querySelector('.w-hat')) logo.insertAdjacentHTML('beforeend', HAT);
+    const as = document.getElementById('asLaunch');
+    if (as && !as.querySelector('.w-hat')) as.insertAdjacentHTML('beforeend', HAT);
+  }
+  hats(); setTimeout(hats, 0); addEventListener('load', hats);
+  // footer: a line of snowy fir trees with a few warm lights, and a holiday wish
+  function forest() {
+    const f = document.querySelector('footer.site');
+    if (!f || f.querySelector('.w-forest')) return;
+    let sd = 7; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    let trees = '', snow = '', lights = '';
+    for (let x = 6; x < 1200;) {
+      const h = 34 + rr() * 40, w = h * (.52 + rr() * .1), base = 92 - rr() * 6, tiers = 3;
+      let d = '', sn = '';
+      for (let k = 0; k < tiers; k++) {
+        const top = base - h + k * h * .26, bot = base - (tiers - 1 - k) * h * .14 - (k < tiers - 1 ? h * .12 : 0), hw = w * (.42 + k * .2) / 1;
+        d += 'M' + x.toFixed(1) + ' ' + top.toFixed(1) + 'L' + (x + hw).toFixed(1) + ' ' + bot.toFixed(1) + 'L' + (x - hw).toFixed(1) + ' ' + bot.toFixed(1) + 'Z';
+        const sh = hw * .42, sy = top + (bot - top) * .3;
+        sn += 'M' + x.toFixed(1) + ' ' + (top + .5).toFixed(1) + 'L' + (x + sh).toFixed(1) + ' ' + sy.toFixed(1) + 'Q' + x.toFixed(1) + ' ' + (sy - 2.5).toFixed(1) + ' ' + (x - sh).toFixed(1) + ' ' + sy.toFixed(1) + 'Z';
+        if (rr() < .5) lights += '<circle cx="' + (x + (rr() - .5) * hw).toFixed(1) + '" cy="' + (bot - 3 - rr() * 4).toFixed(1) + '" r="1.5"/>';
+      }
+      trees += '<path d="' + d + 'M' + (x - 2) + ' ' + base.toFixed(1) + 'h4v6h-4z"/>'; snow += '<path d="' + sn + '"/>';
+      x += w * (.9 + rr() * .9);
+    }
+    f.insertAdjacentHTML('afterbegin', '<div class="w-forest" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="xMidYMax slice">' +
+      '<g fill="#0B2232">' + trees + '</g><g fill="#EAF4FF" opacity=".55">' + snow + '</g><g fill="#FFD98A" class="w-fl">' + lights + '</g>' +
+      '<path d="M0 100V95Q150 89 300 94T600 93T900 95T1200 92V100Z" fill="#EAF4FF" opacity=".18"/></svg></div>');
+    const legal = f.querySelector('.legal');
+    if (legal && !f.querySelector('.w-wish')) legal.insertAdjacentHTML('beforebegin', '<p class="w-wish"><span>' + N.esc(wish()) + '</span></p>');
+  }
+  const wish = () => (new Date().getMonth() === 0 ? (N.nyGreet && N.nyGreet()) || t('win.nyWish') : t('win.nyWish'));
+  forest();
+  function relabelNY() {
+    document.querySelectorAll('.w-ny').forEach(e => { e.textContent = N.nyGreet ? N.nyGreet() : ''; });
+    document.querySelectorAll('.w-wish span').forEach(e => { e.textContent = wish(); });
+  }
 
   /* --------------------------------------------- header: frost when scrolled */
   const hdr = document.querySelector('header.top');

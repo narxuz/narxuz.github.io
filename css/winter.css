@@ -78,6 +78,43 @@
 
 @media (prefers-reduced-motion:reduce){.w-garland i,.w-kicker svg{animation:none!important}}
 
-/* opening screen in winter: the same winter night as the hero; snow falls over it (the studio window is shielded) */
-.winter #intro{background:radial-gradient(900px 480px at 78% 12%,rgb(169 203 234/.18),transparent 62%),radial-gradient(700px 420px at 8% 108%,rgb(197 240 78/.08),transparent 60%),linear-gradient(165deg,#0F3D2E 0%,#123940 46%,#142B45 100%)}
+/* opening screen: snow falls over it too (its headline, slider and buttons are shielded) */
 body.intro-on #snow{z-index:205}
+
+/* ---------- New Year: opening screen ---------- */
+.in-lights{position:absolute;left:0;right:0;top:0;height:40px;pointer-events:none;z-index:0}
+.in-lights svg{position:absolute;inset:0;width:100%;height:34px}
+.in-lights i,.w-bulbs i{position:absolute;width:7px;height:9px;margin:-2px 0 0 -3.5px;border-radius:50% 50% 45% 45%;background:var(--c,#FFF1CC);box-shadow:0 0 8px 2px color-mix(in srgb,var(--c,#FFE2A0) 60%,transparent),0 0 18px 5px color-mix(in srgb,var(--c,#FFD682) 22%,transparent);animation:w-glow 4s ease-in-out infinite}
+.in-lights i::before,.w-bulbs i::before{content:"";position:absolute;left:1.5px;top:-3px;width:4px;height:3.5px;border-radius:1px;background:#5E6A63}
+#intro .in-top{position:relative;z-index:1}
+@media(min-width:900px){.in-ny{position:absolute;top:34px;left:0;right:0;margin:0 auto;width:max-content;z-index:1}}
+.in-ny{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:750;color:#FFE7A8;background:rgb(255 255 255/.07);border:1px solid rgb(255 231 168/.28);animation:rise .7s var(--ease) both}
+.in-ny::before,.in-ny::after{content:"✦" / "";font-size:11px;color:#F7D27A}
+@media(max-width:899px) and (max-height:700px){.in-ny{display:none}}
+
+/* ---------- New Year: countdown, baubles, hats, footer forest ---------- */
+.w-ny{padding-left:9px;margin-left:2px;border-left:1px solid rgb(234 244 255/.28);color:#FFE7A8}
+@media(max-width:420px){.w-kicker{flex-wrap:wrap;row-gap:2px}.w-ny{flex-basis:100%;border-left:0;padding-left:25px;margin-left:0}}
+.w-baubles{position:absolute;top:0;width:160px;height:150px;pointer-events:none;z-index:1}
+.w-baubles.l{left:max(0px,calc(50% - 690px))}.w-baubles.r{right:max(0px,calc(50% - 690px))}
+.w-bb{position:absolute;top:18px;width:30px;transform-origin:50% 0;animation:w-sway 6s ease-in-out infinite}
+.w-bb::before{content:"";position:absolute;left:50%;top:0;width:1px;height:var(--l);background:linear-gradient(rgb(234 244 255/.15),rgb(234 244 255/.55))}
+.w-bb svg{position:absolute;left:0;top:calc(var(--l) - 2px);width:30px;height:36px;filter:drop-shadow(0 6px 8px rgb(0 0 0/.3))}
+@keyframes w-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@media(max-width:1100px){.w-baubles{width:120px}.w-bb:nth-child(3){display:none}}
+@media(max-width:700px){.w-baubles{display:none}}
+.logo,#asLaunch{position:relative}
+.w-hat{position:absolute;pointer-events:none}
+header.top .logo .w-hat{left:-6px;top:-11px;width:27px;transform:rotate(-16deg)}
+#asLaunch .w-hat{left:2px;top:-12px;width:26px;transform:rotate(-18deg)}
+.winter footer.site{isolation:isolate}
+.w-forest{position:absolute;left:0;right:0;bottom:0;height:clamp(70px,9vw,110px);pointer-events:none;z-index:-1}
+.w-forest svg{width:100%;height:100%;display:block}
+.w-fl circle{animation:w-glow 4s ease-in-out infinite}.w-fl circle:nth-child(2n){animation-delay:-1.3s}.w-fl circle:nth-child(3n){animation-delay:-2.6s}
+.w-wish{margin-top:30px;text-align:center;font-weight:750;color:#FFE7A8;font-size:15px}
+.w-wish span::before,.w-wish span::after{content:"✦" / "";margin:0 10px;font-size:11px;color:#F7D27A;vertical-align:2px}
+@media (prefers-reduced-motion:reduce){.w-bb,.w-fl circle,.in-lights i{animation:none!important}}
+.winter #intro .in-top{padding-top:30px}
+#intro .in-main>:not(.in-stage){flex-shrink:0}
+.winter footer.site .legal{margin-bottom:clamp(64px,8vw,100px)}
+@media(max-height:820px){#intro .in-stage{max-height:44vh}}
