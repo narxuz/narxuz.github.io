@@ -137,3 +137,7 @@ header.top .logo .w-hat{left:-6px;top:-11px;width:27px;transform:rotate(-16deg)}
 body.intro-on .w-side{display:none}
 @media print{.w-side,.w-hlights{display:none}}
 @media (prefers-reduced-motion:reduce){.w-swing,.w-lt,.w-hlights i{animation:none!important}}
+/* light bulbs glow on their own compositor layers, so the pulsing never repaints the page */
+.in-lights i,.w-hlights i,.w-garland i{will-change:opacity}
+/* the page behind the opening screen is hidden: its decorations stop animating until the screen closes */
+body.intro-on #app *,body.intro-on header.top *,body.intro-on footer.site *,body.intro-on .w-side *{animation-play-state:paused!important}

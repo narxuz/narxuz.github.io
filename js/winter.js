@@ -87,8 +87,11 @@
     flakes = [];
     for (let i = 0; i < n; i++) flakes.push(make(true));
   }
+  // canvas resolution: sharp enough for soft crystals, but not more — a full-window canvas at 2–3× costs a lot every frame.
+  // While the opening screen is shown (the basket animation needs the time) the snow is drawn at 1×.
+  const targetDpr = () => Math.min(window.devicePixelRatio || 1, document.body.classList.contains('intro-on') ? 1 : 1.5);
   function resize() {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const w = innerWidth, h = innerHeight, dpr = targetDpr();
     const grew = w * h > W * H * 1.3 || w * h < W * H * .7;
     W = w; H = h; DPR = dpr;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -117,7 +120,7 @@
     shields = keep;
     darkZones = Array.from(document.querySelectorAll('#app .hero, footer.site, #intro')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
   }
-  function queueShields() { clearTimeout(shieldTimer); shieldTimer = setTimeout(refreshShields, 120); }
+  function queueShields() { clearTimeout(shieldTimer); shieldTimer = setTimeout(() => { if (W && targetDpr() !== DPR) resize(); else refreshShields(); }, 120); }
   new MutationObserver(queueShields).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   new MutationObserver(queueShields).observe(document.body, { childList: true });
   addEventListener('hashchange', queueShields);
@@ -125,8 +128,11 @@
   setInterval(() => { if (running) refreshShields(); }, 1500);
 
   /* ------------------------------------------------------------------ frame */
+  let odd = false;
   function frame(ts) {
     raf = requestAnimationFrame(frame);
+    // while the opening screen animates the basket, snow is drawn every other frame (~30 fps; it falls slowly, so it looks the same)
+    if (document.body.classList.contains('intro-on') && (odd = !odd)) return;
     const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
     const slow = reduce.matches ? .45 : 1, wind = Math.sin(ts / 9000) * 9 + Math.sin(ts / 3100) * 3;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

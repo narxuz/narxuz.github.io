@@ -221,7 +221,7 @@
       '<ellipse cx="0" cy="0" rx="172" ry="30" fill="#6E4C28"/><ellipse cx="0" cy="4" rx="160" ry="22" fill="#5C3E1F"/>' +
       '<path d="M-172 0A172 30 0 0 1 172 0" fill="none" stroke="#CFAE74" stroke-width="12"/>';
   }
-  function basketFront() {
+  function basketFront(festive) {
     const body = 'M-172 0A172 30 0 0 0 172 0L136 168Q132 182 116 182H-116Q-132 182-136 168Z';
     let weave = '';
     for (let y = 46; y < 182; y += 34) weave += '<path d="M-190 ' + y + ' Q0 ' + (y + 22) + ' 190 ' + y + '" stroke="#B98F52" stroke-width="5" fill="none" opacity=".75"/>';
@@ -231,7 +231,7 @@
       '<path d="M-172 0A172 30 0 0 0 172 0" fill="none" stroke="#EBCB90" stroke-width="15" stroke-linecap="round"/>' +
       '<path d="M-150 9A160 24 0 0 0 150 9" fill="none" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>' +
       '<rect x="-62" y="68" width="124" height="42" rx="13" fill="#0F3D2E"/><g transform="translate(-55 72) scale(.53)">' + window.NARX_BRAND.symbol({ fg: '#F7F5EF', cutColor: '#0F3D2E' }) + '</g>' +
-      '<g transform="translate(-16 80.5) scale(.44)">' + window.NARX_BRAND.wordmark('#F7F5EF') + '</g>' + bow() + sprig();
+      '<g transform="translate(-16 80.5) scale(.44)">' + window.NARX_BRAND.wordmark('#F7F5EF') + '</g>' + (festive === false ? '' : bow() + sprig());
   }
 
   N.intro = function () {
@@ -265,6 +265,45 @@
 
     const stage = el.querySelector('.in-stage'), back = el.querySelector('.in-back'), front = el.querySelector('.in-front'), shadow = el.querySelector('.in-shadow');
     const its = Array.from(el.querySelectorAll('.in-it')), fx = el.querySelector('.in-fx');
+    // Performance: the detailed drawings (hundreds of shapes, gradients) are turned into bitmaps once, so that moving
+    // them while the basket fills costs a few image draws per frame instead of re-drawing every shape.
+    // Until a bitmap is ready (or if the browser refuses), the vector drawing stays in place — it looks the same.
+    const IV = [-12, -12, 124, 124], BV = [-205, -150, 410, 200], FV = [-205, -60, 410, 265];
+    let L = null, CT = null;   // HTML layers once the bitmaps are ready; cached stage → screen mapping (reset on resize)
+    (function bake() {
+      const defs = '<radialGradient id="inBallSh" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>' + realDefs();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const raster = (markup, vb, w, h) => new Promise(res => {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.join(' ') + '" width="' + w + '" height="' + h + '"><defs>' + defs + '</defs>' + markup + '</svg>';
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            cv.toBlob(b => res(b ? URL.createObjectURL(b) : null), 'image/png');
+          } catch (e) { res(null); }
+        };
+        img.onerror = () => res(null);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+      setTimeout(() => {
+        const festive = document.documentElement.classList.contains('winter');
+        Promise.all(ITEMS.map(it => raster(it.a(), IV, Math.round(124 * 2.2 * dpr), Math.round(124 * 2.2 * dpr)))
+          .concat([raster(basketBack(), BV, Math.round(410 * 1.25 * dpr), Math.round(200 * 1.25 * dpr)), raster(basketFront(festive), FV, Math.round(410 * 1.25 * dpr), Math.round(265 * 1.25 * dpr))]))
+          .then(urls => {
+            if (urls.some(u => !u) || !el.isConnected || done) return;   // keep the vector version
+            // the pictures become plain images on their own compositor layers: moving them is a GPU transform, no redraw
+            const lay = document.createElement('div'); lay.className = 'in-layers'; lay.setAttribute('aria-hidden', 'true');
+            const img = (u, w, h) => '<img src="' + u + '" width="' + w + '" height="' + h + '" alt="" draggable="false">';
+            lay.innerHTML = '<div class="in-l-shadow"></div>' + img(urls[COUNT], BV[2], BV[3]) + urls.slice(0, COUNT).map(u => img(u, IV[2], IV[3])).join('') + img(urls[COUNT + 1], FV[2], FV[3]);
+            el.appendChild(lay);
+            const ch = lay.children;
+            L = { shadow: ch[0], back: ch[1], items: Array.from(ch).slice(2, 2 + COUNT), front: ch[2 + COUNT] };
+            [back, front, shadow].concat(its).forEach(g => g.setAttribute('display', 'none'));
+            render();
+          });
+      }, 0);
+    })();
     // string of lights across the top (winter only, soft glow, no flashing)
     (() => {
       const box = el.querySelector('.in-lights'), n = innerWidth < 640 ? 9 : 21, cols = ['#FF6B6B', '#FFD36E', '#7FE0A0', '#8EC5FF', '#FFB86B'];
@@ -281,14 +320,25 @@
 
     function render() {
       const p = shown, x = bx(p) + extra;
-      back.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
-      front.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
-      shadow.setAttribute('cx', x);
+      // stage → screen mapping (uniform scale k, offset ox/oy) for the HTML layers
+      let k = 1, ox = 0, oy = 0;
+      // re-read at most twice a second (fonts arriving or the window changing can move the stage)
+      if (L) { const now = performance.now(); if (!CT || now - CT[3] > 500) { const m = stage.getScreenCTM(); if (m) CT = [m.a, m.e, m.f, now]; } if (CT) { k = CT[0]; ox = CT[1]; oy = CT[2]; } }
+      const px = (ux, uy) => 'translate(' + (ox + k * ux).toFixed(2) + 'px,' + (oy + k * uy).toFixed(2) + 'px)';
+      if (L) {
+        L.back.style.transform = px(x, RIMY) + ' scale(' + k.toFixed(4) + ') translate(' + BV[0] + 'px,' + BV[1] + 'px)';
+        L.front.style.transform = px(x, RIMY) + ' scale(' + k.toFixed(4) + ') translate(' + FV[0] + 'px,' + FV[1] + 'px)';
+        L.shadow.style.transform = px(x, RIMY + 186) + ' scale(' + k.toFixed(4) + ') translate(-190px,-14px)';
+      } else {
+        back.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
+        front.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
+        shadow.setAttribute('cx', x);
+      }
       let n = 0;
       ITEMS.forEach((it, i) => {
         const d = drop(it.o), g = its[i];
         const app = clamp((p - (d - 0.12)) / 0.12), q = clamp((p - d) / 0.17);
-        if (app <= 0) { g.setAttribute('opacity', '0'); return; }
+        if (app <= 0) { if (L) L.items[i].style.opacity = '0'; else g.setAttribute('opacity', '0'); return; }
         // shelf position: hovering above the point the basket will reach when this item lands
         const sx = bx(Math.min(1, d + 0.17)) + it.x * 0.55, sy = 60 + it.s * 0.62 + (it.o % 3) * 14;
         const tx = x + it.x, ty = RIMY + it.y;
@@ -296,8 +346,14 @@
         const cx = sx + (tx - sx) * e, by = sy + (ty - sy) * e - 70 * Math.sin(Math.PI * e) * (1 - e * 0.4);
         const sc = (0.55 + 0.45 * easeOut(app)) * (it.s / 100) * (1 - 0.12 * Math.sin(Math.PI * q));
         const rot = -18 * (1 - e) + it.r * e;
-        g.setAttribute('opacity', String(Math.min(1, app * 1.4)));
-        g.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + by.toFixed(1) + ') rotate(' + rot.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(-50 -95)');
+        if (L) {
+          const im = L.items[i];
+          im.style.opacity = String(Math.min(1, app * 1.4));
+          im.style.transform = px(cx, by) + ' rotate(' + rot.toFixed(1) + 'deg) scale(' + (k * sc).toFixed(4) + ') translate(' + (IV[0] - 50) + 'px,' + (IV[1] - 95) + 'px)';
+        } else {
+          g.setAttribute('opacity', String(Math.min(1, app * 1.4)));
+          g.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + by.toFixed(1) + ') rotate(' + rot.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(-50 -95)');
+        }
         if (q >= 1) { n++; if (!landed[i]) { landed[i] = true; pop(tx, ty - it.s * 0.55); } } else if (landed[i] && q < 0.9) landed[i] = false;
       });
       if (n !== lastCount) {
@@ -351,7 +407,7 @@
       else if (e.key === 'Home') { e.preventDefault(); setP(0); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); }
     });
-    window.addEventListener('resize', render);
+    const onResize = () => { CT = null; render(); }; window.addEventListener('resize', onResize);
 
     function auto() { // fallback: fill the basket automatically
       if (done) return;
@@ -369,7 +425,7 @@
       const t0 = performance.now() + 260, DUR = 1150;
       const run = now => {
         const k = clamp((now - t0) / DUR); extra = 980 * k * k; render();
-        const r = back.getBoundingClientRect(), x = Math.max(0, Math.min(window.innerWidth, r.left + r.width * 0.12));
+        const r = (L ? L.back : back).getBoundingClientRect(), x = Math.max(0, Math.min(window.innerWidth, r.left + r.width * 0.12));
         if (k > 0) { el.style.clipPath = 'inset(0 0 0 ' + x + 'px)'; edge.style.transform = 'translateX(' + x + 'px)'; edge.style.opacity = '1'; }
         if (k < 1 && x < window.innerWidth) requestAnimationFrame(run); else close();
       };
@@ -383,7 +439,7 @@
       el.remove(); document.body.classList.remove('intro-on');
       setTimeout(() => document.body.classList.remove('revealing'), 50);
       ['header.top', '#app', 'footer.site', '.tabbar', '.demo-strip'].forEach(s => { const x = document.querySelector(s); if (x) x.removeAttribute('inert'); });
-      window.removeEventListener('resize', render);
+      window.removeEventListener('resize', onResize);
       const h = document.getElementById('heroSearch'); if (h) h.focus({ preventScroll: true });
     }
     el.querySelector('#inSkip').addEventListener('click', () => close(true));

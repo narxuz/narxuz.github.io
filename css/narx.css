@@ -509,3 +509,9 @@ html:not(.team) .team-only{display:none!important}
 @media (max-width:480px){.in-top{padding:12px 14px;gap:8px}.in-top .row{flex-wrap:nowrap}.in-logo svg{max-width:96px;height:auto}#intro .seg button{padding:0 7px;min-height:30px;font-size:12px}.in-skip{min-height:34px;padding:0 12px;font-size:13px;white-space:nowrap}}
 .in-photo{font-size:12px;color:#8FA99A;text-align:center;max-width:44ch}
 html:not(.winter) .w-only{display:none!important}
+/* opening screen: products and basket are moved as images on compositor layers (no per-frame redraw) */
+#intro .in-stage{position:relative;z-index:2}
+.in-layers{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+.in-layers>*{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
+.in-layers img{display:block;max-width:none}
+.in-l-shadow{width:380px;height:28px;border-radius:50%;background:rgb(0 0 0/.18)}
