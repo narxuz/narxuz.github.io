@@ -37,6 +37,8 @@
     const i = h.indexOf('-'); if (i > 0) { name = h.slice(0, i); param = h.slice(i + 1); }
     if (name === 'p') name = 'product';
     if (name === 'stores' && N.locLoaded && !N.locLoaded()) { N.view('<div class="wrap loading" aria-busy="true"><div class="skel" style="height:44px;width:40%"></div><div class="skel" style="height:520px"></div><p class="muted">' + t('loc.loading') + '</p></div>'); N.loadStores().then(route, () => { N.closeModal(); R.stores(param); }); return; }
+    // the admin demo is for the NARX team only: visitors who open #admin directly see a short note instead (team mode is switched on in Price check)
+    if (name === 'admin' && !N.team()) { N.closeModal(); N.setLd(null); document.title = t('adm.gateT') + ' · NARX'; N.view('<div class="wrap stack-m" style="padding:56px 0 72px;max-width:640px"><h1>' + N.esc(t('adm.gateT')) + '</h1><p class="lead">' + N.esc(t('adm.gateD')) + '</p><div class="row" style="gap:10px"><a class="btn lime" href="#home">' + N.esc(t('adm.gateHome')) + '</a><a class="btn ghost" href="#contact">' + N.esc(t('nav.contact')) + '</a></div></div>'); return; }
     if (name === 'admin' && !R.admin) { N.view('<div class="wrap loading" aria-busy="true"><div class="skel" style="height:44px;width:50%"></div><div class="skel" style="height:220px"></div></div>'); N.loadAdmin().then(route, () => { adminLoading = null; R.notFound(); }); return; }
     N.closeModal();
     N.setLd(null);
