@@ -90,7 +90,7 @@
     // Contact page
     'ct2.title': ['Contact NARX', 'Связаться с NARX', 'NARX bilan bog‘lanish'],
     'ct2.lead': ['Questions about prices or data, listing a store, corrections or partnerships — write to us by email.', 'Вопросы о ценах и данных, подключение магазина, исправления или сотрудничество — пишите на email.', 'Narxlar va ma’lumotlar, do‘konni qo‘shish, tuzatishlar yoki hamkorlik bo‘yicha savollar — emailga yozing.'],
-    'ct2.email': ['Email', 'Email', 'Email'], 'ct2.who': ['Abduhakim Hakimov, Co-Founder', 'Абдухаким Хакимов, сооснователь', 'Abduhakim Hakimov, hammuassis'],
+    'ct2.email': ['Email', 'Email', 'Email'], 'ct2.who': ['Abduxakim Xakimov, Co-Founder', 'Абдухаким Хакимов, сооснователь', 'Abduxakim Xakimov, hammuassis'],
     'ct2.copy': ['Copy email', 'Скопировать email', 'Emailni nusxalash'], 'ct2.open': ['Open in email app', 'Открыть в почте', 'Pochta ilovasida ochish'],
     'ct2.city': ['Tashkent, Uzbekistan', 'Ташкент, Узбекистан', 'Toshkent, O‘zbekiston'],
     'ct2.channels': ['There is no phone line or Telegram channel yet. We will publish them here when they exist.', 'Телефона и Telegram-канала пока нет. Когда появятся — опубликуем здесь.', 'Telefon va Telegram kanal hali yo‘q. Paydo bo‘lganda shu yerda e’lon qilamiz.'],

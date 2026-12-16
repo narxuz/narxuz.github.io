@@ -5,7 +5,7 @@
   const N = window.NARX;
   const C = N.CONTENT = {};
   C.email = 'abduhakimhakimov5@gmail.com';
-  C.founder = 'Abduhakim Hakimov';
+  C.founder = 'Abduxakim Xakimov';
   C.sites = { korzinka: 'https://www.korzinka.uz/', 'korzinka-mahalla': 'https://www.korzinka.uz/', makro: 'https://www.makromarket.uz/' };
   C.sources = { korzinka: 'https://www.korzinka.uz/ru/catalog/', makro: 'https://www.makromarket.uz/catalog' };
 
@@ -93,14 +93,14 @@
         'Akkaunt kerak emas, NARXning o‘z kirish tizimi hali yo‘q. Til, hudud va narx xabarlaringiz faqat shu brauzerda saqlanadi. Xarid ro‘yxatlari ham brauzerda saqlanadi, NARX claude.ai’da hisobga kirib ochilsa esa boshqa qurilmalarda ham chiqishi uchun o‘sha hisobda maxfiy saqlanadi; ularni boshqa hech kim ko‘rmaydi. Ma’lumotlarni «Sizning NARX» sahifasida yuklab olish yoki o‘chirish mumkin.'] },
     { id: 'team', kw: /founder|founded|co-?founder|основал|основали|who (made|created|built|is behind|runs|owns)|team behind|behind narx|основател|кто (создал|сделал|стоит за|делает|владеет)|команд[аеу] narx|asoschi|kim yaratgan|kim tuzgan|kim ochgan|jamoa|асосчи/,
       q: ['Who is behind NARX?', 'Кто стоит за NARX?', 'NARX ortida kim turibdi?'],
-      a: ['Abduhakim Hakimov is a co-founder of NARX. He is building it to make grocery prices in Uzbekistan more transparent, accessible and comparable. You can reach him at abduhakimhakimov5@gmail.com.',
+      a: ['Abduxakim Xakimov is a co-founder of NARX. He is building it to make grocery prices in Uzbekistan more transparent, accessible and comparable. You can reach him at abduhakimhakimov5@gmail.com.',
         'Абдухаким Хакимов — сооснователь NARX. Он развивает проект, чтобы цены на продукты в Узбекистане стали прозрачнее, доступнее и сопоставимее. Связаться с ним: abduhakimhakimov5@gmail.com.',
-        'Abduhakim Hakimov — NARX hammuassisi. U O‘zbekistonda oziq-ovqat narxlarini yanada shaffof, qulay va solishtiriladigan qilish uchun NARX’ni yaratmoqda. U bilan bog‘lanish: abduhakimhakimov5@gmail.com.'] },
+        'Abduxakim Xakimov — NARX hammuassisi. U O‘zbekistonda oziq-ovqat narxlarini yanada shaffof, qulay va solishtiriladigan qilish uchun NARX’ni yaratmoqda. U bilan bog‘lanish: abduhakimhakimov5@gmail.com.'] },
     { id: 'contact', kw: /contact|e-?mail|(^|[^a-z])phone|telegram|reach (you|the team)|talk to (a )?(human|person|someone)|real person|representative|support|operator|связаться|контакт|почт|телефон|телеграм|поговорить с (человеком|оператором)|оператор|поддержк|bog‘lan|bog'lan|aloqa|telefon|operator|odam bilan|xodim|боғлан|алоқа/,
       q: ['How can I contact NARX?', 'Как связаться с NARX?', 'NARX bilan qanday bog‘lanish mumkin?'],
-      a: ['Email abduhakimhakimov5@gmail.com (Abduhakim Hakimov, Co-Founder). Email is the only published contact channel right now; there is no phone line or Telegram yet.',
+      a: ['Email abduhakimhakimov5@gmail.com (Abduxakim Xakimov, Co-Founder). Email is the only published contact channel right now; there is no phone line or Telegram yet.',
         'Пишите на abduhakimhakimov5@gmail.com (Абдухаким Хакимов, сооснователь). Сейчас это единственный опубликованный канал связи; телефона и Telegram пока нет.',
-        'abduhakimhakimov5@gmail.com manziliga yozing (Abduhakim Hakimov, hammuassis). Hozircha bu yagona e’lon qilingan aloqa kanali; telefon va Telegram hali yo‘q.'] },
+        'abduhakimhakimov5@gmail.com manziliga yozing (Abduxakim Xakimov, hammuassis). Hozircha bu yagona e’lon qilingan aloqa kanali; telefon va Telegram hali yo‘q.'] },
     { id: 'stock', kw: /in stock|availab|sold out|stock level|в наличии|наличи|закончил(ся|ась)|остатк|mavjudmi|bormi|tugaganmi|қолдиқ|мавжуд/,
       q: ['Does NARX show whether a product is in stock?', 'Показывает ли NARX наличие товара?', 'NARX mahsulot borligini ko‘rsatadimi?'],
       a: ['No. NARX does not track stock. A listing means the retailer published a price for the product; Korzinka’s catalogue notes that promotional quantities are limited. Please check with the store.',

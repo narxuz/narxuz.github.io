@@ -76,7 +76,7 @@
     'cl.saved': ['Everything is saved on this phone as you type, even without internet. Nothing is sent anywhere until you export the visit.', 'Всё сохраняется на этом телефоне сразу, даже без интернета. Никуда ничего не отправляется, пока вы не выгрузите обход.', 'Hammasi shu telefonda darhol saqlanadi, internetsiz ham. Tekshiruvni yuklab olmaguningizcha hech narsa hech qayerga yuborilmaydi.'],
     'cl.newT': ['Start a store visit', 'Начать обход магазина', 'Do‘kon tekshiruvini boshlash'],
     'cl.you': ['Your name or initials', 'Ваше имя или инициалы', 'Ismingiz yoki bosh harflaringiz'],
-    'cl.youPh': ['e.g. A. Hakimov', 'например, А. Хакимов', 'masalan, A. Hakimov'],
+    'cl.youPh': ['e.g. A. Xakimov', 'например, А. Хакимов', 'masalan, A. Xakimov'],
     'cl.where': ['Where are you?', 'Где вы?', 'Qayerdasiz?'],
     'cl.ch.bazaar': ['Bazaar', 'Базар', 'Bozor'],
     'cl.ch.shop': ['Other shop', 'Другой магазин', 'Boshqa do‘kon'],
