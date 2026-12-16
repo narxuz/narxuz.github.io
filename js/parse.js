@@ -18,7 +18,7 @@
   P.clean = function (s) {
     if (!s) return s;
     let x = String(s).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
-      .replace(/\*+/g, '').replace(/\s*\[\d+\]\s*$/, '').replace(/ /g, ' ');
+      .replace(/(\d)\s*\*\s*(\d)/g, '$1×$2').replace(/\*+/g, '').replace(/\s*\[\d+\]\s*$/, '').replace(/ /g, ' ');
     x = x.replace(/^([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё .'&-]{0,24})_(?=\S)/, '$1 ').replace(/_/g, ' ');
     return x.replace(/\s{2,}/g, ' ').trim();
   };
@@ -149,30 +149,33 @@
   const TYPES = [
     ['nappies', /подгуз|трусики|taglik|trusik/, 'diapers', 'nappy', 'Nappies'],
     ['formula', /смесь молочн|сухой молочный|nutrilak/, 'baby-food', 'tin', 'Infant formula'],
-    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)|фруктовое пюре|бегемотик/, 'baby-food', 'babyjar', 'Baby food'],
+    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)|фруктовое пюре|бегемотик|пюре дет|агуша|agusha/, 'baby-food', 'babyjar', 'Baby food'],
     ['wipes', /влаж\.?\s*салфет|nam salfetka/, 'hygiene', 'pads', 'Wet wipes'],
-    ['pet-food', /корм для/, 'pet', 'pet', 'Pet food'],
-    ['pads', /прокладк|прок\.|carefree|prokladka/, 'hygiene', 'pads', 'Sanitary pads'],
+    ['pet-food', /корм для|корм д\.|корм д |корм взр|felix/, 'pet', 'pet', 'Pet food'],
+    ['pads', /прокладк|прок\.|carefree|prokladka|ежедн|ежед\./, 'hygiene', 'pads', 'Sanitary pads'],
     ['toothpaste', /зубная паста|tish pasta/, 'hygiene', 'toothpaste', 'Toothpaste'],
     ['toothbrush', /зубн|зуб\.|щётк|щетк|tish cho/, 'hygiene', 'toothpaste', 'Toothbrush'],
     ['soap', /мыло|sovun/, 'hygiene', 'soap', 'Soap'],
     ['shampoo', /шампунь|shampun/, 'cosmetics', 'shampoo', 'Shampoo'],
     ['body-care', /гель для душа|крем для|крем д\/|мицелляр|u-n krem|u\/krem|mitsellyar/, 'cosmetics', 'shampoo', 'Body and skin care'],
-    ['laundry', /порошок|стирк|persil|perwoll|отбелив|кондиц|ополас|kir yuv|kukun/, 'laundry', 'laundry', 'Laundry'],
+    ['laundry', /порошок|стирк|persil|perwoll|отбелив|кондиц|ополас|kir yuv|kukun|для белья|д\/белья/, 'laundry', 'laundry', 'Laundry'],
     ['toilet-paper', /туалетн[а-я]* бумаг|туалет\.бумаг|hoj\.?qog|hojat[a-z.]* qog/, 'paper', 'toilet', 'Toilet paper'],
-    ['paper', /салфетк|полотенц|salfetka|sochiq/, 'paper', 'toilet', 'Tissues and towels'],
-    ['cleaner', /унитаз|туал\.блок|bref|стекол|д\/мытья|д\.мытья|для мытья|посуд|чистк|освежитель|утёнок|утенок|pril|для кухни|xushbo/, 'cleaning', 'dish', 'Cleaning'],
+    ['paper', /салфетк|полотенц|salfetka|sochiq|туал[а-я.]* бумага|туалетная бумага|бум\.пол|tualet qog|hojatxona qog/, 'paper', 'toilet', 'Tissues and towels'],
+    ['cleaner', /унитаз|туал\.блок|bref|стекол|д\/мытья|д\.мытья|для мытья|посуд|чистк|чистящ|освежитель|освеж\.|glade|утёнок|утенок|pril|для кухни|xushbo/, 'cleaning', 'dish', 'Cleaning'],
+    ['bags', /пакет[а-я]* д\.?\s?мусора|пакет[а-я]* для мусора|пакет отрывной|chiqindi uchun paket/, 'cleaning', 'dish', 'Bags'],
+    ['deodorant', /дез\.|дезодор|dezodor/, 'cosmetics', 'shampoo', 'Deodorant'],
     ['ice-cream', /(?<!за)морожен|muzqaymoq|вафельный пломбир|пломбир/, 'frozen', 'icecream', 'Ice cream'],
-    ['seafood', /креветк|краб|кальмар|морской коктейль|икра/, 'fish', 'fish', 'Seafood'],
-    ['fish', /лосось|сельдь|скумбр|шпрот|килька|рыб/, 'fish', 'fish', 'Fish'],
-    ['sausage', /колбас|колба\.|сосиск|ветчин|сервелат|п\/к|дел\. |kolbasa|sosiska/, 'sausages', 'sausage', 'Sausages and deli meat'],
+    ['seafood', /креветк|краб|кальмар|морской коктейль|икра|мидии|midiya/, 'fish', 'fish', 'Seafood'],
+    ['fish', /лосось|сельдь|селедоч|скумбр|шпрот|килька|рыб|тунец|форел|дорадо|tunets|xonbaliq/, 'fish', 'fish', 'Fish'],
+    ['sausage', /колбас|колба\.|сосиск|ветчин|сервелат|п\/к|в\/к|с\/к|дел\. |дел нарез|салями|докторск|казы|рулет delicates|думба|kolbasa|sosiska|qazi/, 'sausages', 'sausage', 'Sausages and deli meat'],
     ['nuggets', /наггетс/, 'meat', 'chicken', 'Nuggets'],
     ['seasoning', /приправа|ziravor/, 'sauces', 'sauce', 'Seasoning'],
     ['fries', /картофель фри/, 'frozen', 'box', 'Frozen fries'],
-    ['chicken', /куриц|куриное|курин|бройлер|tovuq/, 'meat', 'chicken', 'Chicken'],
+    ['ready', /салат [а-яё]|куры гриль|нарын,|norin/, 'ready', 'box', 'Ready meals and salads'],
+    ['chicken', /куриц|куриное|курин|куры|бройлер|tovuq/, 'meat', 'chicken', 'Chicken'],
     ['meat', /говядин|баранин|телятин(?!ы)/, 'meat', 'beef', 'Meat'],
     ['curd-snack', /сырок/, 'dairy', 'yogurt', 'Glazed curd snack'],
-    ['cheese', /сыр|моцарелла|брынза|маскарпоне|mascarpone|pishloq|hochland.{0,3}нарезк|kesma sendvich/, 'cheese', 'cheese', 'Cheese'],
+    ['cheese', /сыр|моцарелла|брынза|сулугуни|suluguni|маскарпоне|mascarpone|pishloq|hochland.{0,3}нарезк|kesma sendvich/, 'cheese', 'cheese', 'Cheese'],
     ['eggs', /яйц|tuxum/, 'eggs', 'eggs', 'Eggs'],
     ['butter', /масло сладко-сливочн|масло сливочн|масло топл|масло musaffo|sariyog|маргарин/, 'dairy', 'butter', 'Butter and margarine'],
     ['yogurt', /йогурт|йог\.|йог |даниссимо|actimel|fruttis/, 'dairy', 'yogurt', 'Yogurt'],
@@ -190,13 +193,14 @@
     ['pastry', /круассан|кекс/, 'biscuits', 'biscuit', 'Pastries'],
     ['biscuits', /печень|pechen|вафл|бисквит|яшкино|two bite/, 'biscuits', 'biscuit', 'Biscuits and wafers'],
     ['chocolate', /шоколад|шок\.|шок |плитк|ritter|lindt|lind |merci|alpen gold/, 'sweets', 'chocolate', 'Chocolate'],
-    ['sweets', /конфет|конф\.|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
+    ['sweets', /конфет|конф\.|под\.?\s?конф|под\.кон\.|под\.набор|подарочн[а-я.]* (?:конф|наб)|новогодний подарок|kinder surpri|паста ореховая|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
+    ['cocoa', /какао|kakao/, 'coffee', 'coffee', 'Cocoa'],
     ['mayonnaise', /майонез|mayonez/, 'sauces', 'sauce', 'Mayonnaise'],
     ['ketchup', /кетчуп|томатная паста|tomat pasta/, 'sauces', 'sauce', 'Ketchup and tomato paste'],
     ['sauce', /соус|горчиц|аджика|sous/, 'sauces', 'sauce', 'Sauces'],
     ['stock', /бульон/, 'sauces', 'sauce', 'Stock cubes'],
-    ['pickles', /маринов|марин\.|марин |корниш|ассорти черри|bodring|pomidor 365/, 'canned', 'jar', 'Pickles'],
-    ['canned', /горошек|ананасы|оливки|консерв|кукуруза[^,|]*ж\/б/, 'canned', 'jar', 'Canned food'],
+    ['pickles', /маринов|марин\.|марин |корниш|ассорти черри|соленья|огурцы солен|соленные помид|tuzlama|bodring|pomidor 365/, 'canned', 'jar', 'Pickles'],
+    ['canned', /горошек|ананасы|ананас[а-я]* (?:резан|в сироп)|оливки|маслин|zaytun|консерв|кукуруза[^,|]*ж\/б/, 'canned', 'jar', 'Canned food'],
     ['porridge', /каша|хлопья|готовый завтрак|nonushta/, 'cereal', 'cereal', 'Porridge and cereal'],
     ['buckwheat', /гречн|grechixa|grechka/, 'grains', 'buckwheat', 'Buckwheat'],
     ['rice', /рис |рис$|guruch/, 'grains', 'rice', 'Rice'],
@@ -208,7 +212,7 @@
     ['water', /вода|borjomi|suv/, 'water', 'water', 'Water'],
     ['juice', /сок |сок$|нектар|sharbat|nektar/, 'juice', 'juice', 'Juice and nectar'],
     ['soft-drink', /лимонад|напиток|энергетич|ichimlik|limonad/, 'soft-drinks', 'soda', 'Soft drinks'],
-    ['fruit', /киви\b|kivi\b|яблок|апельсин|банан|груш|виноград|мандарин|лимон |olma|apelsin/, 'fruits', 'apple', 'Fruit'],
+    ['fruit', /киви\b|kivi\b|яблок|апельсин|банан|груш|виноград|мандарин|лимон |авокадо|кокос|маракуй|помело|дракон фрукт|olma|apelsin|avokado|pomelo/, 'fruits', 'apple', 'Fruit'],
     ['vegetable', /свекл|картоф|морков|лук |капуст|помидор|огурц|lavlagi/, 'vegetables', 'vegetable', 'Vegetables']
   ];
   const STRONG = new Set(['nappies', 'formula', 'baby-food', 'wipes', 'pet-food', 'condensed-milk', 'pickles']);

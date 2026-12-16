@@ -52,11 +52,12 @@ window.NARX_DATA = (function () {
     { id: 'pet', name: 'Pet supplies', parent: 'household' },
     { id: 'baby-food', name: 'Baby food and formula', parent: 'baby' },
     { id: 'diapers', name: 'Nappies', parent: 'baby' },
+    { id: 'ready', name: 'Ready meals and salads', parent: 'groceries' },
     { id: 'unsorted', name: 'Not yet categorised', parent: 'groceries' }
   ];
 
   const CAT_ALIASES = {
-    cheese: 'сыр сыры pishloq пишлоқ cheese', sausages: 'колбаса сосиски ветчина kolbasa колбаса sosiska deli',
+    ready: 'салат салаты готовая еда кулинария salat tayyor taom ready meal salad', cheese: 'сыр сыры pishloq пишлоқ cheese', sausages: 'колбаса сосиски ветчина kolbasa колбаса sosiska deli',
     frozen: 'замороженные мороженое muzqaymoq музқаймоқ ice cream frozen', canned: 'консервы маринованные соленья konserva консерва pickles',
     sauces: 'соусы майонез кетчуп sous mayonez ketchup соус', cereal: 'каша хлопья завтрак bo‘tqa бўтқа porridge cereal',
     sweets: 'шоколад конфеты сладости shokolad konfet ширинлик shirinlik chocolate candy', biscuits: 'печенье крекер вафли pechene печенье kreker biscuit cookie',

@@ -95,7 +95,7 @@
     ui_send: ['Send', 'Отправить', 'Yuborish'],
     ui_close: ['Close assistant', 'Закрыть помощника', 'Yordamchini yopish'],
     ui_clear: ['New chat', 'Новый чат', 'Yangi suhbat'],
-    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 15 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 15 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 15 dek 2026 da tekshirilgan.'],
+    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 16 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 16 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 16 dek 2026 da tekshirilgan.'],
     ui_thinking: ['Looking it up…', 'Ищу…', 'Qidiryapman…'],
     ui_claude: ['Use Claude for questions I can’t parse', 'Использовать Claude для сложных вопросов', 'Murakkab savollar uchun Claude’dan foydalanish'],
     ui_claudeErr: ['Claude isn’t available right now, so this answer uses NARX data directly.', 'Claude сейчас недоступен, поэтому ответ основан напрямую на данных NARX.', 'Claude hozir mavjud emas, shuning uchun javob to‘g‘ridan-to‘g‘ri NARX ma’lumotlariga asoslangan.'],
