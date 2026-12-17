@@ -128,7 +128,7 @@ ${N.statHtml()}
     L3.forEach(l => { S.lang = l; pids.forEach(id => { const p = N.P[id]; (names[id] = names[id] || []).push(N.pname(p)); (packs[id] = packs[id] || []).push(N.pack(p)); }); });
     S.lang = lang0;
     const mech = m => { const M = window.NARX_RAW && window.NARX_RAW.korzinka.meta; const x = M && (M.mechanics[m] || M.badges[m]); return x ? [x.en, x.ru, x.uz] : [m, m, m]; };
-    const products = pids.map(id => { const p = N.P[id], it = p.staple && SP.byId[p.staple]; return { id, n: names[id], b: p.brand || null, k: packs[id], c: p.cat || null, st: p.staple || null, amt: it ? amountOf(p, it) : null }; });
+    const products = pids.map(id => { const p = N.P[id], it = p.staple && SP.byId[p.staple]; const TY = (window.NARX_I18N || {}).TY || {}; return { id, n: names[id], b: p.brand || null, k: packs[id], c: p.cat || null, ty: p.type ? [p.typeEn || p.type].concat(TY[p.type] || []) : null, st: p.staple || null, amt: it ? amountOf(p, it) : null }; });
     const offers = cur.map(o => { const s = N.ST[o.s]; return { p: o.p, r: s.r, rn: N.rname(s.ret), s: s.id, sn: o.srcName === 'shelf' ? (s.branch || null) : null, price: o.price, reg: o.regular || null, disc: o.discount || null,
       mech: o.mechanic ? mech(o.mechanic) : null, until: o.validUntil || null, t: o.t, src: o.srcName === 'shelf' ? 'shelf' : (o.src || 'official'), cond: o.conditions || [] }; });
     const ST = N.stapleTable(), basket = { stores: ST.stores.map(x => ({ s: x.s.id, rn: N.rname(x.s.ret), sn: x.s.branch || null, n: x.n, last: x.last })), cells: Object.values(ST.cells).map(c => [c.it.id, c.s.id, Math.round(c.pu * 100) / 100, c.p.id]) };
