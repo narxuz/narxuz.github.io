@@ -174,7 +174,7 @@
     <p class="sub">${esc(t(N.demoOn() ? 'hero.sub' : 'hero.sub2'))}</p>
     ${N.searchBoxHtml('heroSearch', '', true)}
     <div class="quick">${N.popular().slice(0, 6).map(q => '<a class="pill" href="#compare" data-q="' + esc(q) + '">' + esc(q) + '</a>').join('')}</div>
-    <div class="row cta"><a class="btn lime" href="#compare">${esc(t('hero.explore'))}</a><a class="btn ghost" href="#basket">${esc(t('home.basketCta'))}</a></div>
+    <div class="row cta"><a class="btn lime" href="#compare">${esc(t('hero.explore'))}</a><a class="btn ghost" href="#basket">${esc(t('home.basketCta'))}</a><a class="btn ghost" href="${N.BOT_URL}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:-3px;margin-right:6px"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.4 13.1 1.7 11.6c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg>${esc(t('tg.open'))}</a></div>
   </div>
   ${heroLadder()}
 </div></section>

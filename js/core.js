@@ -410,6 +410,8 @@
     return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + art + '</span>';
   };
   // who published a product photo, from its address (for the credit line on product pages)
+  // the NARX Telegram bot (answers with the same prices as the site, from data/prices.json)
+  N.BOT_URL = 'https://t.me/narxuzb_bot';
   N.photoBy = url => /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // a photo that fails to load is removed, so the illustration under it shows
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph') && el.parentNode) el.parentNode.classList.add('ph-ok'); }, true);

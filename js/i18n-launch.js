@@ -27,6 +27,8 @@
     'win.dayForms': ['day|days', 'день|дня|дней', 'kun'],
     'win.nyTomorrow': ['New Year is tomorrow!', 'Новый год уже завтра!', 'Yangi yil ertaga!'],
     'win.nyHappy': ['Happy New Year {y}!', 'С Новым {y} годом!', 'Yangi {y}-yil muborak!'],
+    'tg.open': ['Prices in Telegram', 'Цены в Telegram', 'Narxlar Telegramda'],
+    'tg.bot': ['Telegram bot @narxuzb_bot', 'Telegram-бот @narxuzb_bot', 'Telegram-bot @narxuzb_bot'],
     'img.blocked': ['Product photos can’t load in this preview: it blocks pictures from the shops’ websites.', 'В этой версии фото товаров не загружаются: она блокирует картинки с сайтов магазинов.', 'Bu ko‘rinishda mahsulot rasmlari yuklanmaydi: u do‘konlar saytlaridagi rasmlarni bloklaydi.'],
     'img.open': ['Open narxuz.org with photos', 'Открыть narxuz.org с фото', 'Rasmlar bilan narxuz.org ni ochish'],
     'img.close': ['Close', 'Закрыть', 'Yopish'],

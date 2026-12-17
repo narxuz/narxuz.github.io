@@ -93,7 +93,7 @@
     'ct2.email': ['Email', 'Email', 'Email'], 'ct2.who': ['Abduxakim Xakimov, Co-Founder', 'Абдухаким Хакимов, сооснователь', 'Abduxakim Xakimov, hammuassis'],
     'ct2.copy': ['Copy email', 'Скопировать email', 'Emailni nusxalash'], 'ct2.open': ['Open in email app', 'Открыть в почте', 'Pochta ilovasida ochish'],
     'ct2.city': ['Tashkent, Uzbekistan', 'Ташкент, Узбекистан', 'Toshkent, O‘zbekiston'],
-    'ct2.channels': ['There is no phone line or Telegram channel yet. We will publish them here when they exist.', 'Телефона и Telegram-канала пока нет. Когда появятся — опубликуем здесь.', 'Telefon va Telegram kanal hali yo‘q. Paydo bo‘lganda shu yerda e’lon qilamiz.'],
+    'ct2.channels': ['Prices are also in the Telegram bot @narxuzb_bot (t.me/narxuzb_bot): send it a product name. There is no phone line yet.', 'Цены также есть в Telegram-боте @narxuzb_bot (t.me/narxuzb_bot): напишите ему название товара. Телефона пока нет.', 'Narxlar Telegram-bot @narxuzb_bot’da ham bor (t.me/narxuzb_bot): unga mahsulot nomini yozing. Telefon hali yo‘q.'],
     'ct2.formT': ['Write your message', 'Напишите сообщение', 'Xabaringizni yozing'],
     'ct2.formD': ['This page can’t send email by itself. Write your message here, then copy it or open it in your email app and send it to the address above.', 'Эта страница не отправляет письма сама. Напишите сообщение здесь, затем скопируйте его или откройте в почтовом приложении и отправьте на адрес выше.', 'Bu sahifa o‘zi xat yubormaydi. Xabarni shu yerda yozing, keyin nusxa oling yoki pochta ilovasida ochib, yuqoridagi manzilga yuboring.'],
     'ct2.name': ['Your name (optional)', 'Ваше имя (необязательно)', 'Ismingiz (ixtiyoriy)'], 'ct2.topic': ['Topic', 'Тема', 'Mavzu'], 'ct2.msg': ['Message', 'Сообщение', 'Xabar'],
