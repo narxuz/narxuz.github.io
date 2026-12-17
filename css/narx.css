@@ -234,7 +234,12 @@ body.intro-on{overflow:hidden}
 .in-kbd{font-size:12.5px;color:#8FA99A;text-align:center}
 .in-start{margin-top:4px}
 @media(max-height:640px){.in-stage{max-height:40vh}.in-h{font-size:26px}}
-body.revealing #app{animation:revealIn 1.4s var(--ease) both}
+/* homepage entrance while the basket drives off: the hero's content slides in left to right, following the curtain */
+body.revealing .hero .g>div:first-child>*{animation:heroIn .8s var(--ease) both}
+body.revealing .hero .g>div:first-child>:nth-child(1){animation-delay:.3s}body.revealing .hero .g>div:first-child>:nth-child(2){animation-delay:.4s}body.revealing .hero .g>div:first-child>:nth-child(3){animation-delay:.5s}body.revealing .hero .g>div:first-child>:nth-child(4){animation-delay:.6s}body.revealing .hero .g>div:first-child>:nth-child(5){animation-delay:.68s}body.revealing .hero .g>div:first-child>:nth-child(6){animation-delay:.76s}
+body.revealing .hero .g>:nth-child(2){animation:heroIn .9s var(--ease) .75s both}
+@keyframes heroIn{from{opacity:0;transform:translateX(-26px)}}
+#heroT:focus,#heroT:focus-visible,.winter #heroT:focus-visible{outline:none;box-shadow:none}
 @keyframes revealIn{from{opacity:.55;transform:translateX(-18px)}}
 .bars .v{white-space:normal;line-height:1.25}
 @media(max-width:640px){.btn{white-space:normal;text-align:center;line-height:1.2;padding-block:8px}}
@@ -515,3 +520,4 @@ html:not(.winter) .w-only{display:none!important}
 .in-layers>*{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity;user-select:none;-webkit-user-drag:none}
 .in-layers img{display:block;max-width:none}
 .in-l-shadow{width:380px;height:28px;border-radius:50%;background:rgb(0 0 0/.18)}
+@media (prefers-reduced-motion:reduce){body.revealing .hero *{animation:none!important}}

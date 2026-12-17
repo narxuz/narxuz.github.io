@@ -96,7 +96,7 @@
     const sel = pick.slice(0, 5); const any800 = pick.find(r => r.p.qty === 800);
     if (any800 && !sel.includes(any800)) sel[sel.length - 1] = any800;
     sel.sort((a, b) => a.unit - b.unit);
-    if (!sel.length) return '<div class="ladder"></div>';
+    if (!sel.length) return '';
     const max = Math.max.apply(null, sel.map(r => r.unit)), min = sel[0].unit;
     let cap = '';
     for (const a of sel) for (const b of sel) if (!cap && a.price < b.price && a.unit > b.unit) cap = t('ladder.cap', { a: N.pack(a.p), pa: N.uzs(a.price), b: N.pack(b.p), pb: N.uzs(b.price), d: N.uzs(a.unit - b.unit) });

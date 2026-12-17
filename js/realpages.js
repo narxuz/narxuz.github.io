@@ -230,8 +230,25 @@ ${endingSoon.length > 5 ? '<p class="small" style="margin-top:8px"><a href="#pro
   /* ---------- home helpers: hero ladder, staples strip, real example basket ---------- */
   // A ladder only compares one brand's own pack sizes at one retailer, so the per-kg difference is like for like.
   const LADDER_GROUPS = [['kz-121537', 'kz-121538', 'kz-121547', 'kz-121548'], ['mk-1000118358', 'mk-1000118359'], ['mk-1000070244', 'mk-1000077971']];
+  // When the hand-picked groups have no current prices (a catalogue ended), find one automatically from today's data:
+  // the same brand and product type, at the same retailer, in at least two pack sizes sold per kg.
+  function autoLadderGroups() {
+    const kg = t('u.kg'), by = {};
+    N.products.forEach(p => {
+      if (!p.real || !p.brand || p.perKg || p.approx) return;
+      const st = N.stats(p.id); if (!st.count || !st.best || !isFinite(st.best.unit) || N.unitInfo(p).label !== kg) return;
+      // the first three words of the name (brand + line, e.g. "Nescafe Gold instant"), so Classic and Gold never share a ladder
+      const line = String(p.nameEn || p.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9а-яё ]+/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');
+      const k = [p.brand.toLowerCase(), line, p.type, p.fam || '', p.variant || '', st.best.s.ret].join('|');
+      (by[k] = by[k] || []).push(p);
+    });
+    return Object.values(by).map(list => {
+      const sizes = {}; list.forEach(p => { if (!sizes[p.qty] || N.stats(p.id).best.price < N.stats(sizes[p.qty]).best.price) sizes[p.qty] = p.id; });
+      return Object.keys(sizes).sort((x, y) => x - y).map(q => sizes[q]);
+    }).filter(g => g.length >= 2).sort((x, y) => y.length - x.length || x[0].localeCompare(y[0])).map(g => g.slice(0, 4));
+  }
   N.realLadder = function () {
-    for (const g of LADDER_GROUPS) {
+    for (const g of LADDER_GROUPS.concat(autoLadderGroups())) {
       const rows = g.map(id => N.P[id]).filter(Boolean).map(p => { const st = N.stats(p.id); return st.count ? st.best : null; }).filter(r => r && isFinite(r.unit) && N.unitInfo(r.p).label === t('u.kg'));
       if (rows.length < 2 || new Set(rows.map(r => r.p.qty)).size < 2) continue;
       rows.sort((a, b) => a.unit - b.unit);

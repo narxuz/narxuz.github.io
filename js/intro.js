@@ -437,10 +437,11 @@
     }
     function cleanup() {
       el.remove(); document.body.classList.remove('intro-on');
-      setTimeout(() => document.body.classList.remove('revealing'), 50);
+      setTimeout(() => document.body.classList.remove('revealing'), 1300);   // let the homepage's staged entrance finish
       ['header.top', '#app', 'footer.site', '.tabbar', '.demo-strip'].forEach(s => { const x = document.querySelector(s); if (x) x.removeAttribute('inert'); });
       window.removeEventListener('resize', onResize);
-      const h = document.getElementById('heroSearch'); if (h) h.focus({ preventScroll: true });
+      // focus goes to the page heading (not the search box, which would pop open its suggestions)
+      const h = document.getElementById('heroT'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     }
     el.querySelector('#inSkip').addEventListener('click', () => close(true));
     el.querySelector('#inStart').addEventListener('click', auto);

@@ -134,10 +134,11 @@ header.top .logo .w-hat{left:-6px;top:-11px;width:27px;transform:rotate(-16deg)}
 .w-side.r .w-sbot{margin-bottom:84px}
 .w-swing{animation:w-sway 7s ease-in-out infinite}
 .w-lt{animation:w-glow 4s ease-in-out infinite}
-body.intro-on .w-side{display:none}
+body.intro-on .w-side{opacity:0;visibility:hidden}
+.w-side{transition:opacity .9s var(--ease,ease) .25s,visibility 0s}
 @media print{.w-side,.w-hlights{display:none}}
 @media (prefers-reduced-motion:reduce){.w-swing,.w-lt,.w-hlights i{animation:none!important}}
 /* light bulbs glow on their own compositor layers, so the pulsing never repaints the page */
 .in-lights i,.w-hlights i,.w-garland i{will-change:opacity}
 /* the page behind the opening screen is hidden: its decorations stop animating until the screen closes */
-body.intro-on #app *,body.intro-on header.top *,body.intro-on footer.site *,body.intro-on .w-side *{animation-play-state:paused!important}
+body.intro-on :is(.w-kicker svg,.w-garland i,.w-bb,.w-fl circle,.w-hlights i,.w-swing,.w-lt,.skel){animation-play-state:paused}
