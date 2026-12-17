@@ -90,7 +90,7 @@
     // Contact page
     'ct2.title': ['Contact NARX', 'Связаться с NARX', 'NARX bilan bog‘lanish'],
     'ct2.lead': ['Questions about prices or data, listing a store, corrections or partnerships — write to us by email.', 'Вопросы о ценах и данных, подключение магазина, исправления или сотрудничество — пишите на email.', 'Narxlar va ma’lumotlar, do‘konni qo‘shish, tuzatishlar yoki hamkorlik bo‘yicha savollar — emailga yozing.'],
-    'ct2.email': ['Email', 'Email', 'Email'], 'ct2.who': ['Abduxakim Xakimov, Co-Founder', 'Абдухаким Хакимов, сооснователь', 'Abduxakim Xakimov, hammuassis'],
+    'ct2.email': ['Email', 'Email', 'Email'], 'ct2.who': ['Abduxakim Xakimov, Founder', 'Абдухаким Хакимов, основатель', 'Abduxakim Xakimov, asoschi'],
     'ct2.copy': ['Copy email', 'Скопировать email', 'Emailni nusxalash'], 'ct2.open': ['Open in email app', 'Открыть в почте', 'Pochta ilovasida ochish'],
     'ct2.city': ['Tashkent, Uzbekistan', 'Ташкент, Узбекистан', 'Toshkent, O‘zbekiston'],
     'ct2.channels': ['Prices are also in the Telegram bot @narxuzb_bot (t.me/narxuzb_bot): send it a product name. There is no phone line yet.', 'Цены также есть в Telegram-боте @narxuzb_bot (t.me/narxuzb_bot): напишите ему название товара. Телефона пока нет.', 'Narxlar Telegram-bot @narxuzb_bot’da ham bor (t.me/narxuzb_bot): unga mahsulot nomini yozing. Telefon hali yo‘q.'],

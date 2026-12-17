@@ -250,7 +250,7 @@
     'foot.tba': ['{x}: to be announced', '{x}: скоро', '{x}: tez orada'], 'foot.city': ['Tashkent, Uzbekistan', 'Ташкент, Узбекистан', 'Toshkent, O‘zbekiston'],
     'foot.copy': ['© 2026 NARX (prototype). Prices shown are illustrative demo data.', '© 2026 NARX (прототип). Цены — условные демо-данные.', '© 2026 NARX (prototip). Narxlar shartli demo ma’lumotlar.'],
     'foot.terms': ['Terms of use', 'Условия', 'Foydalanish shartlari'], 'foot.privacy': ['Privacy', 'Конфиденциальность', 'Maxfiylik'], 'foot.method': ['Data methodology', 'Методология', 'Metodologiya'],
-    'founder.title': ['Meet the People Behind NARX', 'Люди, которые создают NARX', 'NARX ortidagi insonlar'], 'founder.role': ['Co-Founder', 'Сооснователь', 'Hammuassis'],
+    'founder.title': ['Meet the People Behind NARX', 'Люди, которые создают NARX', 'NARX ortidagi insonlar'], 'founder.role': ['Founder', 'Основатель', 'Asoschi'],
     'founder.desc': ['Building NARX to make grocery prices more transparent, accessible, and comparable across Uzbekistan.', 'Создаю NARX, чтобы цены на продукты в Узбекистане стали более прозрачными, доступными и сопоставимыми.', 'NARXni O‘zbekiston bo‘ylab oziq-ovqat narxlarini yanada shaffof, qulay va solishtirsa bo‘ladigan qilish uchun qurmoqdaman.'],
     'founder.copy': ['Copy email', 'Скопировать email', 'Emailni nusxalash'], 'founder.copied': ['Email copied', 'Email скопирован', 'Email nusxalandi'], 'founder.upload': ['Upload photo', 'Загрузить фото', 'Rasm yuklash'],
     'founder.alt': ['Avatar of Abduxakim Xakimov', 'Аватар Абдухакима Хакимова', 'Abduxakim Xakimov avatari'],
