@@ -323,9 +323,13 @@
   N.search = function (q, limit) { const out = N.searchScored(q); return (limit ? out.slice(0, limit) : out).map(x => x.p); };
   N.knownWord = w => { const t = toks(w)[0]; return !!t && IDX.some(x => x.f.some(([list]) => tokScore(t, list) > 0)); };
   N.searchCats = q => { const qt = toks(q); return qt.length ? CIDX.filter(x => qt.every(t => tokScore(t, x.t) > 0)).map(x => x.c) : []; };
+  const DYM_SKIP = new Set(['dona', 'ta', 'sht', 'pcs', 'pc', 'g', 'gr', 'kg', 'ml', 'l', 'litr', 'pack', 'paket', 'шт', 'гр', 'г', 'кг', 'мл', 'л', 'уп', 'vazn', 'vazni', 'ves', 'вес', 'kun']);
   N.didYouMean = function (q) {
     const out = [];
-    for (const t of toks(q)) { let best = null, bd = 9; for (const w of VOCAB) { const d = lev(t, w); if (d < bd) { bd = d; best = w; } } if (best && bd <= 3) out.push(best); }
+    // A suggestion must be a real near-miss: units and counting words ("dona", "sht"…) are never suggested, one typo is allowed,
+    // two only for longer words of about the same length and the same first letter (so "danone" never becomes "dona").
+    for (const t of toks(q)) { if (/\d/.test(t)) continue; let best = null, bd = 9; for (const w of VOCAB) { if (DYM_SKIP.has(w) || /\d/.test(w)) continue; const d = lev(t, w); if (d < bd) { bd = d; best = w; } }
+      if (best && (bd <= 1 && t.length >= 3 || bd === 2 && t.length >= 6 && Math.abs(t.length - best.length) <= 1 && t[0] === best[0])) out.push(best); }
     return out.length ? out.join(' ') : null;
   };
   N.popular = () => ['milk', 'rice', 'eggs', 'oil', 'sugar', 'potatoes', 'flour', 'bread'].map(k => N.t('search.q.' + k));

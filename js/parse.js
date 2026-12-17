@@ -262,16 +262,21 @@
     const sec = meta.sections[ci];
     const go = sec.channel === 'korzinka-go';
     const range = P.parseRange(dates);
+    // From 17 Dec 2026 some weighed items (salads, pickles) carry their price per 100 g. NARX compares per kg, so the
+    // price is multiplied by 10 (plain arithmetic, no estimate); the catalogue's own value stays in .raw and a condition explains it.
+    const per100 = typeFlag === 'w' && /^100\s*(г|гр|g)\.?$/i.test(String(perUnit || '').trim());
+    // A price for a set (e.g. "50% off Bliss when you buy Pepsi") is not the price of one item, so it is held for review
+    const setPrice = /^сет$/i.test(String(perUnit || '').trim());
     return {
       // Korzinka Go (Korzinka's own online delivery app) is shown as Korzinka; its app-only offers keep the go_only condition
       src: 'korzinka', srcId: String(id), retailer: 'korzinka', store: go ? 'kzgo-cat' : 'kz-cat',
       titleRu: ru, titleUz: uz === 0 ? ru : uz, section: sec.ru, sectionEn: sec.en, sectionUz: sec.uz,
-      typeFlag, param, price: actual, old, stated: tag, mechanic: label && meta.mechanics[label] ? label : null,
+      typeFlag, param, price: per100 && actual > 0 ? actual * 10 : actual, old: per100 && old > 0 ? old * 10 : old, stated: tag, mechanic: label && meta.mechanics[label] ? label : null, setPrice,
       mechanicTag: label || null, badge: label && meta.badges && meta.badges[label] ? label : null, perUnit,
       validity: range ? Object.assign(range, { basis: 'item' }) : { from: meta.validFrom, until: meta.validUntil, basis: 'issue' },
       image: img ? meta.imageBase + img : null, sourceUrl: meta.url, sourceType: 'official_catalogue',
       observedAt: meta.collectedAt, region: meta.region,
-      conditions: ['limited_qty'].concat(go ? ['go_only'] : ['not_mahalla']), loyalty: 'none_stated',
+      conditions: ['limited_qty'].concat(go ? ['go_only'] : ['not_mahalla'], per100 ? ['per100g'] : []), loyalty: 'none_stated',
       raw: row
     };
   };
@@ -293,7 +298,8 @@
       src: 'makro', srcId: code, srcRef: String(id), retailer: 'makro', store: /ташкент/i.test(region) ? 'mk-tash' : 'mk-net',
       titleRu: ru, titleUz: uz === 0 ? ru : uz, section: cat, typeFlag: null, param: null,
       price, old, stated: pct != null ? '-' + pct + '%' : null, mechanic: null,
-      validity: { from: meta.validFrom, until: meta.validUntil, basis: 'item' },
+      // row[10] is present only when the item's end date differs from the catalogue's usual one
+      validity: { from: meta.validFrom, until: row[10] || meta.validUntil, basis: 'item' },
       image: photo ? meta.imageBase + photo : null, sourceUrl: meta.url, sourceType: 'official_online',
       observedAt: meta.collectedAt, observedDateOnly: true, region, conditions: [], loyalty: 'none_stated', barcode: null,
       raw: row
@@ -310,6 +316,7 @@
     else if (c.price > 5e7) add('implausible_price', 'error', String(c.price));
     if (c.old != null && !(c.old > 0)) add('invalid_regular', 'error', String(c.old));
     if (c.old > 0 && c.price > c.old) add('promo_above_regular', 'error', c.price + ' > ' + c.old);
+    if (c.setPrice) add('set_price', 'error', 'price is for a set, not one item');
     if (x.size.conflict) add(x.size.conflict.code, 'error', x.size.conflict.values.join(' / '));
     if (!x.size.size) add('missing_size', 'warn');
     if (!x.type) add('unclassified', 'warn');
@@ -371,6 +378,10 @@
       if (seenChannel.has(chKey)) {
         const first = seenChannel.get(chKey);
         if (first.c.price === c.price && first.c.old === c.old) { it.state = 'duplicate'; it.dupOf = first.id; report.duplicates++; items.push(it); continue; }
+        // A dated weekly deal and the same item's issue-wide price are not a conflict: during the deal's dates the deal price
+        // applies. Only when the dated offer is the lower one; any other difference stays a conflict for review.
+        const dated = v => !!(v && v.basis === 'item' && v.from && v.until);
+        if (dated(first.c.validity) && !dated(c.validity) && first.c.price < c.price) { it.state = 'duplicate'; it.dupOf = first.id; it.supersededBy = first.id; report.duplicates++; items.push(it); continue; }
         it.conflictWith = first.id; first.conflictWith = it.id;
         x.errors.push({ code: 'price_conflict', level: 'error', detail: first.c.price + ' vs ' + c.price }); x.issues.push(x.errors[x.errors.length - 1]);
         if (first.state === 'ok') { first.state = 'review'; first.x.errors.push({ code: 'price_conflict', level: 'error', detail: first.c.price + ' vs ' + c.price }); report.review++; }

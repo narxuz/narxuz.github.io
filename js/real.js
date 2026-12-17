@@ -31,13 +31,13 @@
 
   R.BATCHES = [
     { id: 'kz-993', retailer: 'korzinka', source: 'korzinka', sourceType: 'official_catalogue', url: RAW.korzinka.meta.url, collectedAt: RAW.korzinka.meta.collectedAt, rows: RAW.korzinka.rows.length, label: 'Korzinka catalogue issue 993', base: true },
-    { id: 'mk-20261207', retailer: 'makro', source: 'makro', sourceType: 'official_online', url: RAW.makro.meta.url, collectedAt: RAW.makro.meta.collectedAt, rows: RAW.makro.rows.length, label: 'Makro website promotions', base: true }
-  ].concat(RAW.baraka ? [{ id: 'bk-20261215', retailer: 'baraka', source: 'baraka', sourceType: 'official_online', url: RAW.baraka.meta.url, collectedAt: RAW.baraka.meta.collectedAt, rows: RAW.baraka.rows.length, label: 'Baraka Market discount catalogue', base: true }] : []);
+    { id: 'mk-20261217', retailer: 'makro', source: 'makro', sourceType: 'official_online', url: RAW.makro.meta.url, collectedAt: RAW.makro.meta.collectedAt, rows: RAW.makro.rows.length, label: 'Makro website promotions', base: true }
+  ].concat(RAW.baraka ? [{ id: 'bk-20261217', retailer: 'baraka', source: 'baraka', sourceType: 'official_online', url: RAW.baraka.meta.url, collectedAt: RAW.baraka.meta.collectedAt, rows: RAW.baraka.rows.length, label: 'Baraka Market discount catalogue', base: true }] : []);
   R.candidates = function (which) {
     const out = [];
     if (!which || which === 'korzinka') RAW.korzinka.rows.forEach(r => out.push(Object.assign(P.fromKorzinka(r, RAW.korzinka.meta), { batch: 'kz-993' })));
-    if (!which || which === 'makro') RAW.makro.rows.forEach(r => out.push(Object.assign(P.fromMakro(r, RAW.makro.meta), { batch: 'mk-20261207' })));
-    if ((!which || which === 'baraka') && RAW.baraka) RAW.baraka.rows.forEach(r => out.push(Object.assign(P.fromBaraka(r, RAW.baraka.meta), { batch: 'bk-20261215' })));
+    if (!which || which === 'makro') RAW.makro.rows.forEach(r => out.push(Object.assign(P.fromMakro(r, RAW.makro.meta), { batch: 'mk-20261217' })));
+    if ((!which || which === 'baraka') && RAW.baraka) RAW.baraka.rows.forEach(r => out.push(Object.assign(P.fromBaraka(r, RAW.baraka.meta), { batch: 'bk-20261217' })));
     return out;
   };
   const tsOf = c => {

@@ -17,7 +17,7 @@
     notFound: ['I couldn’t find “{q}” in NARX data.', 'Не нашёл «{q}» в данных NARX.', 'NARX ma’lumotlarida «{q}» topilmadi.'],
     coverage: ['NARX currently has real prices only for products on promotion at Korzinka, Makro and Baraka Market, so many everyday items aren’t covered yet.', 'Сейчас у NARX есть реальные цены только на акционные товары Korzinka, Makro и Baraka Market, поэтому многие повседневные товары пока не охвачены.', 'Hozircha NARX’da faqat Korzinka, Makro va Baraka Market’dagi aksiya mahsulotlarining haqiqiy narxlari bor, shuning uchun ko‘plab kundalik mahsulotlar hali qamrab olinmagan.'],
     didYouMean: ['Did you mean “{q}”?', 'Возможно, вы имели в виду «{q}»?', '«{q}» demoqchimisiz?'],
-    searchedFor: ['I searched for “{q}”.', 'Искал по запросу «{q}».', '«{q}» bo‘yicha qidirdim.'],
+    searchedFor: ['No exact match for “{full}”, so these are results for “{q}”.', 'Точного совпадения для «{full}» нет, поэтому показываю результаты по «{q}».', '«{full}» bo‘yicha aniq moslik yo‘q, shuning uchun «{q}» bo‘yicha natijalar.'],
     notAt: ['Not listed at {r} in NARX data. Here is where it is listed:', 'В данных NARX у {r} этого товара нет. Вот где он есть:', 'NARX ma’lumotlarida {r} da bu mahsulot yo‘q. U quyidagi joylarda bor:'],
     notAtList: ['No current offers for “{q}” at {r}. Other retailers:', 'У {r} нет текущих предложений по «{q}». В других сетях:', '{r} da «{q}» bo‘yicha joriy takliflar yo‘q. Boshqa tarmoqlarda:'],
     demoOnly: ['NARX has no verified price for {name}. The price shown for it on NARX is illustrative demo data, not a real price.', 'У NARX нет проверенной цены на {name}. Цена на сайте — иллюстративные демо-данные, а не реальная цена.', 'NARX’da {name} uchun tasdiqlangan narx yo‘q. Saytdagi narx — namunaviy demo ma’lumot, haqiqiy narx emas.'],
@@ -95,7 +95,7 @@
     ui_send: ['Send', 'Отправить', 'Yuborish'],
     ui_close: ['Close assistant', 'Закрыть помощника', 'Yordamchini yopish'],
     ui_clear: ['New chat', 'Новый чат', 'Yangi suhbat'],
-    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 16 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 16 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 16 dek 2026 da tekshirilgan.'],
+    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 17 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 17 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 17 dek 2026 da tekshirilgan.'],
     ui_thinking: ['Looking it up…', 'Ищу…', 'Qidiryapman…'],
     ui_claude: ['Use Claude for questions I can’t parse', 'Использовать Claude для сложных вопросов', 'Murakkab savollar uchun Claude’dan foydalanish'],
     ui_claudeErr: ['Claude isn’t available right now, so this answer uses NARX data directly.', 'Claude сейчас недоступен, поэтому ответ основан напрямую на данных NARX.', 'Claude hozir mavjud emas, shuning uchun javob to‘g‘ridan-to‘g‘ri NARX ma’lumotlariga asoslangan.'],
@@ -234,11 +234,12 @@
 
   let BRAND_IDX = null, TYPE_IDX = null;
   function typesIn(toks) {
-    if (!TYPE_IDX) { TYPE_IDX = []; const L = window.NARX_I18N || {}, seen = new Set(); N.products.forEach(p => { if (!p.real || !p.type || seen.has(p.type)) return; seen.add(p.type); const names = [p.typeEn].concat((L.TY && L.TY[p.type]) || []).map(x => N.norm(x).split(' ').filter(w => w.length >= 3)); TYPE_IDX.push([p.type, [].concat.apply([], names), names.map(n => n[0]).filter(Boolean)]); }); }
+    if (!TYPE_IDX) { TYPE_IDX = []; const L = window.NARX_I18N || {}, seen = new Set(); N.products.forEach(p => { if (!p.real || !p.type || seen.has(p.type)) return; seen.add(p.type); const names = [p.typeEn].concat((L.TY && L.TY[p.type]) || []).map(x => N.norm(x).split(' ').filter(w => w.length >= 3)); TYPE_IDX.push([p.type, [].concat.apply([], names), names.map(n => n[0]).filter(Boolean), names.filter(n => n.length === 1).map(n => n[0])]); }); }
     const hit = (w, t) => w === t || w.startsWith(t) || (t.length >= 4 && w.length >= 4 && t.startsWith(w)) || (t.length >= 5 && w.length >= 5 && t.slice(0, 5) === w.slice(0, 5));
-    const out = new Set(), primary = new Set();
-    toks.map(t => N.norm(t)).filter(t => t.length >= 3 && !/^\d/.test(t)).forEach(t => TYPE_IDX.forEach(([id, ws, heads]) => { if (ws.some(w => hit(w, t))) out.add(id); if (heads.some(w => hit(w, t))) primary.add(id); }));
-    return primary.size ? primary : out;
+    const out = new Set(), primary = new Set(), whole = new Set();
+    // whole: the word IS a type's full one-word name ("sut" = milk), which beats longer names that merely start with it ("sut mahsulotlari")
+    toks.map(t => N.norm(t)).filter(t => t.length >= 3 && !/^\d/.test(t)).forEach(t => TYPE_IDX.forEach(([id, ws, heads, singles]) => { if (ws.some(w => hit(w, t))) out.add(id); if (heads.some(w => hit(w, t))) primary.add(id); if (singles.includes(t)) whole.add(id); }));
+    return whole.size ? whole : primary.size ? primary : out;
   }
   function findProducts(pq, opts) {
     if (!BRAND_IDX) { BRAND_IDX = new Map(); N.products.forEach(p => { if (p.real && p.brand) BRAND_IDX.set(N.norm(p.brand), p.brand); }); }
@@ -329,6 +330,9 @@
   /* ---------------- main local answer ---------------- */
   A.answer = function (text, ctx) {
     ctx = ctx || {};
+    // "Hi, how much is milk?" — a greeting in front of a question is not part of the question
+    const rest = String(text || '').trim().replace(/^\s*(hi|hello|hey|salom|assalomu alaykum|assalom|привет|здравствуйте|здравствуй|салом)(?![a-zа-яё])[\s,!.]*/i, '');
+    if (rest && rest !== String(text || '').trim() && /[a-zа-яё]{2}/i.test(rest)) text = rest;
     const pq = A.parse(text, ctx.lang || S.lang), l = pq.lang, low = pq.low;
     return withLang(l, () => answerIn(l, pq, low, ctx));
   };
@@ -345,7 +349,8 @@
     const hasQuery = !!hit;
     if (!hasQuery && faqs.length) pq.query = '';
     // greetings / thanks (only when nothing else is asked)
-    if (intents.greet && !hasQuery && !faqs.length && low.split(' ').length <= 4) return done('greet', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
+    const pureGreet = intents.greet && !/[a-zа-яёʻ‘’'0-9]/i.test(low.replace(RX.greet, '').replace(/\b(narx|there|everyone|all|bot|claude|друзья|всем|hammaga|do‘stlar)\b/gi, ''));
+    if (intents.greet && (!hasQuery || pureGreet) && !faqs.length && low.split(' ').length <= 4) return done('greet', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
     if (intents.thanks && !hasQuery && low.split(' ').length <= 5) return done('thanks', P(esc(tt(l, 'thanks'))), chipsFor(l, ['f_deals', 'f_basket']));
 
     // follow-up resolution
@@ -455,7 +460,7 @@
     const top0 = (fp.real[0] || fp.demo[0]), brandHit = pq.toks.some(t => BRAND_IDX && BRAND_IDX.has(N.norm(t)));
     if (top0 && !shopping && !brandHit && (fp.partial || top0.exact < top0.n)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
     out.ctx.q = fp.partial || pq.query;
-    let pre = fp.partial && fp.partial !== N.norm(pq.query) ? P('<span class="as-m">' + esc(fp.dym && fp.partial === fp.dym ? tt(l, 'didYouMean', { q: fp.dym }) : tt(l, 'searchedFor', { q: fp.partial })) + '</span>') : '';
+    let pre = fp.partial && fp.partial !== N.norm(pq.query) ? P('<span class="as-m">' + esc(fp.dym && fp.partial === fp.dym ? tt(l, 'didYouMean', { q: fp.dym }) : tt(l, 'searchedFor', { q: fp.partial, full: pq.query })) + '</span>') : '';
     if (!fp.real.length && pq.retailers.length && fp.anyRetailer.length) {
       const rq = Object.assign({}, pq, { retailers: [] }), ranked = rankByUnit(fp.anyRetailer.map(x => x.p), null);
       out.ctx.list = ranked.rows.slice(0, 5).map(r => r.p.id); out.ctx.focus = out.ctx.list[0];
@@ -479,7 +484,8 @@
     const ranked = rankByUnit(reals.map(x => x.p), pq.retailers);
     if (!ranked.rows.length) { const p = top.p; out.ctx.focus = p.id; return done('product', pre + productBlock(l, p, pq.retailers, refs), []); }
     out.ctx.list = ranked.rows.slice(0, 5).map(r => r.p.id); out.ctx.focus = out.ctx.list[0];
-    const head = reals.length <= 3 ? tt(l, 'few', { q: pq.query }) : ranked.unit ? tt(l, 'many', { n: reals.length, q: pq.query, u: ranked.unit }) : tt(l, 'manyPack', { n: reals.length, q: pq.query });
+    const hq = fp.partial || pq.query; // after a widened search the header names what was actually searched
+    const head = reals.length <= 3 ? tt(l, 'few', { q: hq }) : ranked.unit ? tt(l, 'many', { n: reals.length, q: hq, u: ranked.unit }) : tt(l, 'manyPack', { n: reals.length, q: hq });
     return done('list', pre + P(esc(head)) + listBlock(l, ranked.rows, refs, 5) + (reals.length > 5 ? P(linkSearch(l, pq.query, reals.length)) : ''), chipsFor(l, ['f_add', 'f_deals']));
   }
   const linkSearch = (l, q, n) => '<a href="#products" data-pq="' + esc(q) + '">' + esc(tt(l, 'seeAll', { n })) + '</a>';
