@@ -28,7 +28,7 @@
     'win.nyTomorrow': ['New Year is tomorrow!', 'Новый год уже завтра!', 'Yangi yil ertaga!'],
     'win.nyHappy': ['Happy New Year {y}!', 'С Новым {y} годом!', 'Yangi {y}-yil muborak!'],
     'img.blocked': ['Product photos can’t load in this preview: it blocks pictures from the shops’ websites.', 'В этой версии фото товаров не загружаются: она блокирует картинки с сайтов магазинов.', 'Bu ko‘rinishda mahsulot rasmlari yuklanmaydi: u do‘konlar saytlaridagi rasmlarni bloklaydi.'],
-    'img.open': ['Open narxuz.github.io with photos', 'Открыть narxuz.github.io с фото', 'Rasmlar bilan narxuz.github.io ni ochish'],
+    'img.open': ['Open narxuz.org with photos', 'Открыть narxuz.org с фото', 'Rasmlar bilan narxuz.org ni ochish'],
     'img.close': ['Close', 'Закрыть', 'Yopish'],
     'win.nyWish': ['Happy holidays from the NARX team', 'С наступающими праздниками от команды NARX', 'NARX jamoasidan bayram tabriklari'],
     'win.snowOn': ['Snow: on (turn off)', 'Снег: включён (выключить)', 'Qor: yoqilgan (o‘chirish)'],

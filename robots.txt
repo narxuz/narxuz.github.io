@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://narxuz.github.io/sitemap.xml
+Sitemap: https://narxuz.org/sitemap.xml

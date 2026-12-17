@@ -419,10 +419,10 @@
   // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
   // can show, so say so once and point to the public site, where the same pages show the photos.
   function photoNote() {
-    if (phNote || phOk || phErr < 3 || /(^|\.)narxuz\.github\.io$/.test(location.hostname)) return;
+    if (phNote || phOk || phErr < 3 || /(^|\.)(narxuz\.org|narxuz\.github\.io)$/.test(location.hostname)) return;
     phNote = true;
     const bar = document.createElement('div'); bar.className = 'ph-note'; bar.setAttribute('role', 'status');
-    const fill = () => { bar.innerHTML = '<span>' + N.esc(N.t('img.blocked')) + '</span> <a href="' + N.esc('https://narxuz.github.io/' + (location.hash || '')) + '" target="_blank" rel="noopener">' + N.esc(N.t('img.open')) + '</a><button type="button" aria-label="' + N.esc(N.t('img.close')) + '">×</button>';
+    const fill = () => { bar.innerHTML = '<span>' + N.esc(N.t('img.blocked')) + '</span> <a href="' + N.esc('https://narxuz.org/' + (location.hash || '')) + '" target="_blank" rel="noopener">' + N.esc(N.t('img.open')) + '</a><button type="button" aria-label="' + N.esc(N.t('img.close')) + '">×</button>';
       bar.querySelector('button').onclick = () => { mo.disconnect(); bar.remove(); }; };
     // follows the language switch (the app sets <html lang>)
     const mo = new MutationObserver(fill); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
