@@ -413,7 +413,21 @@
   N.photoBy = url => /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // a photo that fails to load is removed, so the illustration under it shows
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph') && el.parentNode) el.parentNode.classList.add('ph-ok'); }, true);
-  document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = el.parentNode; el.remove(); if (w) w.classList.remove('has-ph'); } }, true);
+  let phOk = 0, phErr = 0, phNote = false;
+  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) phOk++; }, true);
+  document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = el.parentNode; el.remove(); if (w) w.classList.remove('has-ph'); phErr++; photoNote(); } }, true);
+  // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
+  // can show, so say so once and point to the public site, where the same pages show the photos.
+  function photoNote() {
+    if (phNote || phOk || phErr < 3 || /(^|\.)narxuz\.github\.io$/.test(location.hostname)) return;
+    phNote = true;
+    const bar = document.createElement('div'); bar.className = 'ph-note'; bar.setAttribute('role', 'status');
+    const fill = () => { bar.innerHTML = '<span>' + N.esc(N.t('img.blocked')) + '</span> <a href="' + N.esc('https://narxuz.github.io/' + (location.hash || '')) + '" target="_blank" rel="noopener">' + N.esc(N.t('img.open')) + '</a><button type="button" aria-label="' + N.esc(N.t('img.close')) + '">×</button>';
+      bar.querySelector('button').onclick = () => { mo.disconnect(); bar.remove(); }; };
+    // follows the language switch (the app sets <html lang>)
+    const mo = new MutationObserver(fill); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    fill(); document.body.appendChild(bar);
+  }
   N.productCard = function (p, o) {
     o = o || {};
     const st = N.stats(p.id, o.filter), u = N.unitInfo(p), b = st.best;

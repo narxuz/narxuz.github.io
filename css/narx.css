@@ -521,3 +521,8 @@ html:not(.winter) .w-only{display:none!important}
 .in-layers img{display:block;max-width:none}
 .in-l-shadow{width:380px;height:28px;border-radius:50%;background:rgb(0 0 0/.18)}
 @media (prefers-reduced-motion:reduce){body.revealing .hero *{animation:none!important}}
+/* notice when a host blocks the retailers' photos (Claude artifact preview) */
+.ph-note{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:300;width:min(680px,calc(100vw - 24px));box-sizing:border-box;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#0f3b2e;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;line-height:1.4}
+.ph-note a{color:#c6f36b;font-weight:600}
+.ph-note button{margin-left:auto;background:transparent;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;min-width:32px;min-height:32px}
+@media(min-width:900px){.ph-note{bottom:24px}}
