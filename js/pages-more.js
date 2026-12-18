@@ -27,13 +27,37 @@
   window.addEventListener('hashchange', tray);
   document.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) { e.preventDefault(); N.cmpToggle(b.dataset.cmp); } });
 
+  // ready-made comparisons from real current prices: the same kind of product at different retailers, same unit
+  function readyPairs(n) {
+    const by = {};
+    N.products.forEach(p => {
+      if (!p.real || !p.type || p.approx) return;
+      const st = N.stats(p.id), b = st.best, u = N.unitInfo(p);
+      if (!b || u.unknown || !isFinite(N.unitPrice(p, b.price))) return;
+      const k = p.type + '|' + u.label; (by[k] = by[k] || {}); const r = (b.s.ret && (b.s.ret.id || b.s.ret.name)) || '', cur = by[k][r];
+      const up = N.unitPrice(p, b.price);
+      if (r && (!cur || up < cur.up)) by[k][r] = { p, up, ret: b.s.ret };
+    });
+    return Object.keys(by).map(k => Object.values(by[k]).sort((a, b) => a.up - b.up).slice(0, 3)).filter(g => g.length >= 2)
+      .sort((a, b) => pri(a) - pri(b) || b.length - a.length || a[0].p.id.localeCompare(b[0].p.id)).slice(0, n);
+  }
+  // everyday staples first; broad groups (sweets, cleaners, baby food) only after them
+  const PRI = ['butter', 'cheese', 'kefir', 'yogurt', 'tea', 'coffee', 'pasta', 'water', 'mayonnaise', 'ketchup', 'condensed-milk', 'sausage', 'porridge', 'soft-drink', 'nappies'];
+  function pri(g) { const i = PRI.indexOf(g[0].p.type); return i < 0 ? 99 : i;
+  }
+  function readyHtml() {
+    const g = readyPairs(6); if (!g.length) return '';
+    return '<h2 style="font-size:22px;margin-top:34px">' + t('cmp.ready') + '</h2><p class="muted" style="margin-top:6px;max-width:62ch">' + t('cmp.readyLead') + '</p><div class="cmp-ready">' +
+      g.map(x => { const p0 = x[0].p; return '<a class="cmp-rd" href="#vs-' + N.esc(x.map(y => y.p.id).join('~')) + '"><b>' + N.esc(N.ptype(p0) || N.pname(p0)) + '</b><span>' +
+        x.map(y => N.esc(N.rname(y.ret))).join(' · ') + '</span><i aria-hidden="true">→</i></a>'; }).join('') + '</div>';
+  }
   R.vs = function (param) {
     if (param) { const ids = String(param).split('~').filter(id => N.P[id]).slice(0, 3); if (ids.length) { S.compare = ids; N.save(); } }
     const ps = S.compare.map(id => N.P[id]).filter(Boolean);
     document.title = t('cmp.title') + ' · NARX';
     if (ps.length < 2) {
       N.view('<div class="wrap page-head">' + crumbs(t('cmp.title')) + '<h1 style="font-size:clamp(30px,4vw,44px)">' + t('cmp.title') + '</h1><p class="muted" style="margin-top:10px;max-width:62ch">' + t(ps.length ? 'cmp.one' : 'cmp.empty') + '</p>' +
-        (ps.length ? '<div class="pgrid" style="margin-top:18px;max-width:420px">' + N.productCard(ps[0]) + '</div>' : '') + '<p style="margin-top:18px"><a class="btn pri" href="#products">' + t('nav.products') + '</a></p></div><div style="height:72px"></div>');
+        (ps.length ? '<div class="pgrid" style="margin-top:18px;max-width:420px">' + N.productCard(ps[0]) + '</div>' : '') + '<p style="margin-top:18px"><a class="btn pri" href="#products">' + t('nav.products') + '</a></p>' + readyHtml() + '</div><div style="height:72px"></div>');
       tray(); return;
     }
     const rows = ps.map(p => { const st = N.stats(p.id), b = st.best, u = N.unitInfo(p); return { p, st, b, u, up: b && !u.unknown ? N.unitPrice(p, b.price) : NaN }; });

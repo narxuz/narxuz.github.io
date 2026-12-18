@@ -7,7 +7,7 @@
   C.email = 'abduhakimhakimov5@gmail.com';
   C.founder = 'Abduxakim Xakimov';
   C.sites = { korzinka: 'https://www.korzinka.uz/', 'korzinka-mahalla': 'https://www.korzinka.uz/', makro: 'https://www.makromarket.uz/' };
-  C.sources = { korzinka: 'https://www.korzinka.uz/ru/catalog/', makro: 'https://www.makromarket.uz/catalog' };
+  C.sources = { korzinka: 'https://www.korzinka.uz/ru/catalog/', makro: 'https://www.makromarket.uz/catalog', baraka: 'https://barakamarket.uz/discounts' };
 
   // id, keywords (EN|RU|UZ, matched on lower-cased text), question [en, ru, uz], answer [en, ru, uz]
   C.FAQ = [
@@ -56,7 +56,7 @@
       a: ['Korzinka has not published prices for its Mahalla format in the sources NARX uses, so NARX shows none. NARX never copies prices from Korzinka supermarkets or Korzinka’s delivery app to Mahalla.',
         'В источниках, которые использует NARX, Korzinka не публикует цены формата Mahalla, поэтому NARX их не показывает. NARX никогда не переносит цены супермаркетов Korzinka или приложения доставки Korzinka на Mahalla.',
         'NARX foydalanadigan manbalarda Korzinka Mahalla formati narxlarini e’lon qilmagan, shuning uchun NARX ularni ko‘rsatmaydi. NARX Korzinka supermarketlari yoki Korzinka yetkazib berish ilovasi narxlarini Mahalla’ga ko‘chirmaydi.'] },
-    { id: 'basket', kw: /smart basket|how (does|do) (the )?basket|shopping list|умная корзина|как работает корзина|список покупок|aqlli savat|savat qanday|xarid ro‘yxati|xarid ro'yxati|ақлли сават/,
+    { id: 'basket', kw: /smart basket|how (does|do) (the )?basket|what is (the |a )?basket|^(the )?basket\??$|shopping list|что такое корзина|^корзина\??$|^savat\??$|savat nima|умная корзина|как работает корзина|список покупок|aqlli savat|savat qanday|xarid ro‘yxati|xarid ro'yxati|ақлли сават/,
       q: ['How does Smart Basket work?', 'Как работает Умная корзина?', 'Aqlli savat qanday ishlaydi?'],
       a: ['Add products to a list and NARX totals it for each store using current prices only. If a store does not list some items, its total is marked incomplete and is never presented as a full basket price. Your lists are saved in this browser and, when NARX is opened on claude.ai while signed in, privately in that account. The side cart and the Smart Basket page show the same active list.',
         'Добавьте товары в список, и NARX посчитает сумму по каждому магазину только по текущим ценам. Если в магазине нет части товаров, сумма помечается как неполная и никогда не выдаётся за цену всей корзины. Списки хранятся в этом браузере, а если NARX открыт на claude.ai со входом в аккаунт — ещё и приватно в этом аккаунте. Боковая корзина и страница Умной корзины показывают один и тот же активный список.',

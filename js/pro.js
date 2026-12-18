@@ -104,8 +104,8 @@
 .hist .n{font-size:12px;font-weight:750}.hist .l{font-size:11px;color:var(--muted);text-align:center;line-height:1.2;min-height:28px}
 @keyframes growY{from{transform:scaleY(0)}}</style>
 <div class="wrap page-head"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / ${t('nav.insights')}</div>
-<div class="row between"><span class="kicker">${t('ins.kicker')}</span>${N.demoTag(t('ins.computed'))}</div>
-<h1 style="font-size:clamp(28px,3.6vw,42px);max-width:30ch;margin-top:8px">${title}</h1>
+<div class="row between"><span class="kicker">${t('ins.kicker')}</span>${N.demoOn() ? N.demoTag(t('ins.computed')) : ''}</div>
+<h1 style="font-size:clamp(28px,3.6vw,42px);max-width:30ch;margin-top:8px">${top ? title : t('nav.insights')}</h1>${top ? '' : '<p class="ins-none">' + t('ins.titleNone') + '</p>'}
 <p class="muted" style="margin-top:10px;max-width:78ch">${t('ins.intro')}</p>
 <div class="ins-f" style="margin-top:20px">
 <label><span>${t('cp.cat')}</span>${sel('iCat', catOpts, IF.cat)}</label>
@@ -227,7 +227,7 @@ ${N.noticeHtml()}</div>`;
 .aud ul{margin:10px 0 0;padding-left:18px}.aud li{margin:6px 0}.fut{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}</style>
 <section class="bh"><div class="wrap bh-g"><div><span class="kicker" style="color:var(--lime)">${t('bz.kicker')}</span><h1 style="margin-top:10px">${t('bz.h')}</h1><p>${t('bz.hsub')}</p>
 <div class="row" style="margin-top:26px">${N.team() ? `<a class="btn lime" href="#business-join">${t('bz.register')}</a><a class="btn ghost" href="#business-dashboard">${t('bz.openDash')}</a>` : `<a class="btn lime" href="#feedback">${t('bz.contactCta')}</a>`}</div></div>
-<div class="bh-card"><span class="tiny" style="color:var(--on-band-mute);font-weight:700">${t('home.rsT')}</span>${(() => { const cur = N.obs.filter(o => o.real && N.obsFresh(o) !== 'outdated'), prods = new Set(cur.map(o => o.p)); return [[N.fmt(prods.size), t('bz2.prods')], [String(new Set(cur.map(o => /^korzinka/.test(o.r) ? 'korzinka' : o.r)).size), t('bz2.chains')], ['11', t('bz2.when')]].map(([v, k]) => '<div class="bh-k"><b>' + v + '</b><span>' + esc(k) + '</span></div>').join(''); })()}<a class="lnk" style="color:var(--lime)" href="#methodology">${t('ab.dataMore')} →</a></div></div></section>
+<div class="bh-card"><span class="tiny" style="color:var(--on-band-mute);font-weight:700">${t('home.rsT')}</span>${(() => { const cur = N.obs.filter(o => o.real && N.obsFresh(o) !== 'outdated'), prods = new Set(cur.map(o => o.p)); return [[N.fmt(prods.size), t('bz2.prods')], [String(new Set(cur.map(o => /^korzinka/.test(o.r) ? 'korzinka' : o.r)).size), t('bz2.chains')], [String(new Date(Math.max.apply(null, cur.map(o => o.t || 0).concat([0])) || N.TODAY).getDate()), t('bz2.when')]].map(([v, k]) => '<div class="bh-k"><b>' + v + '</b><span>' + esc(k) + '</span></div>').join(''); })()}<a class="lnk" style="color:var(--lime)" href="#methodology">${t('ab.dataMore')} →</a></div></div></section>
 <div class="wrap stack-l band">
 <div class="aud"><div class="card"><h3>${t('bz.smallT')}</h3><p class="muted small" style="margin-top:6px">${t('bz.smallD')}</p><ul class="small">${['bz.s1', 'bz.s2', 'bz.s3', 'bz.s4'].map(k => '<li>' + t(k) + '</li>').join('')}</ul></div>
 <div class="card"><h3>${t('bz.bigT')}</h3><p class="muted small" style="margin-top:6px">${t('bz.bigD')}</p><ul class="small">${['bz.b1', 'bz.b2', 'bz.b3', 'bz.b4'].map(k => '<li>' + t(k) + '</li>').join('')}</ul></div></div>

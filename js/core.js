@@ -429,6 +429,8 @@
     // follows the language switch (the app sets <html lang>)
     const mo = new MutationObserver(fill); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     fill(); document.body.appendChild(bar);
+    // it should inform, not sit on top of buttons: fade away by itself after a while
+    setTimeout(() => { if (!bar.isConnected) return; bar.classList.add('out'); setTimeout(() => { mo.disconnect(); bar.remove(); }, 450); }, 14000);
   }
   N.productCard = function (p, o) {
     o = o || {};

@@ -142,3 +142,6 @@ body.intro-on .w-side{opacity:0;visibility:hidden}
 .in-lights i,.w-hlights i,.w-garland i{will-change:opacity}
 /* the page behind the opening screen is hidden: its decorations stop animating until the screen closes */
 body.intro-on :is(.w-kicker svg,.w-garland i,.w-bb,.w-fl circle,.w-hlights i,.w-swing,.w-lt,.skel){animation-play-state:paused}
+/* left baubles hang above the "Winter has arrived" pill, never across it */
+@media(max-width:1279px){.w-baubles.l .w-bb:nth-child(1){--l:14px!important}.w-baubles.l .w-bb:nth-child(2){--l:4px!important}}
+@media(max-width:999px){.w-baubles.l{display:none}}

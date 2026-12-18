@@ -191,12 +191,12 @@ ${N.homeRealHtml ? N.homeRealHtml() : ''}
   <div class="askdemo" role="group" aria-label="${esc(t('ask.try'))}"><span class="tiny muted" style="font-weight:700">${t('ask.try')}</span>${(N.assistant ? N.assistant.T.chips[{ en: 0, ru: 1, uz: 2 }[S.lang] || 0] : []).slice(0, 5).map(q => '<button type="button" class="askq" data-ask="' + esc(q) + '"><span>' + esc(q) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>').join('')}</div>
 </div></section>
 
-<section class="band" aria-labelledby="gapT"><div class="wrap">
-  <div class="shead"><div><h2 id="gapT">${t('home.gaps')}</h2><p class="muted">${t('home.gapsSub')}</p></div>${N.demoTag()}</div>
+${gaps.length ? `<section class="band" aria-labelledby="gapT"><div class="wrap">
+  <div class="shead"><div><h2 id="gapT">${t('home.gaps')}</h2><p class="muted">${t('home.gapsSub')}</p></div>${N.demoOn() ? N.demoTag() : ''}</div>
   <div class="gaps">${gaps.map(({ p, st }) => { const lo = st.cur.find(x => x.price === st.min), hx = Math.round(Math.max(18, 84 * st.diffPct / gapMax)); return '<a class="gap" href="#p-' + esc(p.id) + '"><span class="row" style="gap:10px;flex-wrap:nowrap">' + N.icon(p, 44) + '<span><b>' + esc(N.pname(p)) + '</b><br><span class="tiny muted">' + esc(N.pack(p)) + ' · ' + esc(N.rname(lo.s.ret)) + '</span></span></span>' +
       '<span class="dumb" aria-label="' + esc(N.uzs(st.min) + ' – ' + N.uzs(st.max)) + '"><span class="ln" style="left:8%;width:' + hx + '%"></span><span class="d lo" style="left:8%"></span><span class="d hi" style="left:' + (8 + hx) + '%"></span><span class="lab" style="left:8%">' + N.fmt(st.min) + '</span><span class="lab" style="left:' + (8 + hx) + '%">' + N.fmt(st.max) + '</span></span>' +
       '<span style="text-align:right"><b style="color:var(--bad)">+' + st.diffPct.toFixed(0) + '%</b><br><span class="tiny muted">' + N.pl(st.count, 'w.store') + '</span></span></a>'; }).join('')}</div>
-</div></section>
+</div></section>` : ''}
 
 <section class="band" style="padding-top:0" aria-labelledby="stT"><div class="wrap" id="locTeaser">${N.locTeaserHtml ? N.locTeaserHtml() : ''}</div></section>
 

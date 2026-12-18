@@ -274,7 +274,7 @@
       '<circle cx="20" cy="28" r="17" fill="url(#wbS' + pat + ')"/><ellipse cx="13" cy="20" rx="4.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-35 13 20)"/></svg>';
   }
   function BAUBLES(side) {
-    const set = side === 'l' ? [[34, 58, '#D63440', '#F7D27A', 1], [82, 34, '#E9B949', '#FFF3C8', 3], [124, 70, '#3E7CC0', '#EAF4FF', 2]]
+    const set = side === 'l' ? [[34, 58, '#D63440', '#F7D27A', 1], [82, 34, '#E9B949', '#FFF3C8', 3], [124, 12, '#3E7CC0', '#EAF4FF', 2]]
       : [[30, 66, '#E9B949', '#B8232F', 2], [76, 40, '#D63440', '#FFF3C8', 3], [120, 54, '#2E8A5B', '#F7D27A', 1]];
     return '<div class="w-baubles ' + side + '" aria-hidden="true">' + set.map(([x, l, c, c2, pat], i) =>
       '<span class="w-bb" style="left:' + x + 'px;--l:' + l + 'px;animation-delay:' + (-i * 1.7 - (side === 'r' ? .9 : 0)).toFixed(1) + 's">' + BALL(c, c2, pat) + '</span>').join('') + '</div>';
@@ -373,6 +373,8 @@
     return '<svg class="w-stop" viewBox="0 0 175 270" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">' + hang +
       '<g fill="none" stroke-linecap="round">' + firAlong(pts, seed, 15) + '</g>' + lights + bow + '</svg>';
   }
+  // both side decorations reuse the same SVG defs; suffix the ids so the page never has duplicate ids
+  const uniqIds = (svg, k) => svg.replace(/id="([^"]+)"/g, 'id="$1-' + k + '"').replace(/url\(#([^)]+)\)/g, 'url(#$1-' + k + ')').replace(/href="#([^"]+)"/g, 'href="#$1-' + k + '"');
   function sideBottom(seed) {
     // a snowdrift with a small decorated fir tree and two wrapped presents
     let sd = seed; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
@@ -391,7 +393,7 @@
   }
   function sides() {
     if (!document.querySelector('.w-side')) {
-      document.body.insertAdjacentHTML('beforeend', '<div class="w-side l" aria-hidden="true">' + sideTop(17) + sideBottom(23) + '</div><div class="w-side r" aria-hidden="true">' + sideTop(41) + sideBottom(57) + '</div>');
+      document.body.insertAdjacentHTML('beforeend', '<div class="w-side l" aria-hidden="true">' + uniqIds(sideTop(17) + sideBottom(23), 'l') + '</div><div class="w-side r" aria-hidden="true">' + uniqIds(sideTop(41) + sideBottom(57), 'r') + '</div>');
     }
     // the free margin beside the page: measured from the header's and the page's own content edges, so nothing is ever covered
     const vw = document.documentElement.clientWidth;

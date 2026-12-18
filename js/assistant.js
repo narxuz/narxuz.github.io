@@ -13,6 +13,9 @@
   /* ---------------- strings ---------------- */
   const T = {
     hello: ['Hi! I’m the NARX assistant. Ask me about grocery prices at Korzinka, Makro and Baraka Market, compare products, or find deals within your budget.', 'Здравствуйте! Я помощник NARX. Спросите о ценах на продукты в Korzinka, Makro и Baraka Market, сравните товары или подберите акции под ваш бюджет.', 'Salom! Men NARX yordamchisiman. Korzinka, Makro va Baraka Market’dagi oziq-ovqat narxlari haqida so‘rang, mahsulotlarni solishtiring yoki byudjetingizga mos aksiyalarni toping.'],
+    bye: ['Goodbye! Prices change every week — come back any time.', 'До встречи! Цены меняются каждую неделю — заходите ещё.', 'Xayr! Narxlar har hafta o‘zgaradi — yana kiring.'],
+    havas: ['Havas: {n} stores are on the NARX store map (locations from the chain’s own published list). NARX does not have Havas prices yet — there is no verified public price source we use, so I won’t guess them. NARX is not a Havas partner.', 'Havas: на карте магазинов NARX {n} точек (адреса из опубликованного списка сети). Цен Havas в NARX пока нет — проверенного открытого источника цен у нас нет, поэтому гадать не буду. NARX не является партнёром Havas.', 'Havas: NARX do‘konlar xaritasida {n} ta nuqta (manzillar tarmoq e’lon qilgan ro‘yxatdan). NARXda hozircha Havas narxlari yo‘q — tekshirilgan ochiq narx manbasi yo‘q, shuning uchun taxmin qilmayman. NARX Havas hamkori emas.'],
+    havasMap: ['Open Havas stores on the map', 'Открыть магазины Havas на карте', 'Havas do‘konlarini xaritada ochish'],
     thanks: ['You’re welcome! Anything else I can look up?', 'Пожалуйста! Что-нибудь ещё подсказать?', 'Arzimaydi! Yana nimadir topib beraymi?'],
     notFound: ['I couldn’t find “{q}” in NARX data.', 'Не нашёл «{q}» в данных NARX.', 'NARX ma’lumotlarida «{q}» topilmadi.'],
     coverage: ['NARX currently has real prices only for products on promotion at Korzinka, Makro and Baraka Market, so many everyday items aren’t covered yet.', 'Сейчас у NARX есть реальные цены только на акционные товары Korzinka, Makro и Baraka Market, поэтому многие повседневные товары пока не охвачены.', 'Hozircha NARX’da faqat Korzinka, Makro va Baraka Market’dagi aksiya mahsulotlarining haqiqiy narxlari bor, shuning uchun ko‘plab kundalik mahsulotlar hali qamrab olinmagan.'],
@@ -46,11 +49,13 @@
     budgetAsk: ['What would you like to buy for {b} or less? For example yogurt, chocolate or washing powder.', 'Что вы хотите купить до {b}? Например, йогурт, шоколад или стиральный порошок.', '{b} gacha nima sotib olmoqchisiz? Masalan, yogurt, shokolad yoki kir yuvish kukuni.'],
     deals: ['Biggest current discounts{s}:', 'Самые большие текущие скидки{s}:', 'Eng katta joriy chegirmalar{s}:'],
     dealsAt: [' at {r}', ' в {r}', ' ({r})'],
+    dealsMin: [' — {n}% off or more', ' — от {n}% и больше', ' — {n}% va undan ko‘p'],
     dealsFor: [' for “{q}”', ' на «{q}»', ' — «{q}»'],
     dealsNone: ['No current discounts found{s}.', 'Текущих скидок{s} не нашлось.', 'Joriy chegirmalar{s} topilmadi.'],
     validity: ['{name} at {r}: valid {f} – {u}.', '{name} в {r}: действует {f} – {u}.', '{name}, {r}: {f} – {u} amal qiladi.'],
     endsToday: ['Today is the last day.', 'Сегодня последний день.', 'Bugun oxirgi kun.'],
     daysLeft: ['{n} days left.', 'Осталось дней: {n}.', '{n} kun qoldi.'],
+    datesNA: ['dates not published per item', 'сроки по товарам не указаны', 'mahsulotlar bo‘yicha sanalar ko‘rsatilmagan'],
     noDates: ['The retailer published no promotion dates for this listing.', 'Сеть не указала сроки акции для этого предложения.', 'Tarmoq bu taklif uchun aksiya muddatini ko‘rsatmagan.'],
     added: ['Added {name} to your list “{l}”.', 'Добавил {name} в список «{l}».', '{name} «{l}» ro‘yxatiga qo‘shildi.'],
     addWhich: ['Which product should I add? Tell me its name.', 'Какой товар добавить? Назовите его.', 'Qaysi mahsulotni qo‘shay? Nomini ayting.'],
@@ -140,7 +145,9 @@
   /* ---------------- parsing ---------------- */
   const STOP = new Set(('what whats what\'s is are the a an of for to in at on me my i you your do does did can could would should how much many price prices cost costs costing cheapest cheap cheaper lowest best where which buy find show tell about please any some there have has get it this that these those and or vs versus compare comparison between with under below less than within budget up uzs sum som soum sums thousand recommend suggest deal deals discount discounts offer offers promo promotion promotions sale sales now today currently available stock store stores shop shops sell sells selling sold per unit need want looking look give one ones good better money spend cost list right biggest big largest most top lower low priced pack packs package bigger smaller size sizes other another more value worth anything something else also too still then than what\'re does is\'s much whole which\'s when end ends ending valid until expire expires add put basket cart my mine our we us be will were was been get got let lets let\'s know see check from by into any find search look'
     + ' из к о об про при без через над под чтобы как так вот ну все всё может могу можно-ли что-нибудь что-то какое-нибудь'
-    + ' кто чем чём отличается отличаются отличие'
+    + ' кто чем чём отличается отличаются отличие расскажи расскажите рассказать расскажешь такое такая знаешь информация инфо'
+    + ' haqida haqda gapir gapiring gapirib ber bering aytib malumot ma’lumot maʼlumot'
+    + ' магазин магазины магазина магазинов магазине супермаркет супермаркеты филиал филиалы store stores shop shops supermarket supermarkets branch branches do‘kon do‘konlar do‘koni dokon dokonlar filial filiallar'
     + ' что сколько стоит стоят стоимость цена цены цену ценой почем почём где какой какая какое какие каком какую самый самая самое самые самого самую дешевле дешевый дешевая дешевое дешевые дешевого дешевую недорогой недорого выгодно выгоднее выгодный выгодная купить куплю найти найди покажи показать подскажи скажи есть ли у вас в на по за и или с со до от для мне меня я мы нам это этот эта эти этого тот та то а но же бы можно нужно нужен нужна нужны хочу хотел хотела пожалуйста сравни сравнить сравнение между чем посоветуй порекомендуй подбери бюджет сум сумов суммы тысяч тыс тысячи скидка скидки скидку скидкой скидках акция акции акций акцию акциях магазин магазине магазинах магазина сеть сети сейчас сегодня продается продаются продают лучше лучший лучшая будет какой-нибудь кг литр штука штук наличии наличие товар товары товаров продукт продукты вариант варианты мой моя мою корзину корзина корзине добавь добавить положи когда закончится заканчивается действует срок другие другой размер размеры побольше поменьше больше меньше еще ещё также тоже а там тут вообще самые большие большая крупные'
     + ' nima narx narxi narxlari narxini narxlar qancha qanchadan turadi qayerda qayerdan qaysi eng arzon arzonroq arzonini arzoni yaxshi sotib olish olsam olay olaman bormi bor mavjud kerak kerakmi menga men mening uchun va yoki bilan gacha dan da ni ko\'rsat ko\'rsating ayting aytib bering iltimos solishtir solishtiring tavsiya maslahat byudjet so\'m so\'mgacha som ming minggacha chegirma chegirmalar chegirmali chegirmasi aksiya aksiyalar aksiyada aksiyasi do\'kon do\'konda do\'konlar hozir bugun qilib bo\'ladimi mumkin mahsulot mahsulotlar tejamkor kg litr dona ichida qachongacha qachon tugaydi amal qiladi savatga savatim savat qo\'sh qo\'shing boshqa hajmi hajmlari kattaroq kichikroq katta kichik yana ham biri bu shu uni buni shuni'
     + ' нарх нархи нархлари қанча қаерда қайси энг арзон сотиб олиш борми керак менга учун ва ёки билан гача кўрсат айтинг илтимос сўм минг чегирма акция дўкон ҳозир бугун').split(/\s+/));
@@ -189,6 +196,7 @@
   }
   const RX = {
     greet: /^(hi|hello|hey|good (morning|afternoon|evening)|salom|assalomu|assalom|привет|здравствуй\S*|добрый (день|вечер|утро)|салом|ассалому)(?![a-zа-я])/,
+    bye: /^(bye|goodbye|good bye|see you|see ya|пока|до свидания|до встречи|всего доброго|xayr|hayr|ko‘rishguncha|ko'rishguncha|xayr salomat bo‘ling|хайр)( (bye|ещё раз|rahmat|спасибо|thanks))?[\s!.)]*$/,
     thanks: /(thank|thx|спасибо|благодар|rahmat|раҳмат|рахмат|tashakkur)/,
     compare: /(compare|comparison|\bvs\.?\b|versus|which is (better|cheaper)|difference between|сравни|сравнить|сравнение|что выгоднее|что дешевле|разница между|чем отлича|отличается|разниц|solishtir|qaysi biri arzon|qaysi biri foydali|qaysi biri yaxshi|farqi|солиштир)/,
     sep: /\s(?:vs\.?|versus|or|или|yoki|ёки|against|против)\s/,
@@ -211,17 +219,23 @@
   };
   const ordIdx = low => { const m = RX.ord.exec(low); if (!m) return -1; const w = m[1]; return /^(first|1st|перв|birinchi)/.test(w) ? 0 : /^(second|2nd|втор|ikkinchi)/.test(w) ? 1 : 2; };
 
+  const SYN = { diaper: 'nappies', diapers: 'nappies', pampers: 'nappies' };
   A.parse = function (text, fb) {
     const low = lowOf(text), lang = A.detectLang(text, fb);
     const retailers = []; let rest = low;
     for (const [id, re] of RETAILER_RE) if (re.test(rest)) { retailers.push(id); rest = rest.replace(re, ' '); }
     const budget = parseBudget(low), sizes = parseSize(low);
+    // "over 30% off", "скидки больше 30%", "30% dan ortiq" → promotions with a minimum discount
+    let minDisc = null;
+    const md = low.match(/(?:over|more than|at least|above|больше|более|свыше|от|не менее|kamida)?\s*(\d{1,2})\s*%\s*(?:off|discount|or more|\+|и больше|и более|скидк\S*|dan (?:ortiq|ko‘p|kop|yuqori)|va undan ko‘p|chegirma\S*)?/);
+    if (md && (/(over|more than|at least|above|больше|более|свыше|от\s*\d|не менее|kamida|off|discount|скидк|ortiq|ko‘p|yuqori|chegirma|aksiya|акци|\+)/.test(low))) { minDisc = +md[1]; rest = rest.replace(md[0], ' '); }
+    if (minDisc) rest = rest.replace(/\b(over|more than|at least|above|off|discounts?|deals?|or more)\b|больше|более|свыше|не менее|скидк\S*|акци\S*|\bот\b|dan|ortiq|ko‘p|yuqori|kamida|chegirma\S*|aksiya\S*/g, ' ');
     let q = rest.replace(SIZE_RE, ' ').replace(/(\d[\d\s]*(?:[.,]\d+)?)\s*(k|к|тыс\S*|ming\S*|минг\S*|thousand)?\s*(uzs|сум\S*|so'?m\S*|сўм\S*|sum\b|soum)/g, ' ');
     if (budget) q = q.replace(/(under|below|less than|up to|within|budget|до|не дороже|в пределах|бюджет\S*)\s*\d[\d\s.,]*\s*(k|к|тыс\S*|ming\S*|thousand)?/g, ' ').replace(/\d[\d\s.,]*\s*(k|к|тыс\S*|ming\S*|минг\S*)\s*(gacha)?/g, ' ');
     const toks = q.split(/[^\p{L}\p{N}'%.]+/u).map(w => w.replace(/^'+|'+$/g, '').replace(/\.+$/, '')).filter(Boolean)
       .filter(w => !STOP.has(w) && !RET_WORDS.test(w) && !(w.length === 1 && !/\d/.test(w)) && !/^(chi|-chi|dachi|da)$/.test(w))
-      .map(w => stem(w, lang));
-    return { low, lang, retailers, budget, sizes, toks, query: toks.join(' ') };
+      .map(w => SYN[w] || w).map(w => stem(w, lang));
+    return { low, lang, retailers, budget, sizes, minDisc, toks, query: toks.join(' ') };
   };
 
   /* ---------------- data access ---------------- */
@@ -342,6 +356,7 @@
     if (!low) return done('help', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
     const intents = {}; Object.keys(RX).forEach(k => { if (k !== 'sep') intents[k] = RX[k].test(low); });
     const faqs = faqMatch(low);
+    if (pq.minDisc) intents.deals = true;
     const followRetailer = RX.retailerOnly.test(low) && !!ctx.q;
     if (followRetailer) { pq.query = ctx.q; pq.toks = ctx.q.split(' '); }
     const fp0 = pq.query ? findProducts(pq, { strict: true }) : null;
@@ -351,6 +366,12 @@
     // greetings / thanks (only when nothing else is asked)
     const pureGreet = intents.greet && !/[a-zа-яёʻ‘’'0-9]/i.test(low.replace(RX.greet, '').replace(/\b(narx|there|everyone|all|bot|claude|друзья|всем|hammaga|do‘stlar)\b/gi, ''));
     if (intents.greet && (!hasQuery || pureGreet) && !faqs.length && low.split(' ').length <= 4) return done('greet', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
+    if (intents.bye && !hasQuery) return done('thanks', P(esc(tt(l, 'bye'))), []);
+    // Havas: stores are mapped, prices are not collected — say so instead of guessing
+    if (/(^|[^a-zа-я])(havas|хавас|xavas)/.test(low) && !hasQuery && !/(магазин|store|shop|do.?kon|филиал|filial|адрес|address|manzil|рядом|near|yaqin|где|where|qayer)/.test(low) && N.locFind && N.locFind('') && !N.locFind(low).district) {
+      const hv = N.locFind && N.locFind('') ? N.locFind('havas', { limit: 2000 }) : null;
+      if (hv && hv.brand) return done('retailer', P(esc(tt(l, 'havas', { n: N.fmt(hv.total) }))) + P('<a href="#stores">' + esc(tt(l, 'havasMap')) + '</a>'), []);
+    }
     if (intents.thanks && !hasQuery && low.split(' ').length <= 5) return done('thanks', P(esc(tt(l, 'thanks'))), chipsFor(l, ['f_deals', 'f_basket']));
 
     // follow-up resolution
@@ -371,7 +392,11 @@
     if (intents.howBuy && !hasQuery) return done('howbuy', P(esc(tt(l, 'howBuy'))) + faqHtml(l, C.faq('buy')), chipsFor(l, ['f_deals', 'f_basket']));
     // store locations: answered only from the store map data
     const storeQ = faqs.some(f => f.id === 'hours') || (intents.where && !intents.cheapest && !intents.price && !intents.deals && /(store|shop|branch|supermarket|магазин|филиал|супермаркет|do.?kon|дўкон|filial|korzink|makro|havas|xavas|корзинк|макро|хавас)/.test(low));
-    if (storeQ && !hasQuery && N.locFind && N.locFind('')) return storesAnswer(l, low, done);
+    // plain store questions ("Где магазины Makro?", "магазин рядом", "Chilonzor", "Havas") also go to the store map
+    const storeWords = /(магазин|супермаркет|филиал|адрес|store|shop|supermarket|branch|address|location|do.?kon|дўкон|filial|manzil|рядом|ближайш|недалеко|\bnear|nearby|closest|yaqin|atrofimda|qayerda|где наход|where is|where are)/.test(low);
+    const locR = N.locFind && N.locFind('') ? N.locFind(low) : null;
+    const placeOnly = !!locR && !hasQuery && low.split(' ').length <= 3 && !/(weather|погод|ob-?havo|time|время|vaqt|news|новост|yangilik)/.test(low) && (locR.district || /^(havas|хавас|xavas)\W*$/.test(low.trim()));
+    if ((storeQ || placeOnly || (storeWords && !intents.price && !intents.cheapest && !intents.deals)) && !hasQuery && N.locFind && N.locFind('')) return storesAnswer(l, low, done);
     // contact / human
     const contactF = faqs.find(f => f.id === 'contact');
     if (contactF && !hasQuery) return done('contact', faqHtml(l, contactF) + ' <p><button type="button" class="as-copy" data-copy="' + C.email + '">' + esc(tt(l, 'copyEmail')) + '</button></p>', chipsFor(l, ['f_sources']));
@@ -470,7 +495,8 @@
       // a category name?
       const cats = N.searchCats(pq.query);
       if (cats.length) return categoryAnswer(l, cats[0], pq, refs, done, out);
-      if (!(intents.price || intents.cheapest || intents.where || intents.deals || intents.recommend)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
+      const productLike = pq.toks.length && pq.toks.length <= 2 && !/[?？]/.test(pq.low);
+      if (!(intents.price || intents.cheapest || intents.where || intents.deals || intents.recommend || productLike)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
       return done('notfound', P(esc(tt(l, 'notFound', { q: pq.query }))) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals', 'f_sources']));
     }
     if (!fp.real.length) { const p = fp.demo[0].p; out.ctx.focus = p.id; return done('demo', pre + productBlock(l, p, null, refs) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals'])); }
@@ -540,8 +566,9 @@
       prods = prods.filter(p => ids.has(p.id)); scope += tt(l, 'dealsFor', { q: pq.query });
     }
     if (pq.retailers.length) scope += tt(l, 'dealsAt', { r: pq.retailers.map(r => N.rname(N.R[r])).join(', ') });
+    if (pq.minDisc) scope += tt(l, 'dealsMin', { n: pq.minDisc });
     const rows = [];
-    prods.forEach(p => curOf(p.id, pq.retailers).forEach(x => { if (x.o.discount > 0) rows.push(x); }));
+    prods.forEach(p => curOf(p.id, pq.retailers).forEach(x => { if (x.o.discount > 0 && (!pq.minDisc || x.o.discount >= pq.minDisc)) rows.push(x); }));
     rows.sort((a, b) => b.o.discount - a.o.discount || a.price - b.price);
     if (!rows.length) return done('deals', P(esc(tt(l, 'dealsNone', { s: scope }))) + (pq.query ? '' : P(esc(tt(l, 'coverage')))), chipsFor(l, ['f_sources']));
     out.ctx.list = rows.slice(0, 5).map(x => x.p.id); out.ctx.focus = out.ctx.list[0]; if (pq.query) out.ctx.q = pq.query;
@@ -601,8 +628,9 @@
     const obs = N.real.obs.filter(o => (grp === 'korzinka' ? /^korzinka/.test(o.r) : o.r === grp) && N.obsFresh(o) !== 'outdated');
     const n = new Set(obs.map(o => o.p)).size, go = obs.filter(o => o.s === 'kzgo-cat').length;
     const meta = window.NARX_RAW && window.NARX_RAW[grp] && window.NARX_RAW[grp].meta;
-    const per = meta ? N.isoDate(meta.validFrom) + ' – ' + N.isoDate(meta.validUntil) : '';
-    const d = grp === 'korzinka' ? N.dt(Date.parse('2026-12-07T19:06:19Z')) : N.isoDate('2026-12-07');
+    // dates come from the collected data itself, so this answer never goes stale after a price update
+    const per = meta && meta.validFrom && meta.validUntil ? N.isoDate(meta.validFrom) + ' – ' + N.isoDate(meta.validUntil) : tt(l, 'datesNA');
+    const col = meta && meta.collectedAt, d = !col ? '—' : col.length > 10 ? N.dt(Date.parse(col)) : N.isoDate(col);
     let h = P(esc(tt(l, 'retailer', { r: N.rname(N.R[grp]), n, src: tt(l, grp === 'korzinka' ? 'srcKz' : grp === 'baraka' ? 'srcBk' : 'srcMk'), per, d })));
     if (grp === 'korzinka') h += P(esc(tt(l, 'goNote', { n: go }))) + faqHtml(l, C.faq('mahalla'));
     h += P(esc(tt(l, 'noPartner')) + ' <a href="' + C.sources[grp] + '">' + esc(C.sources[grp].replace(/^https:\/\/(www\.)?/, '')) + '</a>');
