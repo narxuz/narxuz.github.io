@@ -545,3 +545,7 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-li
 
 /* product page on phones: the four actions as a tidy 2×2 grid, labels never clipped */
 @media(max-width:760px){#app .phead .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#app .phead .acts .btn{min-width:0;white-space:normal;line-height:1.2;padding-left:10px;padding-right:10px}}
+/* search suggestions: the name column shrinks, the price and + button always stay fully visible */
+.sugg .opt>div:not(.pr){flex:1 1 auto;min-width:0}
+.sugg .opt .pr,.sugg .opt .opt-add,.sugg .opt .pimg{flex:none}
+@media(max-width:480px){.sugg .opt{gap:8px;padding:8px 6px}.sugg .opt .t{font-size:14px}.sugg .opt .m{font-size:12px}.sugg .opt .pr{font-size:13px}}
