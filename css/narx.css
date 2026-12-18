@@ -538,7 +538,10 @@ html:not(.winter) .w-only{display:none!important}
 .cmp-rd:focus-visible{outline:2px solid var(--green,#0f4c3a);outline-offset:2px}
 
 /* long single words (e.g. «Конфиденциальность») must never push the page sideways on phones */
-h1,h2,h3{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+h1,h2,h3{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:14 6 6}
 @media(max-width:640px){.demo-strip{font-size:11.5px;line-height:1.38;padding:5px 12px}}
 .ins-none{margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:var(--sunk);color:var(--muted);font-size:14px;font-weight:600}
 .ph-note{transition:opacity .4s ease,transform .4s ease}.ph-note.out{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+
+/* product page on phones: the four actions as a tidy 2×2 grid, labels never clipped */
+@media(max-width:760px){#app .phead .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#app .phead .acts .btn{min-width:0;white-space:normal;line-height:1.2;padding-left:10px;padding-right:10px}}
