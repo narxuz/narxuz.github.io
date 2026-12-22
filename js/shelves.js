@@ -27,6 +27,12 @@
     price: (a, b) => a.st.min - b.st.min, unit: (a, b) => uv(a) - uv(b), discount: (a, b) => off(b) - off(a) || a.st.min - b.st.min,
     gap: (a, b) => (b.st.diff || 0) - (a.st.diff || 0) || a.st.min - b.st.min, name: (a, b) => N.pname(a.p).localeCompare(N.pname(b.p))
   };
+  // the first screens show different goods: a kind does not come back until three others have stood between
+  function spread(rows, n) {
+    const pool = rows.slice(0, n * 3), out = [];
+    while (pool.length && out.length < n) { const last = out.slice(-3).map(r => r.p.type); let i = pool.findIndex(r => !last.includes(r.p.type)); if (i < 0) i = 0; out.push(pool.splice(i, 1)[0]); }
+    return out.concat(pool, rows.slice(n * 3));
+  }
   const off = r => (r.off == null ? (r.off = Math.max(0, ...r.st.cur.map(x => x.o.discount || 0))) : r.off), uv = r => (isFinite(r.st.minUnit) ? r.st.minUnit : 9e15);
 
   function select(f, q) { // → everything the page needs: the rows and the numbers on the chips
@@ -41,7 +47,7 @@
     if (f.multi) rows = rows.filter(r => N.stats(r.p.id).chains.length > 1);
     if (f.promo === 'active') rows = rows.filter(r => r.st.count && onSale(r.st)); else if (f.promo === 'upcoming') rows = rows.filter(r => up.has(r.p.id)); else if (f.promo === 'ended') rows = rows.filter(r => r.st.all.some(x => x.inactive === 'expired'));
     const mode = f.sort || (q ? 'rel' : f.type ? 'unit' : 'best');
-    if (mode !== 'rel') { const have = rows.filter(r => r.st.count), none = rows.filter(r => !r.st.count); have.sort(SORT[mode] || SORT.best); rows = have.concat(none); }
+    if (mode !== 'rel') { const have = rows.filter(r => r.st.count), none = rows.filter(r => !r.st.count); have.sort(SORT[mode] || SORT.best); const top = Math.max(0, ...tally(have, r => r.p.type).values()) / (have.length || 1); rows = (mode === 'best' && !f.type && top < .6 ? spread(have, STEP) : have).concat(none); }
     return { base, cats, types, chains, multi, sale, soon, rows, mode, used: found ? found.used : '' };
   }
 
@@ -92,7 +98,7 @@
     <label class="lst-c"><span class="sr">${t('nav.aisles')}</span><select id="plC">${catSelect(f, d)}</select></label>
     ${N.demoOn() ? '<label class="lst-s"><span class="sr">' + t('pl.data') + '</span><select id="plD">' + [['real', 'pl.dReal'], ['all', 'pl.dAll'], ['demo', 'pl.dDemo']].map(([v, l]) => '<option value="' + v + '"' + (f.data === v ? ' selected' : '') + '>' + t(l) + '</option>').join('') + '</select></label>' : ''}</div>
   ${average ? '<div class="lst-stat">' + average + '</div>' : ''}<div id="plF"></div>
-  <div class="lst-nr"><p class="lst-n" id="plN" aria-live="polite"></p><label class="lst-s"><span>${t('cp.sort')}</span><select id="plS">${sorts.map(([v, l]) => '<option value="' + v + '"' + (f.sort === v ? ' selected' : '') + '>' + t(l) + '</option>').join('')}</select></label></div>
+  <div class="lst-nr"><p class="lst-n" id="plN" aria-live="polite"></p><label class="lst-s"><span>${t('cp.sort')}</span><select id="plS" aria-label="${esc(t('cp.sort'))}">${sorts.map(([v, l]) => '<option value="' + v + '"' + (f.sort === v ? ' selected' : '') + '>' + t(l) + '</option>').join('')}</select></label></div>
   <div id="plG"></div>
 </div></div>
 <div class="wrap" style="margin-top:44px;padding-bottom:64px">${N.noticeHtml()}</div>`, o.keep);

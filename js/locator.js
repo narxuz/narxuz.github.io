@@ -247,7 +247,7 @@
 </div>
 <aside class="loc-side" aria-label="${esc(t('loc.listL'))}"><div class="loc-lh"><b id="locCount"></b>${F.me ? '<span class="tiny muted">' + t('loc.byDistance') + '</span>' : ''}</div><ul class="loc-list" id="locList"></ul></aside>
 <div class="loc-map" id="locMap" tabindex="0" aria-label="${esc(t('loc.mapL'))}" aria-describedby="locMapHelp">
-  <svg id="locSvg" role="img" aria-label="${esc(t('loc.mapL'))}"></svg>
+  <svg id="locSvg" role="group" aria-label="${esc(t('loc.mapL'))}"></svg>
   <div class="lm-ctl"><button type="button" data-z="in" aria-label="${esc(t('loc.zin'))}">+</button><button type="button" data-z="out" aria-label="${esc(t('loc.zout'))}">−</button><button type="button" data-z="fit" aria-label="${esc(t('loc.zfit'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div class="lm-scale" aria-hidden="true"></div><div class="lm-count tiny" aria-hidden="true"></div>
   <p class="sr" id="locMapHelp">${t('loc.mapHelp')}</p>

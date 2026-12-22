@@ -13,7 +13,7 @@
     if (!N.P[id]) return;
     if (N.inCompare(id)) S.compare = S.compare.filter(x => x !== id);
     else { if (S.compare.length >= 3) { N.toast(t('cmp.full'), 'warn'); return; } S.compare.push(id); N.toast(t('cmp.added'), 'ok'); }
-    N.save(); tray(); document.querySelectorAll('[data-cmp="' + CSS.escape(id) + '"]').forEach(b => { b.setAttribute('aria-pressed', String(N.inCompare(id))); b.setAttribute('aria-label', t(N.inCompare(id) ? 'cmp.remove' : 'cmp.add') + ': ' + N.pname(N.P[id])); });
+    N.save(); tray(); document.querySelectorAll('[data-cmp="' + CSS.escape(id) + '"]').forEach(b => { b.setAttribute('aria-pressed', String(N.inCompare(id))); b.setAttribute('aria-label', t(b.querySelector('span') ? 'pp.cmp' : N.inCompare(id) ? 'cmp.remove' : 'cmp.add') + ': ' + N.pname(N.P[id])); });
     if (/^#vs/.test(location.hash)) R.vs();
   };
   const trayEl = document.createElement('div'); trayEl.className = 'cmp-tray'; trayEl.hidden = true; document.body.appendChild(trayEl);
