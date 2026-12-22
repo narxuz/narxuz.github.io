@@ -9,7 +9,9 @@
   const put = (e, o) => { for (const k in o) e.setAttribute(k, typeof o[k] === 'number' ? Math.round(o[k] * 10) / 10 : o[k]); };
 
   // the prices of a product, cheapest first, as the line needs them
-  const rows = st => st.chains.map(x => ({ r: x.s.r, name: N.rname(x.s.ret), price: x.price, x }));
+  const rows = st => st.chains.map(x => ({ r: x.key || x.s.r, name: x.label || N.rname(x.s.ret), col: x.col || N.rcol(x.s.r), price: x.price, x }));
+  // one chain with a discount: the price of the offer and the usual price hang on the same line
+  N.wasNow = x => ({ chains: [x, { key: 'usual', label: t('pp.usual'), col: '#93A39A', price: x.o.regular, usual: true, s: x.s, o: {} }] });
   // the same facts in words, for screen readers
   N.plText = st => rows(st).map(x => x.name + ': ' + N.fmt(x.price) + ' ' + t('cur')).join(', ');
   N.plHtml = (st, cls) => '<div class="pl ' + (cls || '') + '"><p class="sr" data-pl-t>' + esc(N.plText(st)) + '</p><div class="pl-b" aria-hidden="true"><svg class="pl-s" width="100%" height="100%"></svg></div></div>';
@@ -39,17 +41,24 @@
     svg.replaceChildren(gT, wire, gap, gS, gD);
     const T = {}; let raf = 0, last = 0, cur = null, on = [], G = null;
 
-    function tag(r) {
+    function tag(r, x) {
       if (T[r]) return T[r];
-      const el = document.createElement('div'); el.className = 'pl-tag'; el.innerHTML = '<span class="tg-s" style="--c:' + N.rcol(r) + '">' + esc(N.rname(N.R[r])) + '</span><b class="num"></b>' + (extra ? '<div class="pl-x"></div>' : ''); box.appendChild(el);
-      const str = mk('line'), dot = mk('circle'); dot.style.setProperty('--c', N.rcol(r)); gS.appendChild(str); gD.appendChild(dot);
+      const el = document.createElement('div'); el.className = 'pl-tag' + (r === 'usual' ? ' usual' : ''); el.innerHTML = '<span class="tg-s" style="--c:' + x.col + '">' + esc(x.name) + '</span><b class="num"></b>' + (extra ? '<div class="pl-x"></div>' : ''); box.appendChild(el);
+      const str = mk('line'), dot = mk('circle'); dot.style.setProperty('--c', x.col); gS.appendChild(str); gD.appendChild(dot);
       return (T[r] = { r, el, b: el.querySelector('b'), more: el.querySelector('.pl-x'), str, dot, x: 0, c: 0, y: 0, a: 0, o: 0, vx: 0, vc: 0, vy: 0, va: 0, live: false, shown: null });
+    }
+    // the size a tag will have once its text has grown or shrunk: measured on a hidden copy, because the visible tag is still changing
+    const sizer = document.createElement('div'); sizer.style.visibility = 'hidden';
+    function size(g, price) {
+      sizer.className = g.el.className + ' pl-mz'; sizer.innerHTML = g.el.innerHTML; sizer.querySelector('b').textContent = N.fmt(price); box.appendChild(sizer); g.w = sizer.offsetWidth; g.h = sizer.offsetHeight; sizer.remove();
     }
     // where everything must end up for these prices and this width
     function plan(list) {
       const W = box.clientWidth, small = W < 520, y0 = small ? 30 : 34, L = small ? [26, 36] : [30, 42];
-      host.classList.toggle('sm', small);
-      list.forEach((x, i) => { const g = tag(x.r); g.el.classList.toggle('low', i === 0 && list.length > 1 && x.price < list[list.length - 1].price); if (extra) g.more.innerHTML = extra(x.x); const was = g.b.textContent; g.b.textContent = N.fmt(x.price); g.el.style.display = ''; g.w = g.el.offsetWidth; g.h = g.el.offsetHeight; if (g.shown != null && g.shown !== x.price) g.b.textContent = was; });
+      host.classList.toggle('sm', small); host.classList.remove('xs');
+      list.forEach((x, i) => { const g = tag(x.r, x); g.el.classList.toggle('low', i === 0 && list.length > 1 && x.price < list[list.length - 1].price); if (extra) g.more.innerHTML = extra(x.x); g.el.style.display = ''; size(g, x.price); });
+      // three tags that do not fit side by side on a narrow phone get smaller type
+      if (list.reduce((s, x) => s + T[x.r].w + 6, 0) > W * .97) { host.classList.add('xs'); list.forEach(x => size(T[x.r], x.price)); }
       const w = list.map(x => T[x.r].w), n = list.length, min = list[0].price, max = list[n - 1].price, e = 10;
       const a = w[0] / 2 + 4, b = W - w[n - 1] / 2 - 4, need = min * .25, span = max - min;
       // the scale is at least a quarter of the lowest price wide: a tiny difference must also look tiny

@@ -182,15 +182,16 @@
     }
   };
   // New Year greeting: days left to 1 January in December, a happy-new-year wish in January (local date)
+  N.nyCount = function (now) {
+    const d = now || new Date(), y = d.getFullYear(), m = d.getMonth();
+    if (m === 0 && d.getDate() <= 20) return { y };
+    if (m !== 11) return null;
+    const n = Math.round((new Date(y + 1, 0, 1) - new Date(y, m, d.getDate())) / 864e5), f = N.t('win.dayForms').split('|'), k = n % 10, h = n % 100;
+    return { n, w: f.length < 3 ? (f[n === 1 ? 0 : f.length - 1]) : (k === 1 && h !== 11 ? f[0] : k >= 2 && k <= 4 && (h < 12 || h > 14) ? f[1] : f[2]) };
+  };
   N.nyGreet = function (now) {
-    const d = now || new Date(), y = d.getFullYear(), m = d.getMonth(), t = N.t;
-    if (m === 0 && d.getDate() <= 20) return t('win.nyHappy', { y });
-    if (m !== 11) return '';
-    const n = Math.round((new Date(y + 1, 0, 1) - new Date(y, m, d.getDate())) / 864e5);
-    if (n <= 1) return t('win.nyTomorrow');
-    const f = t('win.dayForms').split('|'), k = n % 10, h = n % 100;
-    const w = f.length < 3 ? (f[n === 1 ? 0 : f.length - 1]) : (k === 1 && h !== 11 ? f[0] : k >= 2 && k <= 4 && (h < 12 || h > 14) ? f[1] : f[2]);
-    return t('win.nyDays', { n, w });
+    const c = N.nyCount(now); if (!c) return '';
+    return c.y ? N.t('win.nyHappy', { y: c.y }) : c.n <= 1 ? N.t('win.nyTomorrow') : N.t('win.nyDays', c);
   };
   // festive dressing for the basket (shown only in the winter season, see .w-only in winter.css)
   function bow() {

@@ -146,8 +146,11 @@ body[data-route=home]:not(.past-hero) .hsearch,body[data-route=compare] .hsearch
 @media(min-width:641px) and (max-width:760px){.sbtn{display:inline-flex}}
 @media(max-width:640px){.tools .langw{display:inline-flex}.tools .menu-btn{display:none}.top .wrap{height:58px}}
 .strip-nav{display:flex;gap:8px;flex:none}.strip-nav .btn{width:44px;height:44px;min-height:0;padding:0;border-radius:50%}
-/* ---------- the winter badge says one thing on a phone ---------- */
-@media(max-width:640px){.w-kicker:has(.w-ny)>span:not(.w-ny){display:none}.w-kicker .w-ny{flex-basis:auto!important;padding-left:0!important;border:0!important}}
+/* ---------- on a phone the countdown is a ball beside the headline ---------- */
+.w-day{display:none}
+@media(max-width:640px){.hero .w-kicker{display:none}.w-day{display:block;position:absolute;z-index:3;top:0;right:max(4vw,16px);width:60px;height:96px;pointer-events:none}
+.w-day span{position:absolute;inset:0;transform-origin:50% 0;color:#fff;text-align:center}.w-day span::before{content:"";position:absolute;left:50%;top:0;width:1.5px;height:16px;margin-left:-.75px;background:rgb(234 244 255/.5)}
+.w-day svg{position:absolute;left:0;top:12px;width:60px;height:72px;filter:drop-shadow(0 8px 12px rgb(0 0 0/.34))}.w-day b,.w-day small{position:absolute;left:0;right:0}.w-day b{top:34px;font:800 30px/1 var(--fx)}.w-day b.yr{top:41px;font-size:24px}.w-day small{top:61px;font-size:11px;line-height:1;font-weight:750}}
 
 /* ---------- catalogue: aisles on the left, chips above, cards ---------- */
 .lst-head{padding-bottom:22px}.lst-sub{margin-top:10px;color:var(--muted);max-width:68ch}

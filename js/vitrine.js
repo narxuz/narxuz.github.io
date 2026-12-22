@@ -15,6 +15,23 @@
   const words = x => { const c = x.st.chains, a = c[0], z = c[c.length - 1]; return t('vt.diff', { a: esc(N.rname(a.s.ret)), b: esc(N.rname(z.s.ret)), d: '<b class="num">' + N.fmt(z.price - a.price) + '</b>' }); };
   const info = x => '<h2 class="vit-n"><a href="#p-' + esc(x.p.id) + '">' + esc(N.cardName(x.p)) + '</a></h2><p class="vit-s">' + esc(N.pack(x.p)) + '</p><p class="vit-g">' + words(x) + '</p>';
 
+  /* A long name stands in two sizes: its head fills one large line, the rest goes on in the small line with the pack.
+     It is divided where a reader would pause: after the brand, a comma or a closing quote, before "for" and "with"; otherwise after the last word that fits. */
+  const PAUSE_AT = /^(?:для|в|во|с|со|на|из|без|for|with|in|without)\s/i;
+  function fitName(tx, x) {
+    const a = tx.querySelector('.vit-n a'), small = tx.querySelector('.vit-s'); if (!a || !a.clientWidth) return;
+    const full = N.cardName(x.p), pack = N.pack(x.p), brand = N.brand(x.p) || '', b = brand ? full.indexOf(brand) : -1, fits = s => { a.textContent = s; return a.scrollWidth <= a.clientWidth + 1; };
+    let head = full, rest = '';
+    if (!fits(full)) {
+      const at = []; for (let i = full.lastIndexOf(' '); i > 2; i = full.lastIndexOf(' ', i - 1)) at.push(i);
+      const whole = s => (s.match(/«/g) || []).length === (s.match(/»/g) || []).length;
+      const good = at.filter(i => { const l = full.slice(0, i), r = full.slice(i + 1); return /\s/.test(l) && whole(l) && (/[»,]$/.test(l) || /^«/.test(r) || PAUSE_AT.test(r) || (b >= 0 && i === b + brand.length)); });
+      const cut = good.concat(at).find(i => fits(full.slice(0, i).replace(/,$/, '')));
+      if (cut) { head = full.slice(0, cut).replace(/,$/, ''); rest = full.slice(cut + 1); }
+    }
+    a.textContent = head; small.textContent = [rest, pack].filter(Boolean).join(', ');
+  }
+
   N.vitrineHtml = function (list, foot) {
     const n = list.length; if (!n) return ''; V.i = ((V.i % n) + n) % n; const x = list[V.i];
     const good = (g, i) => { const d = Math.min((i - V.i + n) % n, (V.i - i + n) % n); return '<a class="vg" href="#p-' + esc(g.p.id) + '" data-i="' + i + '" draggable="false" aria-label="' + esc(N.cardName(g.p) + ', ' + N.pack(g.p) + '. ' + N.plText(g.st)) + '">' + N.pic(g.p, { w: 640, eager: d < 3 }) + '</a>'; };
@@ -54,7 +71,7 @@
       const k = ((i % n) + n) % n; if (k === V.i) { place(); return; } V.i = k; const x = list[k];
       st.classList.remove('still'); place(); line.set(x.st);
       if (byHand) tx.setAttribute('aria-live', 'polite'); else tx.removeAttribute('aria-live');
-      tx.classList.add('out'); setTimeout(() => { tx.innerHTML = info(x); tx.classList.remove('out'); }, calm() ? 0 : 140);
+      tx.classList.add('out'); setTimeout(() => { tx.innerHTML = info(x); fitName(tx, x); tx.classList.remove('out'); }, calm() ? 0 : 140);
       add.dataset.add = x.p.id; cnt.textContent = t('vt.of', { i: k + 1, n });
     }
     const next = (d, hand) => { if (hand) stop(); show(V.i + d, hand); };
@@ -86,8 +103,9 @@
     root.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold = true; }); root.addEventListener('pointerleave', () => { hold = false; });
     root.addEventListener('focusin', () => { hold = true; }); root.addEventListener('focusout', () => { hold = false; });
     if (window.IntersectionObserver) new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }, { threshold: .35 }).observe(root);
-    const re = () => { if (!root.isConnected) return; const w = st.clientWidth, h = goods[0].offsetHeight; if (Math.abs(w - W) < 1 && Math.abs(h - H) < 1) return; measure(); st.classList.add('still'); place(); };
+    const re = () => { if (!root.isConnected) return; fitName(tx, list[V.i]); const w = st.clientWidth, h = goods[0].offsetHeight; if (Math.abs(w - W) < 1 && Math.abs(h - H) < 1) return; measure(); st.classList.add('still'); place(); };
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!root.isConnected) { ro.disconnect(); return; } re(); }); ro.observe(st); }
+    fitName(tx, list[V.i]); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root.isConnected) fitName(tx, list[V.i]); });
     measure(); st.classList.add('still'); place(); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('still'))); tick();
     V.api = { next: d => next(d, true), show: i => { stop(); show(i, true); }, state: () => V, line };
     N.vitrine = V.api;

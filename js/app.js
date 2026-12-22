@@ -69,6 +69,7 @@
      "Back" returns to the place on the page the visitor left. */
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   let turns = 0, flight = null, spots = {}, at = (history.state && history.state.i) || 0, top = at;
+  if (document.startViewTransition) document.documentElement.classList.add('has-vt'); // the page itself needs no fade then
   try { history.scrollRestoration = 'manual'; spots = JSON.parse(sessionStorage.getItem('narx.spots') || '{}'); } catch (e) { spots = {}; }
   if (!at) { at = top = Math.max.apply(null, Object.keys(spots).map(Number).concat([0])) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
   let spotT = 0;

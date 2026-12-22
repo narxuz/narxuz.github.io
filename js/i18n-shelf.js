@@ -84,6 +84,8 @@
     'kl.kg': ['kilo', 'килограмм', 'bir kilogramm'],
     'kl.l': ['litre', 'литр', 'bir litr'],
     'kl.pc': ['piece', 'штуку', 'bir dona'],
+    'pp.usual': ['usual price', 'обычная цена', 'odatdagi narx'],
+    'pp.saves': ['{d} UZS less than the usual price', 'На {d} сум дешевле обычной цены', 'Odatdagi narxdan {d} so‘m arzon'],
     'nav.where': ['Where it’s cheaper', 'Где дешевле', 'Qayerda arzon'], 'pl.four': ['Prices of {n} products from Korzinka, Makro, Baraka Market and Magnit.', 'Цены Korzinka, Makro, Baraka Market и Magnit. Товаров: {n}.', 'Korzinka, Makro, Baraka Market va Magnit narxlari. {n} ta mahsulot.'],
     'ct.title': ['Aisles', 'Отделы', 'Bo‘limlar'], 'pl.all': ['All products', 'Все товары', 'Barcha mahsulotlar'], 'pl.qIn': ['Search in “{c}”', 'Поиск в отделе «{c}»', '«{c}» bo‘limida qidirish'], 'pl.kinds': ['Kind of product', 'Вид товара', 'Mahsulot turi'], 'pl.chains': ['Chains and offers', 'Сети и акции', 'Tarmoqlar va aksiyalar'],
     'pl.soon': ['Starting soon', 'Скоро начнутся', 'Tez orada boshlanadi'], 'pl.byUnit': ['The cheapest per kilo, litre or piece come first.', 'Сначала самые дешёвые за килограмм, литр или штуку.', 'Avval kilogramm, litr yoki dona bo‘yicha eng arzonlari.'], 'pl.reset': ['Reset', 'Сбросить', 'Tozalash'], 'pl.none': ['Nothing matches these filters', 'По этим фильтрам ничего нет', 'Bu filtrlar bo‘yicha hech narsa yo‘q'], 'pl.noneD': ['Remove a filter or look for one of these.', 'Уберите фильтр или поищите что-нибудь из этого.', 'Filtrni olib tashlang yoki quyidagilardan birini qidiring.'],
@@ -102,5 +104,10 @@
     dairy: ['Сметана и творог', 'Smetana va tvorog'], mouthwash: ['Ополаскиватели для рта', 'Og‘iz chayqagichlar'], margarine: ['Маргарин и спред', 'Margarin va spred'], butter: ['Сливочное масло', 'Sariyog‘'], 'frozen-veg': ['Замороженные овощи', 'Muzlatilgan sabzavotlar'], 'soft-drink': ['Лимонады и напитки', 'Limonad va ichimliklar'],
     cocoa: ['Какао', 'Kakao'], ready: ['Готовая еда', 'Tayyor taomlar'], deodorant: ['Дезодоранты', 'Dezodorantlar'], bags: ['Пакеты', 'Paketlar'], seasoning: ['Приправы', 'Ziravor aralashmalari'], pastry: ['Круассаны и кексы', 'Kruassan va kekslar'],
     kvass: ['Квас', 'Kvas'], energy: ['Энергетики', 'Energetik ichimliklar'], cola: ['Кола', 'Kola'], 'corn-oil': ['Кукурузное масло', 'Makkajo‘xori yog‘i'], 'other-oil': ['Другие масла', 'Boshqa yog‘lar'], groats: ['Крупы и бобовые', 'Yormalar va dukkaklilar'], 'skin-care': ['Уход за кожей', 'Teri parvarishi']
+  });
+  // narxuz.org has no accounts at all: its texts do not mention the claude.ai copy
+  if (typeof location !== 'undefined' && !/claude/.test(location.hostname)) Object.assign(L.T, {
+    'acc2.lead': ['NARX has no sign-in of its own yet. Everything on this page is stored only in this browser.', 'Собственного входа у NARX пока нет. Всё на этой странице хранится только в этом браузере.', 'NARXning o‘z kirish tizimi hali yo‘q. Bu sahifadagi hamma narsa faqat shu brauzerda saqlanadi.'],
+    'sync.offD': ['Shopping lists are kept only in this browser. NARX does not have its own login yet, so they do not move to your other devices.', 'Списки покупок хранятся только в этом браузере. Собственного входа у NARX пока нет, поэтому на другие устройства они не переносятся.', 'Xarid ro‘yxatlari faqat shu brauzerda saqlanadi. NARXning o‘z kirish tizimi hali yo‘q, shuning uchun ular boshqa qurilmalarga o‘tmaydi.']
   });
 })();

@@ -256,6 +256,9 @@
     const h1 = hero.querySelector('h1');
     if (h1 && !hero.querySelector('.w-kicker')) h1.insertAdjacentHTML('beforebegin', '<p class="w-kicker">' + FLAKE + '<span data-i18n="win.kicker">' + N.esc(t('win.kicker')) + '</span>' +
       (N.nyGreet && N.nyGreet() ? '<span class="w-ny">' + N.esc(N.nyGreet()) + '</span>' : '') + '</p>');
+    // on a phone the countdown hangs beside the headline as a ball with a number, so the shop window starts higher
+    const c = N.nyCount && N.nyCount();
+    if (c) hero.insertAdjacentHTML('afterbegin', '<div class="w-day" role="img" aria-label="' + N.esc(N.nyGreet()) + '"><span class="w-swing">' + BALL('#CF2F3B', '#F7D27A', 0) + dayText(c) + '</span></div>');
     // baubles hanging on thin threads under the pine sprigs, swaying slowly
     hero.insertAdjacentHTML('afterbegin', BAUBLES('l') + BAUBLES('r'));
     queueShields();
@@ -264,11 +267,12 @@
   decorateHero();
 
   /* ------------------------------------------------- New Year details */
+  function dayText(c) { return '<b class="num' + (c.y ? ' yr' : '') + '">' + (c.y || c.n) + '</b>' + (c.y ? '' : '<small>' + N.esc(c.w) + '</small>'); }
   function BALL(c, c2, pat) {
     return '<svg viewBox="0 0 40 48" aria-hidden="true" focusable="false"><defs><radialGradient id="wbS' + pat + '" cx=".34" cy=".38" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs>' +
       '<path d="M17 4a3 3 0 0 1 6 0" fill="none" stroke="#C9A24C" stroke-width="1.6"/><rect x="14" y="4" width="12" height="7" rx="2" fill="#D9B45A"/><rect x="14" y="8.5" width="12" height="1.5" fill="#A9822F"/>' +
       '<circle cx="20" cy="28" r="17" fill="' + c + '"/>' +
-      (pat === 1 ? '<path d="M3.5 25Q20 33 36.5 25M3.6 31Q20 39 36.4 31" fill="none" stroke="' + c2 + '" stroke-width="2.2" opacity=".85"/>'
+      (!pat ? '' : pat === 1 ? '<path d="M3.5 25Q20 33 36.5 25M3.6 31Q20 39 36.4 31" fill="none" stroke="' + c2 + '" stroke-width="2.2" opacity=".85"/>'
         : pat === 2 ? '<g fill="' + c2 + '" opacity=".9"><circle cx="12" cy="22" r="2"/><circle cx="22" cy="18" r="1.6"/><circle cx="29" cy="27" r="2"/><circle cx="16" cy="33" r="1.6"/><circle cx="25" cy="37" r="2"/><circle cx="9" cy="30" r="1.3"/></g>'
         : '<path d="M20 16l2.2 6.8h7.1l-5.8 4.2 2.2 6.8-5.7-4.2-5.7 4.2 2.2-6.8-5.8-4.2h7.1z" fill="' + c2 + '" opacity=".85"/>') +
       '<circle cx="20" cy="28" r="17" fill="url(#wbS' + pat + ')"/><ellipse cx="13" cy="20" rx="4.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-35 13 20)"/></svg>';
@@ -319,6 +323,7 @@
   forest();
   function relabelNY() {
     document.querySelectorAll('.w-ny').forEach(e => { e.textContent = N.nyGreet ? N.nyGreet() : ''; });
+    const c = N.nyCount && N.nyCount(); if (c) document.querySelectorAll('.w-day').forEach(e => { e.setAttribute('aria-label', N.nyGreet()); const s = e.querySelector('small'); if (s) s.textContent = c.w; });
     document.querySelectorAll('.w-wish span').forEach(e => { e.textContent = wish(); });
   }
 

@@ -122,5 +122,17 @@
         'Я отвечаю только по данным NARX: цены и акции Korzinka, Makro, Baraka Market и Magnit, цена за единицу, сравнения, подбор под бюджет, как NARX собирает данные и как пользоваться сайтом. Я не оформляю заказы, а если информации нет в данных NARX, так и скажу и подскажу, как связаться с командой.',
         'Men faqat NARX ma’lumotlari asosida javob beraman: Korzinka, Makro, Baraka Market va Magnit narxlari va aksiyalari, birlik narxi, solishtirish, byudjetga mos tanlov, NARX ma’lumotni qanday yig‘ishi va saytdan foydalanish. Buyurtma bera olmayman; ma’lumot NARX’da bo‘lmasa, shuni aytaman va jamoa bilan bog‘lanishni taklif qilaman.'] }
   ];
+  // On claude.ai a signed-in visitor's lists are also kept in that account; on narxuz.org they live only in the browser, so the answers there say just that.
+  if (!/claude/.test(location.hostname)) {
+    const CUT = [
+      [' and, when NARX is opened on claude.ai while signed in, privately in that account', ''],
+      [', а если NARX открыт на claude.ai со входом в аккаунт — ещё и приватно в этом аккаунте', ''],
+      ['shu brauzerda, NARX claude.ai’da hisobga kirib ochilganda esa o‘sha hisobda ham maxfiy saqlanadi', 'shu brauzerda saqlanadi'],
+      [' too and, if you open NARX on claude.ai while signed in, also privately in that account so they follow you to other devices; nobody else can read them', ' too; nobody else can read them'],
+      [', а если открыть NARX на claude.ai со входом в аккаунт — ещё и приватно в этом аккаунте, чтобы они были доступны на других устройствах; никто другой их не видит', '; никто другой их не видит'],
+      [', NARX claude.ai’da hisobga kirib ochilsa esa boshqa qurilmalarda ham chiqishi uchun o‘sha hisobda maxfiy saqlanadi; ularni boshqa hech kim ko‘rmaydi', '; ularni boshqa hech kim ko‘rmaydi']
+    ];
+    C.FAQ.forEach(f => { f.a = f.a.map(x => CUT.reduce((v, [a, b]) => v.split(a).join(b), x)); });
+  }
   C.faq = id => C.FAQ.find(f => f.id === id);
 })();
