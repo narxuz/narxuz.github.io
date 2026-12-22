@@ -13,6 +13,11 @@
   /* ---------------- strings ---------------- */
   const T = {
     hello: ['Hi! I’m the NARX assistant. Ask me about grocery prices at Korzinka, Makro and Baraka Market, compare products, or find deals within your budget.', 'Здравствуйте! Я помощник NARX. Спросите о ценах на продукты в Korzinka, Makro и Baraka Market, сравните товары или подберите акции под ваш бюджет.', 'Salom! Men NARX yordamchisiman. Korzinka, Makro va Baraka Market’dagi oziq-ovqat narxlari haqida so‘rang, mahsulotlarni solishtiring yoki byudjetingizga mos aksiyalarni toping.'],
+    statAvg: ['Average price in Uzbekistan at markets and in shops, {m} (Statistics Agency):', 'Средняя цена по Узбекистану на рынках и в магазинах, {m} (Агентство статистики):', 'O‘zbekiston bo‘yicha bozor va do‘konlardagi o‘rtacha narx, {m} (Statistika agentligi):'],
+    statPrev: ['previous month', 'месяц назад', 'oldingi oy'],
+    statNote: ['This is a national average, not the price at a particular bazaar or shop. NARX does not collect Tashkent bazaar prices yet.', 'Это средняя цена по всей стране, а не цена конкретного базара или магазина. Цены базаров Ташкента NARX пока не собирает.', 'Bu butun mamlakat bo‘yicha o‘rtacha narx, aniq bozor yoki do‘kon narxi emas. NARX hozircha Toshkent bozorlari narxlarini yig‘mayapti.'],
+    statLine: ['National average ({m}): {v}', 'Средняя по стране ({m}): {v}', 'Mamlakat bo‘yicha o‘rtacha ({m}): {v}'],
+    statAll: ['See all official averages', 'Все официальные средние цены', 'Barcha rasmiy o‘rtacha narxlar'],
     bye: ['Goodbye! Prices change every week — come back any time.', 'До встречи! Цены меняются каждую неделю — заходите ещё.', 'Xayr! Narxlar har hafta o‘zgaradi — yana kiring.'],
     havas: ['Havas: {n} stores are on the NARX store map (locations from the chain’s own published list). NARX does not have Havas prices yet — there is no verified public price source we use, so I won’t guess them. NARX is not a Havas partner.', 'Havas: на карте магазинов NARX {n} точек (адреса из опубликованного списка сети). Цен Havas в NARX пока нет — проверенного открытого источника цен у нас нет, поэтому гадать не буду. NARX не является партнёром Havas.', 'Havas: NARX do‘konlar xaritasida {n} ta nuqta (manzillar tarmoq e’lon qilgan ro‘yxatdan). NARXda hozircha Havas narxlari yo‘q — tekshirilgan ochiq narx manbasi yo‘q, shuning uchun taxmin qilmayman. NARX Havas hamkori emas.'],
     havasMap: ['Open Havas stores on the map', 'Открыть магазины Havas на карте', 'Havas do‘konlarini xaritada ochish'],
@@ -100,7 +105,7 @@
     ui_send: ['Send', 'Отправить', 'Yuborish'],
     ui_close: ['Close assistant', 'Закрыть помощника', 'Yordamchini yopish'],
     ui_clear: ['New chat', 'Новый чат', 'Yangi suhbat'],
-    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 17 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 17 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 17 dek 2026 da tekshirilgan.'],
+    ui_note: ['Can’t place orders. Real prices: Korzinka, Makro and Baraka Market, checked 22 Dec 2026.', 'Не оформляет заказы. Реальные цены: Korzinka, Makro и Baraka Market, проверены 22 дек 2026.', 'Buyurtma bermaydi. Haqiqiy narxlar: Korzinka, Makro va Baraka Market, 22 dek 2026 da tekshirilgan.'],
     ui_thinking: ['Looking it up…', 'Ищу…', 'Qidiryapman…'],
     ui_claude: ['Use Claude for questions I can’t parse', 'Использовать Claude для сложных вопросов', 'Murakkab savollar uchun Claude’dan foydalanish'],
     ui_claudeErr: ['Claude isn’t available right now, so this answer uses NARX data directly.', 'Claude сейчас недоступен, поэтому ответ основан напрямую на данных NARX.', 'Claude hozir mavjud emas, shuning uchun javob to‘g‘ridan-to‘g‘ri NARX ma’lumotlariga asoslangan.'],
@@ -255,6 +260,34 @@
     toks.map(t => N.norm(t)).filter(t => t.length >= 3 && !/^\d/.test(t)).forEach(t => TYPE_IDX.forEach(([id, ws, heads, singles]) => { if (ws.some(w => hit(w, t))) out.add(id); if (heads.some(w => hit(w, t))) primary.add(id); if (singles.includes(t)) whole.add(id); }));
     return whole.size ? whole : primary.size ? primary : out;
   }
+  // ---- official national averages (Statistics Agency, js/stat-data.js): a reference for bazaar-type goods, never a store price
+  const STAT_RX = [
+    ['potatoes', /картош|картоф|kartosh|potato/], ['onions', /(^|\s)лук(\s|$|а|ом)|piyoz|onion/], ['carrots', /морков|sabzi|carrot/], ['cabbage', /капуст|karam|cabbage/],
+    ['tomatoes', /помидор|томат|pomidor|tomato/], ['cucumbers', /огур|bodring|cucumber/], ['peppers', /болгарск|перец сладк|qalampir|bell pepper/], ['eggplant', /баклажан|baqlajon|aubergine|eggplant/],
+    ['garlic', /чеснок|sarimsoq|garlic/], ['pumpkin', /тыкв|qovoq|pumpkin/], ['apples', /яблок|(^|\s)olma|apple/], ['pears', /груш|(^|\s)nok(\s|$|lar)|(^|\s)pears?(\s|$)/],
+    ['grapes', /виноград|(^|\s)uzum|grape/], ['lemons', /лимон|limon|lemon/], ['melon', /дын[яи]|qovun|(^|\s)melons?(\s|$)/], ['watermelon', /арбуз|tarvuz|watermelon/],
+    ['raisins', /кишмиш|изюм|mayiz|kishmish|raisin/], ['beef', /говяд|mol go.?sht|(^|\s)beef/], ['mutton', /баранин|qo.?y go.?sht|mutton|lamb/], ['poultry', /куриц|курин|птиц|tovuq|parranda|chicken|poultry/],
+    ['fish', /рыб[аыу]|(^|\s)baliq|(^|\s)fish/], ['milk', /молок|(^|\s)sut(\s|$|i)|(^|\s)milk/], ['eggs', /яйц|яиц|tuxum|(^|\s)eggs?(\s|$)/], ['butter', /сливочн|sariyog|(^|\s)butter/],
+    ['sunflower-oil', /подсолнечн|kungaboqar|sunflower/], ['cotton-oil', /хлопков|paxta yog|cotton/], ['rice', /(^|\s)рис(\s|$|а)|guruch|(^|\s)rice/], ['flour-top', /(^|\s)мук[аиу]|(^|\s)un(\s|$|i)|flour/],
+    ['bread', /хлеб|лепёшк|лепешк|(^|\s)non(\s|$|i)|bread/], ['sugar', /сахар|shakar|sugar/], ['beans', /фасол|loviya|(^|\s)beans?(\s|$)/], ['peas', /горох|no.?xat|(^|\s)peas(\s|$)/], ['mung', /(^|\s)маш(\s|$)|(^|\s)mosh|mung/]
+  ];
+  const BAZAAR_RX = /базар|рынок|рынке|рынк|bozor|bazaar|(^|\s)market|dehqon|деххан|дехкан|чорсу|chorsu|алайск|oloy/;
+  function statMatch(low) {
+    const ST = window.NARX_STAT; if (!ST) return [];
+    const ids = STAT_RX.filter(([, rx]) => rx.test(low)).map(([id]) => id);
+    if (ids.includes('flour-top')) ids.push('flour-first');
+    return ST.rows.filter(r => ids.includes(r[0]));
+  }
+  const MONS = { en: ['January','February','March','April','May','June','July','August','September','October','November','December'], ru: ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'], uz: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'] };
+  const statMonth = l => { const ST = window.NARX_STAT, [y, m] = ST.month.split('-').map(Number); return MONS[l][m - 1] + ' ' + y; };
+  const statUnit = (l, u) => ({ kg: ['per kg', 'за кг', 'kg uchun'], l: ['per litre', 'за литр', 'litr uchun'], '10pc': ['per 10 eggs', 'за 10 штук', '10 dona uchun'] })[u][LI[l]];
+  const statName = (l, r) => r[{ en: 1, ru: 2, uz: 3 }[l]];
+  function statBlock(l, rows) {
+    const ST = window.NARX_STAT;
+    return P('<b>' + esc(tt(l, 'statAvg', { m: statMonth(l) })) + '</b>') + '<ul class="as-list">' + rows.map(r => '<li>' + esc(statName(l, r)) + ' — <b>' + esc(N.fmt(r[6])) + ' ' + esc(N.t('cur')) + '</b> ' + esc(statUnit(l, r[4])) + ' <span class="as-m">(' + esc(tt(l, 'statPrev')) + ': ' + esc(N.fmt(r[5])) + ')</span></li>').join('') + '</ul>' +
+      P('<span class="as-m">' + esc(tt(l, 'statNote')) + ' <a href="' + esc(ST.url) + '" target="_blank" rel="noopener">siat.stat.uz</a> · <a href="#staples">' + esc(tt(l, 'statAll')) + '</a></span>');
+  }
+  const statLine = (l, rows) => rows.length ? P('<span class="as-m">' + esc(tt(l, 'statLine', { m: statMonth(l), v: rows.map(r => statName(l, r) + ' ' + N.fmt(r[6]) + ' ' + N.t('cur') + ' ' + statUnit(l, r[4])).join('; ') })) + ' · <a href="#staples">siat.stat.uz</a></span>') : '';
   function findProducts(pq, opts) {
     if (!BRAND_IDX) { BRAND_IDX = new Map(); N.products.forEach(p => { if (p.real && p.brand) BRAND_IDX.set(N.norm(p.brand), p.brand); }); }
     opts = opts || {};
@@ -480,6 +513,9 @@
     return left <= 1 ? tt(l, 'endsToday') : tt(l, 'daysLeft', { n: left });
   }
   function productAnswer(l, pq, refs, done, out, intents) {
+    const sm = statMatch(pq.low);
+    if (sm.length && BAZAAR_RX.test(pq.low)) return done('stat', statBlock(l, sm), chipsFor(l, ['f_deals']));
+    if (!sm.length && BAZAAR_RX.test(pq.low) && window.NARX_STAT) { const key = ['potatoes', 'onions', 'carrots', 'tomatoes', 'beef', 'mutton', 'poultry', 'eggs', 'milk', 'rice', 'sugar', 'sunflower-oil']; return done('stat', statBlock(l, window.NARX_STAT.rows.filter(r => key.includes(r[0]))), chipsFor(l, ['f_deals'])); }
     const fp = findProducts(pq);
     const shopping = intents.price || intents.cheapest || intents.where || intents.deals || intents.recommend || intents.compare || !!pq.budget;
     const top0 = (fp.real[0] || fp.demo[0]), brandHit = pq.toks.some(t => BRAND_IDX && BRAND_IDX.has(N.norm(t)));
@@ -497,6 +533,7 @@
       if (cats.length) return categoryAnswer(l, cats[0], pq, refs, done, out);
       const productLike = pq.toks.length && pq.toks.length <= 2 && !/[?？]/.test(pq.low);
       if (!(intents.price || intents.cheapest || intents.where || intents.deals || intents.recommend || productLike)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
+      if (sm.length) return done('stat', statBlock(l, sm), chipsFor(l, ['f_deals']));
       return done('notfound', P(esc(tt(l, 'notFound', { q: pq.query }))) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals', 'f_sources']));
     }
     if (!fp.real.length) { const p = fp.demo[0].p; out.ctx.focus = p.id; return done('demo', pre + productBlock(l, p, null, refs) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals'])); }
@@ -512,7 +549,7 @@
     out.ctx.list = ranked.rows.slice(0, 5).map(r => r.p.id); out.ctx.focus = out.ctx.list[0];
     const hq = fp.partial || pq.query; // after a widened search the header names what was actually searched
     const head = reals.length <= 3 ? tt(l, 'few', { q: hq }) : ranked.unit ? tt(l, 'many', { n: reals.length, q: hq, u: ranked.unit }) : tt(l, 'manyPack', { n: reals.length, q: hq });
-    return done('list', pre + P(esc(head)) + listBlock(l, ranked.rows, refs, 5) + (reals.length > 5 ? P(linkSearch(l, pq.query, reals.length)) : ''), chipsFor(l, ['f_add', 'f_deals']));
+    return done('list', pre + P(esc(head)) + listBlock(l, ranked.rows, refs, 5) + (reals.length > 5 ? P(linkSearch(l, pq.query, reals.length)) : '') + statLine(l, sm), chipsFor(l, ['f_add', 'f_deals']));
   }
   const linkSearch = (l, q, n) => '<a href="#products" data-pq="' + esc(q) + '">' + esc(tt(l, 'seeAll', { n })) + '</a>';
   function categoryAnswer(l, c, pq, refs, done, out) {

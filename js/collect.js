@@ -59,10 +59,19 @@
   const perLbl = it => it.id === 'eggs' ? t('u.10eggs') : it.u === 'pc' ? (it.id === 'toilet-paper' ? t('u.roll') : t('u.piece')) : it.u === 'kg' ? t('u.kg') : t('u.L');
   const showPU = (it, pu) => uzs(it.id === 'eggs' ? pu * 10 : pu) + ' / ' + perLbl(it);
 
+  // until shelf prices exist, the teaser shows the official national averages for a few staples — clearly labelled, never as a store price
+  function statTeaser() {
+    const ST = window.NARX_STAT, L = { en: 1, ru: 2, uz: 3 }[S.lang] || 2, ids = ['potatoes', 'onions', 'carrots', 'beef', 'eggs', 'milk'];
+    const unit = u => t(u === 'l' ? 'stx.perL' : u === '10pc' ? 'stx.per10' : 'stx.perKg');
+    const [y, mo] = ST.month.split('-').map(Number);
+    return '<div class="tiny muted" style="margin:8px 0 2px">' + esc(t('sb.statHead', { m: N.mon(mo - 1) + ' ' + y })) + '</div>' +
+      ids.map(id => ST.rows.find(r => r[0] === id)).filter(Boolean).map(r => '<div class="rl"><span>' + esc(r[L]) + '</span><span class="small"><b class="num">' + uzs(Math.round(r[6])) + '</b> <span class="tiny muted">' + unit(r[4]) + '</span></span></div>').join('');
+  }
   N.staplesTeaserHtml = function () {
     const T = N.stapleTable(), n = T.stores.length, priced = Object.keys(T.cells).length;
     return '<div class="receipt"><div class="row between"><b>' + t('sb.title') + '</b><span class="chip ' + (n ? 'verified' : 'plain') + '">' + (n ? t('sb.storesN', { n }) : t('sb.notYet')) + '</span></div>' +
-      SP.items.slice(0, 6).map(it => { const best = T.stores.map(x => T.cells[it.id + '|' + x.s.id]).filter(Boolean).sort((a, b) => a.pu - b.pu)[0]; return '<div class="rl"><span>' + esc(tx(it.name)) + '</span><span class="tiny muted">' + (best ? esc(showPU(it, best.pu)) : esc(t('sb.noPrice'))) + '</span></div>'; }).join('') +
+      (!priced && window.NARX_STAT ? statTeaser() :
+      SP.items.slice(0, 6).map(it => { const best = T.stores.map(x => T.cells[it.id + '|' + x.s.id]).filter(Boolean).sort((a, b) => a.pu - b.pu)[0]; return '<div class="rl"><span>' + esc(tx(it.name)) + '</span><span class="tiny muted">' + (best ? esc(showPU(it, best.pu)) : esc(t('sb.noPrice'))) + '</span></div>'; }).join('')) +
       '<p class="tiny muted" style="margin-top:10px">' + esc(t('sb.teaser', { n: SP.items.length, k: priced })) + '</p><p style="margin-top:12px"><a class="btn sm" href="#staples">' + t('sb.open') + '</a></p></div>';
   };
 
@@ -110,10 +119,11 @@
 .st-list{columns:2 260px;gap:24px}.st-list li{break-inside:avoid;margin-bottom:8px}</style>
 <header class="stack-m"><span class="kicker">${t('sb.kicker')}</span><h1>${t('sb.title')}</h1><p class="lead muted" style="max-width:70ch">${t('sb.lead', { n: SP.items.length })}</p></header>
 ${body}
+${stores.length ? '' : N.statHtml()}
 <section class="stack-m" aria-labelledby="stList"><h2 id="stList" class="h3">${t('sb.listT', { n: SP.items.length })}</h2><p class="muted small">${t('sb.listD')}</p>
 ${groups.map(g => '<h3 class="small" style="margin-top:12px">' + esc(tx(g.name)) + '</h3><ul class="st-list">' + SP.items.filter(it => it.g === g.id).map(it => '<li><b>' + esc(tx(it.name)) + '</b> — <span class="muted small">' + esc(tx(it.spec)) + '</span>' + (it.rule === 'brand' ? ' <span class="chip plain">' + t('cl.ruleBrand') + '</span>' : '') + '</li>').join('') + '</ul>').join('')}
 </section>
-${N.statHtml()}
+${stores.length ? N.statHtml() : ''}
 <p class="small"><a href="#collect">${t('sb.teamLink')}</a></p>
 </div>`);
   };
