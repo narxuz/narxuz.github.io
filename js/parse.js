@@ -41,7 +41,10 @@
   P.parseSize = function (str, opt) {
     opt = opt || {};
     if (!str) return null;
-    let s = String(str).toLowerCase().replace(/ /g, ' ');
+    let s = String(str).toLowerCase().replace(/ /g, ' ')
+      // "5 шт × 40 г", "25 пак. × 2 г" → "5×40 г"; "8 рулонов", "72 пакетика", "20 пирамидок" → pieces
+      .replace(/(\d+)\s*(?:шт|пак|уп|пакетик(?:ов|а)?|пирамид(?:ок|ки)|dona|ta|paket|qadoq)\.?\s*[×xх*]\s*(?=\d)/g, '$1×')
+      .replace(/(\d+)\s*(?:рулон(?:а|ов)?|пакетик(?:ов|а)?|пирамид(?:ок|ки)|таблет(?:ок|ки)|листов|капсул|конверт(?:ов|а)|пак\.?)(?![а-яёa-z])/g, '$1 шт');
     let approx = false;
     s = s.replace(/±\s*\d+\s*(гр|г|gr|g)\.?/g, () => { approx = true; return ''; });
     let m;
@@ -49,7 +52,7 @@
     const bundle = new RegExp('(?<!\\d)(?<!\\d[.,])(\\d+)\\s*\\+\\s*(\\d+)\\s*,?\\s*' + NUM_RE + '\\s*' + UNIT_RE + '(?![a-zа-я])', 'g');
     let last = null;
     const spans = []; // text already consumed by a bundle / multipack
-    while ((m = bundle.exec(s))) { const c = +m[1] + +m[2], e = unitOf(m[4], toNum(m[3])); spans.push([m.index, m.index + m[0].length]); last = { qty: round3(c * e.qty), unit: e.unit, count: c, each: e.qty, kind: 'bundle', idx: m.index }; }
+    while ((m = bundle.exec(s))) { const c = +m[1] + +m[2], e = unitOf(m[4], toNum(m[3])); spans.push([m.index, m.index + m[0].length]); const total = e.unit === 'g' && e.qty >= 250 && c > 2; /* "4+1, 350 г": the weight of the whole set */ last = { qty: total ? e.qty : round3(c * e.qty), unit: e.unit, count: c, each: total ? round3(e.qty / c) : e.qty, kind: 'bundle', idx: m.index }; }
     // multipack "3х50г", "100*2г"
     const multi = new RegExp('(?<!\\d)(?<!\\d[.,])(\\d+)\\s*[xх×*]\\s*' + NUM_RE + '\\s*' + UNIT_RE + '(?![a-zа-я])', 'g');
     while ((m = multi.exec(s))) { const c = +m[1], e = unitOf(m[3], toNum(m[2])); if (spans.some(([a, b]) => m.index >= a && m.index < b)) continue; spans.push([m.index, m.index + m[0].length]); if (!last || m.index > last.idx) last = { qty: round3(c * e.qty), unit: e.unit, count: c, each: e.qty, kind: 'multi', idx: m.index }; }
@@ -123,23 +126,60 @@
   /* ---------- brands (longest first; matched on the Russian and Uzbek titles) ---------- */
   const BRANDS = [
     ['Jacobs Monarch', /jacobs monarch/], ['Jacobs', /jacobs/], ['Carte Noire', /carte noire/], ['Nescafe', /nescaf/], ['Greenfield', /greenfield/], ['Piala', /piala/], ['Bayce', /bayce/], ['Flecha', /flecha/],
-    ['Musaffo', /musaffo(?![a-z‘'])/], ['Mif', /«миф»|(^|[^a-z])mif\s/], ['Danone', /danone/], ['Danissimo', /даниссимо|danissim/], ['Actimel', /actimel/], ['Fruttis', /fruttis/], ['Nezhny', /нежный/], ['Essi', /essi/], ['Ne Moloko', /ne moloko/],
+    ['Musaffo', /musaffo(?![a-z‘'])/], ['Mif', /«миф»|(^|[^a-z])mif\s/], ['Danone', /danone/], ['Danissimo', /даниссимо|danissim/], ['Actimel', /actimel/], ['Fruttis', /fruttis/], ['Campina', /campina/], ['Nezhny', /(?<![а-яё])нежный(?![а-яё])/], ['Essi', /(?<![a-z])essi(?![a-z])/], ['Ne Moloko', /ne moloko/],
     ['Hochland', /hochland/], ['Ile de France', /ile de france/], ['Oltermanni', /oltermanni/], ['Unagrande', /unagrande/], ['KOMO', /комо/], ['Kalleh', /kalleh/], ['Lattico', /lattico/], ['Alpenland', /alpenland/], ['Danfor', /danfor/],
     ['Asl Baraka', /asl baraka/], ['Rozmetov', /rozmetov|ruzmetov|розметов/], ['Sherin', /sherin/], ['Andalus', /andalus/], ['Chickodelli', /chickodelli/],
     ['Ritter Sport', /ritter sport/], ['Lindt', /lindt|lind blanc/], ['Merci', /merci/], ['Alpen Gold', /alpen gold/], ['Max Fun', /max fun/], ['Roshen', /roshen/], ['Nuts', /\bnuts\b/], ['Nestle', /nestle/], ['Rossiya', /шоколад[^,]* россия|россия,|россия шок/],
     ['Alyonka', /аленка|алёнка|alyonka/], ['Albeni', /albeni/], ['Geisha', /geisha/], ['Komilfo', /комильфо|komilfo/], ['Tangesir', /tangesir/], ['Rot Front', /ротфронт|рот фронт|rotfront/], ['Zolotoy klyuchik', /золотой ключик/], ['Kis-kis', /кис-кис|kis-kis/],
     ['Halley', /halley/], ['Biscolata', /biscolata/], ['Two Bite', /two bite/], ['Crafers', /crafers/], ['Lovita', /lovita/], ['McVitie\'s', /mcvitie/], ['Ulker', /ulker|ülker/], ['Zarqand', /zarqand/], ['Yashkino', /яшкино/], ['TUC', /\btuc\b|tuс/],
-    ['Lay\'s', /lay'?s|lays/], ['Cheers', /cheers/], ['Flavis', /flavis/], ['Chernogolovka', /черноголовка|chernogolovka/], ['Montella', /montella/], ['Tropic', /tropic/], ['Borjomi', /borjomi/], ['Flash', /flash/], ['1371 Tashkent', /1371 tashkent/],
-    ['Heinz', /heinz/], ['Bonduelle', /bonduelle/], ['Dole', /dole/], ['ITLV', /itlv/], ['Olivyez', /оливьез|olivyez/], ['3 Zhelaniya', /3 желания|3 jelaniya/], ['Maselko', /maselko/], ['Baltic Gold', /baltic gold/], ['Balt Bereg', /балт берег|(?<![a-zа-яё])бб(?![a-zа-яё])|\bbb\b/], ['Vici', /vici/], ['Fish & More', /fish&more|fish & more/], ['VK', /(?<![a-zа-яё])вк(?![a-zа-яё])/], ['Alekseevskoe', /алексеевское/], ['Zayka', /зайка/],
+    ['Lay\'s', /(?<![a-z])lay['’]?s(?![a-z])/], ['Cheers', /cheers/], ['Flavis', /flavis/], ['Chernogolovka', /черноголовка|chernogolovka/], ['Montella', /montella/], ['Tropic', /tropic/], ['Borjomi', /borjomi/], ['Flash', /flash/], ['1371 Tashkent', /1371 tashkent/],
+    ['Heinz', /heinz/], ['Bonduelle', /bonduelle/], ['Dole', /(?<![a-z])dole(?![a-z])/], ['ITLV', /itlv/], ['Olivyez', /оливьез|olivyez|oliv['’]?ez/], ['3 Zhelaniya', /3 желания|3 jelaniya/], ['Maselko', /maselko/], ['Baltic Gold', /baltic gold/], ['Balt Bereg', /балт берег|(?<![a-zа-яё])бб(?![a-zа-яё])|\bbb\b/], ['Vici', /vici/], ['Fish & More', /fish&more|fish & more/], ['VK', /(?<![a-zа-яё])вк(?![a-zа-яё])/], ['Alekseevskoe', /алексеевское/], ['Zayka', /зайка/],
     ['Kent', /\bkent\b/], ['Uvelka', /увелка|uvelka/], ['Korona', /корона|korona/], ['Makfa', /макфа|makfa/], ['Lyubyatovo', /любятово|lyubyatovo/], ['Granola', /granola/], ['Relax', /relax/], ['Unicorn', /unicorn/], ['Monterra', /monterra/], ['Popys', /popys/],
     ['FrutoNyanya', /фрутоняня|frutonyanya/], ['Kabrita', /kabrita/], ['Nutrilak', /nutrilak/], ['Vinni', /винни|vinni/], ['Huggies', /huggies/], ['Moony', /moony/],
     ['Kotex', /kotex/], ['Bella', /bella/], ['Carefree', /carefree/], ['Colgate', /colgate/], ['Splat', /splat/], ['Reach', /reach/], ['Palmolive', /palmolive/], ['Fa', /\bfa\b/], ['Gliss', /gliss/], ['Aura', /\baura\b/], ['Synergetic', /synergetic/],
     ['Persil', /persil/], ['Perwoll', /perwoll/], ['Ariel', /ariel/], ['Mif', /(?<![a-zа-яё])миф(?![a-zа-яё])|\bmif\b/], ['Mayeri', /mayeri/], ['Eco Tab', /eco tab/], ['Bref', /bref/], ['Pril', /pril/], ['Zewa', /zewa/], ['Mr. Muscle', /mr\.? muscle/], ['Tualetny Utyonok', /туалетный утёнок|туалетный утенок|utyonok/], ['Glade', /glade/], ['By Provence', /by provence/], ['Azelit', /azelit/],
     ['Kissa', /kissa/], ['Iz Korzinki', /из корзинки|iz korzinki/], ['365 kun', /365 ?kun/]
   ];
+  // Second list, added 22 Dec 2026 with the Magnit catalogue. [name shown, pattern on the lowercase title]; w() = whole word(s), Latin or Cyrillic.
+  const w = src => new RegExp('(?<![a-zа-яёўқғҳçğışöüé0-9])(?:' + src + ')(?![a-zа-яёўқғҳçğışöüé])');
+  const BRANDS2 = [
+    // dairy, eggs, cheese
+    ['Dobroe Derevenskoe Utro', /добр(?:ое|\.)\s*дерев|доброе дерево|dobroe derevenskoe/], ['Prostokvashino', /простоквашино|prostokvashino/], ['Savushkin', /савушкин|savushkin/], ['Selo Zelyonoe', /село зел[её]ное|selo zel/], ['Minskaya Marka', /минская марка|minskaya marka/],
+    ['Lactel', w('lactel')], ['Pure Milk', /pure milky?/], ['Valio', w('valio')], ['Lurpak', w('lurpak')], ['President', w('president')], ['Brest-Litovsk', /брест-литовск|brest-litovsk/], ['Belebeevsky', /белебеевск|belebe/], ['Belaya Vezha', /белая вежа|belaya vezha/],
+    ['Viola', w('viola')], ['Almette', w('almette')], ['Pinar', w('p[ıi]nar')], ['Puck', w('puck')], ['Fol Epi', w('fol epi')], ['Käserei', /k[aä]serei|(?<![a-z])kaser(?![a-z])/], ['Emborg', w('emborg')], ['Ehrmann', w('ehrmann')], ['Frima', w('frima')], ['Mari', w('mari')], ['Suteevo', w('suteevo')],
+    ['Toptyzhka', /топтыжка|toptyzhka/], ['Korovka iz Korenovki', /коровка из кореновки|korovka iz korenovki/], ['Rastishka', /растишка|rastishka/], ['Activia', w('activia')], ['Epica', w('epica')], ['Exponenta', w('exponenta')], ['Nemoloko', /немолоко|nemoloko/], ['Green Milk', w('green milk')], ['Alpro', w('alpro')], ['Binggrae', w('binggrae')], ['Moemore', w('moemore')], ['Germanto', w('germanto')], ['Belovezhskie', /беловежск/], ['Alsafi', w('alsafi')], ['Bisyor', w('bisyor')], ['Milkur', w('milkur')],
+    // water and drinks
+    ['Chortoq', /chortoq|чорто[қк]/], ['Hydrolife', w('hydrolife')], ['Blanc Bleu', w('blanc bleu')], ['Tassay', w('tassay')], ['Bonaqua', w('bon ?aqua')], ['Evian', w('evian')], ['Galvanina', w('galvanina')], ['Nabeghlavi', w('nabeghlavi')], ['Karlovy Vary', w('karlovy vary')], ['Family', w('family')],
+    ['Coca-Cola', /coca[- ]?cola|кока[- ]?кола/], ['Pepsi', w('pepsi')], ['Fanta', w('fanta')], ['Sprite', w('sprite')], ['Mirinda', w('mirinda')], ['7UP', w('7 ?up')], ['Schweppes', w('schweppes')], ['Adrenaline', w('adrenaline')], ['Gorilla', w('gorilla')], ['Red Bull', w('red bull')], ['Dizzy', w('dizzy')], ['Moxito', w('moxito')], ['Natakhtari', /natakhtari|натахтари/], ['Lidsky', /лидский|lidskiy/], ['Ochakovsky', /очаковский|ochakov/],
+    ['Fuse Tea', w('fuse ?tea')], ['Arktea', w('arktea')], ['Ays Tea', w('ays tea')], ['Lipton', w('lipton')], ['Crystal Berry', w('crystal berry')], ['Shatoot', w('shatoot')], ['Laymon Fresh', w('laymon fresh')], ['Jaguar', w('jaguar')], ['Be Fresh', w('be fresh|b-fresh')], ['Yippy', w('yippy')], ['Rootz', w('rootz')], ['Swell', w('swell')], ['18+', /напиток 18\+|18\+ (?:energy|energetik)/],
+    ['Rich', w('rich')], ['Dobry', w('добрый|dobry|dobriy')], ['Sochnaya Dolina', /сочная долина|sochnaya dolina/], ['Viko', w('viko')], ['Bliss', w('bliss')], ['Sady Pridonya', /сады придонья|sady pridon/], ['Asil', w('asil')], ['Gardi', w('gardi')], ['Meva', w('meva')], ['Ermak', w('ermak|ермак')], ['J7', w('j7')], ['Moya Semya', /моя семья|moya semya/], ['Dena', w('dena')], ['Cappy', w('cappy')],
+    // snacks and sweets
+    ['Milka', w('milka')], ['KitKat', w('kit ?kat')], ['Kinder', /kinder|(?<![а-я])киндер/], ['Ferrero Rocher', /ferrero rocher/], ['Ferrero', w('ferrero')], ['Raffaello', w('raffaello')], ['Toffifee', w('toffifee')], ['Nutella', w('nutella')], ['Twix', w('twix')], ['Bounty', w('bounty')], ['Snickers', w('snickers')], ['Mars', w('mars')], ['Picnic', w('picnic')], ['M&M\'s', /m&m/], ['Skittles', w('skittles')], ['Haribo', w('haribo')], ['Mentos', w('mentos')], ['Tic Tac', w('tic ?tac')], ['Chupa Chups', w('chupa chups')], ['Orbit', w('orbit')], ['Dirol', w('dirol')], ['Mamba', w('mamba')], ['Sula', w('sula')],
+    ['Babaevsky', /бабаевск|babaevsk/], ['Pobeda', w('победа|pobeda')], ['Millennium', w('millenn?ium')], ['Socado', w('socado')], ['Bolci', w('bolci')], ['Rakhat', w('рахат|raxat|rakhat')], ['Yubileynoe', /юбилейное|yubiley/], ['Oreo', w('oreo')], ['Barni', w('барни|barni')], ['Orion', w('orion')], ['Lotte', w('lotte')], ['Baker House', w('baker house')], ['Taste', w('taste')], ['Fazer', /fazer/], ['Lambertz', w('lambertz')], ['Langnese', w('langnese')], ['Darbo', w('darbo')], ['Schwartau', w('schwartau')], ['Snaq Fabriq', w('snaq fabriq')], ['Mexxi', w('mexxi')], ['Lyubimov', w('lyubimov')], ['Ozmo', w('ozmo')], ['Korovka', w('коровка|korovka')],
+    ['Pringles', w('pringles')], ['Flint', w('flint')], ['Slastena', w('slastena')], ['Zdorovo', w('здорово')], ['Saber', w('saber')], ['Djinn', w('djinn')], ['Mega', w('mega')], ['Felicita', w('felicita')], ['Zdorovoe Menyu', /здоровое меню/], ['Soyuzpishcheprom', /союзпищепром/],
+    // pantry
+    ['Barilla', w('barilla')], ['Filiz', w('filiz')], ['Grand Pasta', w('grand pasta')], ['Molto Buono', w('molto buono')], ['Dalla Costa', w('dalla costa')], ['Sen Soy', w('sen soy')], ['Doshirak', w('doshirak')], ['Rollton', w('rollton')], ['Samyang', w('samyang')], ['Nongshim', w('nongshim')], ['Hot Lunch', w('hot lunch')], ['Altin Dan', w('altin dan')], ['Dr. Bakers', /dr\.? ?bakers/], ['BakerDream', w('bakerdream')], ['Kudesnitsa', /кудесница/],
+    ['Spice Expert', w('spice expert')], ['Kotanyi', w('kotanyi')], ['Maggi', w('maggi')], ['Suntat', w('suntat')], ['Tat', w('tat')], ['Tanho', w('tanho')], ['Kubanochka', /кубаночка/], ['Oleina', /олейна/], ['Shchedroe Leto', /щедрое лето/], ['Avedov', w('avedov')], ['Altero', w('altero')], ['Golden Corn', w('golden corn')], ['Ideal', w('ideal')], ['Borges', w('borges')], ['Monini', w('monini')], ['Abril', w('abril')], ['Coopoliva', w('coopoliva')], ['Iberica', w('iberica')], ['Maestro', w('maestro')], ['Picasso', w('picasso')],
+    ['Zulya', w('zulya')], ['Marinelle', w('marinelle')], ['FoodMaxx', w('food ?maxx?')], ['Lorado', w('lorado')], ['Mikado', w('mikado')], ['Veranda', w('veranda')], ['Greenelle', w('greenelle')], ['Dyadya Vanya', /дядя ваня|dyadya vanya/], ['Mutti', w('mutti')], ['Olymp', w('olymp')], ['Pikanta', /пиканта/], ['Baltimor', w('baltimor')], ['Makheev', /махеев|ma[kx]h?eev/], ['Calve', w('calve')], ['Monarch', w('monarch')],
+    ['Kaija', w('kaija')], ['Riga Gold', /riga gold/], ['Bars', w('bars|барс')], ['Brivais', w('brivais')], ['Za Rodinu', /за родину/], ['Santa Bremor', w('santa bremor')], ['Fortuna', w('fortuna')], ['Dobroflot', /доброфлот/], ['Meridian', /меридиан/], ['Vand Food', w('vand food')], ['Putina', w('путина')], ['Sagban', w('sagban')], ['To‘xtaniyoz', /тo'htaniyoz|тo'xtaniyoz|to.?xtaniyoz|(?<![а-я])то_|(?<![a-zа-я])то (?:с\/к|дел)/], ['Delicates', w('delicates')], ['Marmaks', w('marmaks')], ['Voinskaya', /воинская/], ['Dar Vostoka', /дар востока/],
+    ['Fabrika Sol', /фабрика соль/], ['Novasweet', w('novasweet')], ['Russky Produkt', /русский продукт/], ['Yasno Solnyshko', /ясно солнышко/], ['Tsar', /«царь»/], ['Minutka', w('минутка')], ['Passim', w('passim')], ['Aleyka', w('алейка')], ['Omega', w('omega')], ['Herbion', w('herbion')], ['Zomin', w('zomin')], ['Uvelka', /увелка/],
+    // tea, coffee, cocoa
+    ['Ahmad Tea', w('ahmad(?: tea)?')], ['Curtis', w('curtis')], ['Tess', w('tess')], ['MacCoffee', w('maccoffee')], ['Egoiste', w('egoiste')], ['Barista', w('barista')], ['Bushido', w('bushido')], ['Lavazza', w('lavazza')], ['Mövenpick', w('m[oö]venpick')], ['Today', w('today')], ['Kurukahveci', w('kurukahveci')], ['Davidoff', w('davidoff')], ['Costa', w('costa')], ['Segafredo', w('segafredo')], ['Milo', w('milo')], ['Nesquik', w('nesquik')], ['Elza', w('elza')],
+    // baby and pets
+    ['Agusha', /агуша|agusha/], ['Bellakt', w('bellakt')], ['Humana', w('humana')], ['Friso', w('friso(?:lac)?')], ['NAN', w('nan')], ['Bübchen', w('b[uü]bchen')], ['Lalaku', w('lalaku')], ['Kippers', w('kippers')], ['Copum', w('copum')], ['Pampers', w('pampers')], ['Johnson\'s', w('johnson.?s')], ['Felix', w('felix')], ['Darling', /дарлинг|(?<![a-z])darling/], ['Miratorg', /мираторг|miratorg/], ['Whiskas', w('whiskas')], ['Friskies', w('friskies')],
+    // home
+    ['Fairy', w('fairy')], ['Domestos', w('domestos')], ['Cif', w('cif')], ['Vanish', w('vanish')], ['Vernel', w('vernel')], ['Downy', w('downy')], ['Air Wick', w('air wick')], ['Grass', w('grass')], ['Crystal', w('crystal')], ['Chistin', /чистин/], ['Bolshaya Stirka', /большая стирка/], ['Losk', w('losk')], ['Finish', w('finish')], ['Calgon', w('calgon')], ['Loreva', w('loreva')], ['Crispi', w('crispi')], ['Wellnax', w('wellnax')], ['Pemolux', w('pemolux')], ['Sanita', w('sanita')], ['Symphony', w('symphony')], ['Somat', w('somat')], ['Sunlight', w('sunlight')], ['Papia', w('papia')], ['Selen', w('selen')], ['Polo', w('polo')], ['Zaina', w('zaina')], ['Elma', w('elma')], ['Familia', w('familia')],
+    // body and hair care
+    ['Old Spice', w('old spice')], ['Nivea', w('nivea')], ['Dove', w('dove')], ['Rexona', w('rexona')], ['Axe', w('axe')], ['Gillette', w('gillette')], ['Elseve', w('elseve')], ['L\'Oréal', /l['’]?or[eé]al/], ['Garnier', w('garnier')], ['Pantene', w('pantene')], ['Head & Shoulders', /head ?& ?shoulders/], ['Schauma', w('schauma')], ['Kerasys', w('kerasys')], ['Syoss', w('syoss')], ['Always', w('always')], ['Discreet', w('discreet')], ['Naturella', w('naturella')], ['Femini', w('femini')], ['Protex', w('protex')], ['Duru', w('duru')], ['Sensodyne', w('sensodyne')], ['Marvis', w('marvis')], ['Biomed', w('biomed')], ['Blend-a-med', /blend-?a-?med/], ['Oral-B', w('oral-?b')], ['BIC', w('bic')], ['Arko', w('arko')], ['Deonica', w('deonica')], ['Mitchum', w('mitchum')], ['Clear', w('clear')], ['Camay', w('camay')], ['Safeguard', w('safeguard')], ['My Muse', w('my muse')],
+    // others seen in the catalogues
+    ['Zhokey', w('жокей|jokey|zhokey')], ['Jardin', w('jardin')], ['Kuntsevo', /кунцево/], ['Slavyanka', /славянка/], ['Konti', w('konti|bonjour')], ['Pure Love', w('pure love')], ['Moy Khleb', /мой хлеб/], ['Shah Gold', w('shah gold')], ['Printsessa Yava', /принцесса ява/], ['Printsessa Nuri', /принцесса нури/], ['Salom', w('salom')], ['Makiz', w('makiz')], ['Appetito', w('appetito')], ['Plavych', w('плавыч')], ['Parvoz', w('parvoz')], ['7Days', w('7 ?days')], ['Crack-It', /crack-?it/], ['Choco Break', w('choco break')], ['Malbi', w('malbi')], ['Alokozay', w('alokozay')], ['Nestogen', w('nestogen')], ['Bondi', /бонди|(?<![a-z])bondi/], ['Prokhvost', /pro[хx]вост/], ['Master Syrovar', /мастер сыровар/], ['Slivochnye Berega', /сливочные берега/], ['Pampushka', /пампушка/], ['Yupqa', w('yupqa')], ['Chaykovsky', /чайковский/], ['Balton', w('balton')], ['MB', /(?<![a-z])mb(?: |_)/]
+  ];
+  // Baraka Market writes the country of origin in capitals at the end of the name: it is not a brand ("РОССИЯ" ≠ the «Россия» chocolate)
+  const ORIGIN = /\s(?:РОССИЯ|КАЗАХСТАН|УКРАИНА|ПОЛЬША|ТУРЦИЯ|УЗБЕКИСТАН|ЛИТВА|ЛАТВИЯ|КИТАЙ|ГЕРМАНИЯ|ИТАЛИЯ|ВЕНГРИЯ|БЕЛАРУСЬ|БЕЛОРУССИЯ|ГРУЗИЯ|ВЬЕТНАМ|ФРАНЦИЯ|ИСПАНИЯ|ИНДИЯ|ИРАН|ОБЪЕДИНЕННЫЕ АРАБСКИЕ ЭМИРАТЫ)\s*$/;
   P.brandOf = function (ru, uz) {
-    const s = (String(ru || '') + ' | ' + String(uz || '')).toLowerCase().replace(/_/g, ' ');
+    const s = (String(ru || '').replace(ORIGIN, '') + ' | ' + String(uz || '')).toLowerCase().replace(/_/g, ' ');
     for (const [b, re] of BRANDS) if (re.test(s)) return b;
+    for (const [b, re] of BRANDS2) if (re.test(s)) return b;
     return null;
   };
   P.PRIVATE_LABELS = { 'Iz Korzinki': 'korzinka', '365 kun': 'korzinka' };
@@ -148,74 +188,160 @@
   // [type, regex on lowercase RU+UZ title, category, art family, English label]
   const TYPES = [
     ['nappies', /подгуз|трусики|taglik|trusik/, 'diapers', 'nappy', 'Nappies'],
-    ['formula', /смесь молочн|сухой молочный|nutrilak/, 'baby-food', 'tin', 'Infant formula'],
-    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)|фруктовое пюре|бегемотик|пюре дет|агуша|agusha/, 'baby-food', 'babyjar', 'Baby food'],
-    ['wipes', /влаж\.?\s*салфет|nam salfetka/, 'hygiene', 'pads', 'Wet wipes'],
+    ['laundry', /капсулы для стирк/, 'laundry', 'laundry', 'Laundry', true],
+    ['dishwasher', /ополаскиватель (?:для посуд|finish)/, 'cleaning', 'dish', 'Dishwasher products', true],
+    ['wipes', /влажн[а-я]* (?:салфет|полотен)|салфетки влажн/, 'hygiene', 'pads', 'Wet wipes', true],
+    ['soap', /мыло/, 'hygiene', 'soap', 'Soap', true],
+    ['mouthwash', /ополаскиватель (?:для (?:полости )?рта|полости)/, 'hygiene', 'toothpaste', 'Mouthwash', true],
+    ['shampoo', /^ (?:детск[а-я]* )?шампунь(?! для ковр)/, 'cosmetics', 'shampoo', 'Shampoo', true],
+    ['pastry', /^ (?:мини-?)?круассан/, 'biscuits', 'biscuit', 'Pastries', true],
+    ['chips', /^ (?:картофельн[а-я]* )?(?:чипсы|стиксы)/, 'snacks', 'chips', 'Crisps', true],
+    ['marmalade', /^ (?:жевательн[а-я]* )?мармелад/, 'sweets', 'sweets', 'Jelly sweets', true],
+    ['canned', /вишня коктейльн|(?:груша|персики|абрикосы|ананас[а-я]*) (?:консерв|в сироп|mikado|lorado)|томаты[^|]*в (?:томатном|соусе)/, 'canned', 'jar', 'Canned food', true],
+    ['cleaner', /крем чистящ|(?:крем|кр)[ .]*(?:унив|чист)[^|]*sanita|sanita[^|]*крем|антиналет|блок[а-я]* для (?:унит|туал)/, 'cleaning', 'dish', 'Cleaning', true],
+    ['margarine', /маргарин|^ спред/, 'dairy', 'butter', 'Margarine and spreads', true],
+    ['frozen-veg', /(?:овощи|смесь овощн)[^|]*заморож/, 'frozen', 'box', 'Frozen vegetables', true],
+    ['sausage', /рулет (?:из (?:мяс|говяд|птиц)|курин)|куриный деликатес|окорочка[^|]*копч|крылышки sherin/, 'sausages', 'sausage', 'Sausages and deli meat', true],
+    ['nut-spread', /паста (?:кунжутн|из кешью|[^,|]*арахисов)/, 'sweets', 'jar', 'Nut and chocolate spreads', true],
+    ['ready', /пюре картофельн|картофельное пюре/, 'ready', 'box', 'Ready meals and salads', true],
+    ['groats', /кускус/, 'grains', 'buckwheat', 'Groats and pulses', true],
+    ['formula', /смесь бибиколь/, 'baby-food', 'tin', 'Infant formula', true],
+    ['cream', /сливки сухие|сухие сливки/, 'dairy', 'milk', 'Cream', true],
+    ['biscuits', /(?:вафл|печень)[^|]*сгущ/, 'biscuits', 'biscuit', 'Biscuits', true],
+    ['ketchup', /кетчуп/, 'sauces', 'sauce', 'Ketchup and tomato paste', true],
+    ['toothbrush', /зубн[а-я]* щ[её]тк/, 'hygiene', 'toothpaste', 'Toothbrush', true],
+    ['toothpaste', /зубная паста/, 'hygiene', 'toothpaste', 'Toothpaste', true],
+    ['shampoo', /шампунь детск/, 'cosmetics', 'shampoo', 'Shampoo', true],
+    ['porridge', /сухой завтрак|готовый завтрак|хлопья[^|]*детск/, 'cereal', 'cereal', 'Porridge and cereal', true],
+    ['coffee', /maccoffee/, 'coffee', 'coffee', 'Coffee', true],
+    ['sauce', /соус соев/, 'sauces', 'sauce', 'Sauces', true],
+    ['popcorn', /кукурузные подушечки/, 'snacks', 'chips', 'Savoury snacks', true],
+    ['nuts', /суш[её]н[а-я]* (?:манго|банан|яблок|фрукт)/, 'snacks', 'nuts', 'Nuts, seeds and dried fruit', true],
+    ['nut-spread', /crema al pistacchio/, 'sweets', 'jar', 'Nut and chocolate spreads', true],
+    ['pickles', /виноградные листья/, 'canned', 'jar', 'Pickles', true],
+    ['canned', /кабачки в/, 'canned', 'jar', 'Canned food', true],
+    ['cakes', /донат/, 'biscuits', 'cake', 'Cakes', true],
+    ['laundry', /удалитель запаха/, 'laundry', 'laundry', 'Laundry', true],
+    ['body-care', /детское масло|масло детское|присыпка/, 'cosmetics', 'shampoo', 'Body and skin care', true],
+    ['cleaner', /шампунь для ковр/, 'cleaning', 'dish', 'Household cleaner', true],
+    ['laundry', /салфетки для стирк/, 'laundry', 'laundry', 'Laundry', true],
+    ['spices', /(?:имбирь|паприка|чеснок|куркума) (?:мол|суш|гран)/, 'sauces', 'spices', 'Spices', true],
+    ['pickles', /(?:помидоры|томаты)[^|]*(?:собственном|рецепт)|(?<![а-яё] )чеснок [a-zа-я]+, \d+ мл/, 'canned', 'jar', 'Pickles', true],
+    ['veg-spread', /икра[^,|]*(?:баклажан|кабачк|овощн|грибн)/, 'canned', 'jar', 'Vegetable spreads', true],
+    ['sour-drink', /напиток кисломолочн|кисломолочный напиток/, 'dairy', 'yogurt', 'Fermented milk drinks', true],
+    ['seaweed', /морская капуста/, 'snacks', 'chips', 'Seaweed', true],
+    ['iced-tea', /холодный (?:зел[её]ный |ч[её]рный )?чай|чай холодный|(?:чай|напиток)[^,]*(?:fuse ?tea|arktea|ays tea|lipton[^,]*(?:лимон|персик)[^,]*,\s*(?:0[.,]|1[.,]|330|500))|sovuq choy/, 'soft-drinks', 'soda', 'Iced tea'],
+    ['plant-milk', /напиток растительн|растительный напиток|немолоко|растительное молоко|напиток (?:овсян|миндальн|соев)/, 'dairy', 'milk', 'Plant-based drinks'],
+    ['milkshake', /молочный напиток|молочный коктейль|коктейль молочн|коктейль nesquik/, 'dairy', 'milk', 'Milkshakes'],
+    ['iced-coffee', /холодный кофе|кофейный напиток[^,]*,\s*(?:0[.,]|2\d0 мл|3\d0 мл)/, 'soft-drinks', 'soda', 'Iced coffee'],
+    ['mushrooms', /гриб|шампиньон|опята|опёнок|грузди|вешенк|маслята/, 'canned', 'jar', 'Mushrooms'],
+    ['jam', /прот[её]рт[а-я]* с сахар/, 'sweets', 'jar', 'Jam', true],
+    ['jam', /джем|варень|повидл|конфитюр/, 'sweets', 'jar', 'Jam'],
+    ['honey', /(?<![а-яё])м[её]д(?![а-яё])/, 'sweets', 'jar', 'Honey'],
+    ['stewed-meat', /тушенк|тушёнк|говядина тушен|говядина тушён|мясо тушен|(?:кролик|конин|баранин|мяс)[а-я ]*туш[её]н/, 'canned', 'tincan', 'Canned meat'],
+    ['pate', /паштет/, 'canned', 'tincan', 'Pâté'],
+    ['noodles', /рисовая бумага|лапша|рамен|вермишель (?:б|rollton|быстр)|удон|кускус|фунчоза(?!, вес)|рожки быстр/, 'pasta', 'noodles', 'Noodles'],
+    ['cakes', /торт(?![а-я])|торты|пирожн|чизкейк|(?<![а-яё])тарт(?![а-яё])|пирог|панкейк|рулет бискв/, 'biscuits', 'cake', 'Cakes'],
+    ['bread', /хлеб(?![а-я]*ц)|лаваш|лепешк|лепёшк|батон(?!ч)|булочк|тостов|(?<![a-z])non(?![a-z])/, 'bakery', 'loaf', 'Bread'],
+    ['nuts', /семечк|семена|орех|фисташк|миндаль|кешью|арахис|изюм|кишмиш|курага|чернослив|финик|сухофрукт|фундук/, 'snacks', 'nuts', 'Nuts, seeds and dried fruit'],
+    ['kurt', /(?<![а-яё])курт(?![а-яё])/, 'snacks', 'nuts', 'Kurt'],
+    ['popcorn', /попкорн|кукурузн[а-я]* палочк|сухарик|гренки|снэк|снек|гриссини|соломка|стикс|начос|луковые кольц|луковые колеч/, 'snacks', 'chips', 'Savoury snacks'],
+    ['candies', /леденц|леденец|драже|карамель(?! )|жевательн[а-я]* конф|чупа/, 'sweets', 'sweets', 'Candies'],
+    ['nut-spread', /шоколадно-ореховая паста|арахисовая паста|паста арахис|паста ореховая|паста шоколад|шоколадная паста|nutella/, 'sweets', 'jar', 'Nut and chocolate spreads'],
+    ['spices', /перец ч[её]рн|перец красн[а-я]* мол|перец молот|перец горош|перец душ|кардамон|гвоздик|лавров|кориц|паприка молот|зира|кориандр|куркум|кунжут|тмин|глутамат|лимонная кислота|spice expert|kotanyi/, 'sauces', 'spices', 'Spices'],
+    ['baking', /дрожж|разрыхлител|крахмал|желатин|сода пищ|пищевая сода|ванил[а-я]* сахар|ванилин|сахарная пудра|сахар ванил|какао-порошок|краситель пищ/, 'flour', 'box', 'Baking needs'],
+    ['sweetener', /подсластит|сахарозаменит|стевия|эритрит|novasweet/, 'sugar-salt', 'box', 'Sweeteners'],
+    ['sugar', /(?<![а-яё])сахар(?![а-яё])|сахар-|(?<![a-z])shakar/, 'sugar-salt', 'sugar', 'Sugar'],
+    ['salt', /(?<![а-яё])соль(?! для посуд| finish|[^,|]*посудом)(?![а-яё])|(?<![a-z])tuz(?![a-z])/, 'sugar-salt', 'salt', 'Salt'],
+    ['vinegar', /уксус|sirka/, 'sauces', 'bottle', 'Vinegar'],
+    ['chicory', /цикори/, 'coffee', 'coffee', 'Chicory'],
+    ['shaving', /бритв|станок|станки|кассеты gill|сменные кассет|для бритья|после бритья/, 'hygiene', 'soap', 'Shaving'],
+    ['cotton', /ватные|ватная|ушные палочк/, 'hygiene', 'pads', 'Cotton pads and buds'],
+    ['tampons', /тампон/, 'hygiene', 'pads', 'Tampons'],
+    ['hair-dye', /краска для волос|крем-краска|тоник для волос/, 'cosmetics', 'shampoo', 'Hair colour'],
+    ['hair-care', /бальзам(?!ическ)|кондиционер для волос|маска для волос|лак для волос|мусс для волос|спрей для волос/, 'cosmetics', 'shampoo', 'Hair care'],
+    ['deo-spray', /антиперспирант/, 'cosmetics', 'shampoo', 'Deodorant'],
+    ['shower-gel', /гель для душа|пена для ванн|гель-душ/, 'cosmetics', 'shampoo', 'Shower gel'],
+    ['cream', /сливки(?![а-я])|qaymoq/, 'dairy', 'milk', 'Cream'],
+    ['stain-remover', /пятновывод/, 'laundry', 'laundry', 'Stain remover'],
+    ['dishwasher', /посудомоечн/, 'cleaning', 'dish', 'Dishwasher products'],
+    ['air-freshener', /ароматизатор|аромадиффузор|освежитель/, 'cleaning', 'dish', 'Air fresheners'],
+    ['cat-food', /корм |желе felix/, 'pet', 'pet', 'Pet food'],
+    ['kvass', /(?<![а-яё])квас(?![а-яё])/, 'soft-drinks', 'soda', 'Kvass'],
+    ['energy', /энергетическ[а-я]* напиток|напиток энергет|энергетик/, 'soft-drinks', 'soda', 'Energy drinks'],
+    ['cola', /coca[- ]?cola|pepsi|(?<![a-z])cola/, 'soft-drinks', 'soda', 'Cola'],
+    ['corn-oil', /масло кукуруз/, 'oil', 'oil', 'Corn oil'],
+    ['other-oil', /масло (?:льнян|виноград|кунжут|конопл|кокос|хлопк|фритюр)/, 'oil', 'oil', 'Other oils'],
+    ['groats', /пшено|перлов|(?<![а-яё])ячнев|булгур|чечевиц|(?<![а-яё])маш(?![а-яё])|(?<![а-яё])нут(?![а-яё])|горох(?! )|горох (?:колот|шлиф|цел)|фасоль (?:бел|красн)[а-я]*,? (?:5|8|9|1 кг)|крупа(?! гречн| манн)/, 'grains', 'buckwheat', 'Groats and pulses'],
+    ['formula', /смесь молочн|молочная смесь|сухой молочный|nutrilak/, 'baby-food', 'tin', 'Infant formula'],
+    ['baby-food', /фрутоняня|frutonyanya|kabrita|винни|nutrilak|мес\.|детск(?!ие влаж)|фруктовое пюре|пюре фруктовое|бегемотик|пюре дет|агуша|agusha/, 'baby-food', 'babyjar', 'Baby food'],
+    ['wipes', /влаж[а-я.]*\s*(?:салфет|полотен)|nam salfetka/, 'hygiene', 'pads', 'Wet wipes'],
     ['pet-food', /корм для|корм д\.|корм д |корм взр|felix/, 'pet', 'pet', 'Pet food'],
     ['pads', /прокладк|прок\.|carefree|prokladka|ежедн|ежед\./, 'hygiene', 'pads', 'Sanitary pads'],
     ['toothpaste', /зубная паста|tish pasta/, 'hygiene', 'toothpaste', 'Toothpaste'],
     ['toothbrush', /зубн|зуб\.|щётк|щетк|tish cho/, 'hygiene', 'toothpaste', 'Toothbrush'],
     ['soap', /мыло|sovun/, 'hygiene', 'soap', 'Soap'],
     ['shampoo', /шампунь|shampun/, 'cosmetics', 'shampoo', 'Shampoo'],
+    ['skin-care', /крем[^,]*(?:для лица|для тела|от морщин|против морщин|дневной|ночной|soft|универс)|(?:ночной|дневной) крем|крем nivea|гель для (?:лица|умыв|купан)|лосьон|сыворотка|молочко (?:для|после)|пенка для|маска для лица|косметическ|спрей для (?:тела|ног)/, 'cosmetics', 'shampoo', 'Skin care'],
     ['body-care', /гель для душа|крем для|крем д\/|мицелляр|u-n krem|u\/krem|mitsellyar/, 'cosmetics', 'shampoo', 'Body and skin care'],
     ['laundry', /порошок|стирк|persil|perwoll|отбелив|кондиц|ополас|kir yuv|kukun|для белья|д\/белья/, 'laundry', 'laundry', 'Laundry'],
-    ['toilet-paper', /туалетн[а-я]* бумаг|туалет\.бумаг|hoj\.?qog|hojat[a-z.]* qog/, 'paper', 'toilet', 'Toilet paper'],
+    ['toilet-paper', /туалетн[а-я]* бумаг|бумага туалетн|туалет\.бумаг|hoj\.?qog|hojat[a-z.]* qog/, 'paper', 'toilet', 'Toilet paper'],
     ['paper', /салфетк|полотенц|salfetka|sochiq|туал[а-я.]* бумага|туалетная бумага|бум\.пол|tualet qog|hojatxona qog/, 'paper', 'toilet', 'Tissues and towels'],
-    ['cleaner', /унитаз|туал\.блок|bref|стекол|д\/мытья|д\.мытья|для мытья|посуд|чистк|чистящ|освежитель|освеж\.|glade|утёнок|утенок|pril|для кухни|xushbo/, 'cleaning', 'dish', 'Cleaning'],
+    ['cleaner', /антижир|средство|очиститель|чистин|calgon|сменный баллон|полирол|губк[аи] (?:для пос|кух)|унитаз|туал\.блок|bref|стекол|д\/мытья|д\.мытья|для мытья|посуд|чистк|чистящ|освежитель|освеж\.|glade|утёнок|утенок|pril|для кухни|xushbo/, 'cleaning', 'dish', 'Cleaning'],
     ['bags', /пакет[а-я]* д\.?\s?мусора|пакет[а-я]* для мусора|пакет отрывной|chiqindi uchun paket/, 'cleaning', 'dish', 'Bags'],
     ['deodorant', /дез\.|дезодор|dezodor/, 'cosmetics', 'shampoo', 'Deodorant'],
     ['ice-cream', /(?<!за)морожен|muzqaymoq|вафельный пломбир|пломбир/, 'frozen', 'icecream', 'Ice cream'],
-    ['seafood', /креветк|краб|кальмар|морской коктейль|икра|мидии|midiya/, 'fish', 'fish', 'Seafood'],
-    ['fish', /лосось|сельдь|селедоч|скумбр|шпрот|килька|рыб|тунец|форел|дорадо|tunets|xonbaliq/, 'fish', 'fish', 'Fish'],
+    ['seafood', /печень и икра|креветк|краб|кальмар|морской коктейль|икра|мидии|midiya/, 'fish', 'fish', 'Seafood'],
+    ['fish', /печень (?:и икра )?(?:треск|минта)|лосос|сельд|сардин|салака|горбуша|сайра|анчоус|кижуч|селедоч|скумбр|шпрот|килька|рыб|тунец|форел|дорадо|tunets|xonbaliq/, 'fish', 'fish', 'Fish'],
     ['sausage', /колбас|колба\.|сосиск|ветчин|сервелат|п\/к|в\/к|с\/к|дел\. |дел нарез|салями|докторск|казы|рулет delicates|думба|kolbasa|sosiska|qazi/, 'sausages', 'sausage', 'Sausages and deli meat'],
     ['nuggets', /наггетс/, 'meat', 'chicken', 'Nuggets'],
     ['seasoning', /приправа|ziravor/, 'sauces', 'sauce', 'Seasoning'],
     ['fries', /картофель фри/, 'frozen', 'box', 'Frozen fries'],
-    ['ready', /салат [а-яё]|куры гриль|нарын,|norin/, 'ready', 'box', 'Ready meals and salads'],
-    ['chicken', /куриц|куриное|курин|куры|бройлер|tovuq/, 'meat', 'chicken', 'Chicken'],
+    ['ready', /салат [а-яё]|сэндвич|лазанья|блинчик|пельмен|манты|самса|пицца(?! |$)|куры гриль|нарын,|norin/, 'ready', 'box', 'Ready meals and salads'],
+    ['chicken', /окорочка|крылышк|куриц|куриное|курин|куры|бройлер|tovuq/, 'meat', 'chicken', 'Chicken'],
     ['meat', /говядин|баранин|телятин(?!ы)/, 'meat', 'beef', 'Meat'],
     ['curd-snack', /сырок/, 'dairy', 'yogurt', 'Glazed curd snack'],
-    ['cheese', /сыр|моцарелла|брынза|сулугуни|suluguni|маскарпоне|mascarpone|pishloq|hochland.{0,3}нарезк|kesma sendvich/, 'cheese', 'cheese', 'Cheese'],
+    ['cheese', /сыр(?!ок|ник)|лабне|labne|моцарелла|брынза|сулугуни|suluguni|маскарпоне|mascarpone|pishloq|hochland.{0,3}нарезк|kesma sendvich/, 'cheese', 'cheese', 'Cheese'],
     ['eggs', /яйц|tuxum/, 'eggs', 'eggs', 'Eggs'],
-    ['butter', /масло сладко-сливочн|масло сливочн|масло топл|масло musaffo|sariyog|маргарин/, 'dairy', 'butter', 'Butter and margarine'],
+    ['butter', /масло сладко-сливочн|масло сливочн|масло топл|масло musaffo|sariyog|маргарин/, 'dairy', 'butter', 'Butter'],
     ['yogurt', /йогурт|йог\.|йог |даниссимо|actimel|fruttis/, 'dairy', 'yogurt', 'Yogurt'],
     ['kefir', /кефир|катык|айран|qatiq/, 'dairy', 'kefir', 'Kefir and fermented milk'],
     ['condensed-milk', /сгущ|сг\.вар|quy\.sut|quyuq/, 'dairy', 'tin', 'Condensed milk'],
-    ['dairy', /творог|сметан|каймак|tvorog/, 'dairy', 'yogurt', 'Dairy'],
+    ['dairy', /творог|творож|десерт (?:danissimo|alpro|danone)|сметан|каймак|tvorog/, 'dairy', 'yogurt', 'Sour cream and cottage cheese'],
     ['milk', /молоко/, 'dairy', 'milk', 'Milk'],
-    ['olive-oil', /масло оливк|zaytun yog/, 'oil', 'oil', 'Olive oil'],
+    ['olive-oil', /масло оливк|оливковое масло|zaytun yog/, 'oil', 'oil', 'Olive oil'],
     ['oil', /масло подсолн|масло раст|kungaboqar/, 'oil', 'oil', 'Cooking oil'],
-    ['chips', /картофельн[а-я]* чипс|кукурузн[а-я]* чипс|чипсы|chips/, 'snacks', 'chips', 'Crisps'],
+    ['chips', /картофельн[а-я]* (?:чипс|стикс|солом)|кукурузн[а-я]* чипс|чипсы|chips/, 'snacks', 'chips', 'Crisps'],
     ['crackers', /крекер|kreker/, 'biscuits', 'biscuit', 'Crackers'],
     ['gum', /жевательн|saqich/, 'sweets', 'sweets', 'Chewing gum'],
     ['marmalade', /мармелад|marmelad/, 'sweets', 'sweets', 'Jelly sweets'],
     ['puffs', /паффс|хлебцы/, 'snacks', 'chips', 'Puffs and crispbread'],
     ['pastry', /круассан|кекс/, 'biscuits', 'biscuit', 'Pastries'],
-    ['biscuits', /печень|pechen|вафл|бисквит|яшкино|two bite/, 'biscuits', 'biscuit', 'Biscuits and wafers'],
+    ['biscuits', /печень[ея]|печенье|сушки|бублик|баранк|пряник|десерт ülker|pechen|вафл|бисквит|яшкино|two bite/, 'biscuits', 'biscuit', 'Biscuits and wafers'],
     ['chocolate', /шоколад|шок\.|шок |плитк|ritter|lindt|lind |merci|alpen gold/, 'sweets', 'chocolate', 'Chocolate'],
-    ['sweets', /конфет|конф\.|под\.?\s?конф|под\.кон\.|под\.набор|подарочн[а-я.]* (?:конф|наб)|новогодний подарок|kinder surpri|паста ореховая|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
+    ['sweets', /сумалак|суфле|kinder (?:happy|bueno|maxi|choco|шок)|зефир|пастила|халва|щербет|козинак|чурчхел|рахат-лукум|конфет|конф\.|под\.?\s?конф|под\.кон\.|под\.набор|подарочн[а-я.]* (?:конф|наб)|новогодний подарок|kinder surpri|паста ореховая|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
     ['cocoa', /какао|kakao/, 'coffee', 'coffee', 'Cocoa'],
     ['mayonnaise', /майонез|mayonez/, 'sauces', 'sauce', 'Mayonnaise'],
     ['ketchup', /кетчуп|томатная паста|tomat pasta/, 'sauces', 'sauce', 'Ketchup and tomato paste'],
-    ['sauce', /соус|горчиц|аджика|sous/, 'sauces', 'sauce', 'Sauces'],
-    ['stock', /бульон/, 'sauces', 'sauce', 'Stock cubes'],
-    ['pickles', /маринов|марин\.|марин |корниш|ассорти черри|соленья|огурцы солен|соленные помид|tuzlama|bodring|pomidor 365/, 'canned', 'jar', 'Pickles'],
-    ['canned', /горошек|ананасы|ананас[а-я]* (?:резан|в сироп)|оливки|маслин|zaytun|консерв|кукуруза[^,|]*ж\/б/, 'canned', 'jar', 'Canned food'],
+    ['sauce', /соус|паста васаби|паста из|бальзамическ|песто|горчиц|аджика|sous/, 'sauces', 'sauce', 'Sauces'],
+    ['stock', /бульон|основа для супа|суп-пюре|(?<![а-яё])суп(?![а-яё])/, 'sauces', 'sauce', 'Stock cubes'],
+    ['pickles', /маринов|(?<![а-яё])марин[. ]|корниш|ассорти черри|соленья|огурцы солен|соленные помид|tuzlama|bodring|pomidor 365/, 'canned', 'jar', 'Pickles'],
+    ['canned', /перец[^,|]*(?:печ[её]н|жарен)|горошек|лечо|патиссон|огурчики|ассорти овощн|закусочка|закуска|спаржа|поджарка|початки|компот из|томаты (?:в |чищен|резан|сушен|сушён|целые|passata|черри mutti)|фасоль|кукуруза(?! св)|нухат|горбуша нат|ананасы|ананас[а-я]* (?:резан|в сироп)|оливки|маслин|zaytun|консерв|кукуруза[^,|]*ж\/б/, 'canned', 'jar', 'Canned food'],
     ['porridge', /каша|хлопья|готовый завтрак|nonushta/, 'cereal', 'cereal', 'Porridge and cereal'],
     ['buckwheat', /гречн|grechixa|grechka/, 'grains', 'buckwheat', 'Buckwheat'],
     ['rice', /рис |рис$|guruch/, 'grains', 'rice', 'Rice'],
     ['semolina', /манная|manna/, 'grains', 'buckwheat', 'Semolina'],
     ['flour', /мука|bug.doy uni/, 'flour', 'flour', 'Flour'],
     ['pasta', /макарон|спагетти|makaron/, 'pasta', 'pasta', 'Pasta'],
-    ['coffee', /кофе|nescafe|jacobs|carte noire|qahva/, 'coffee', 'coffee', 'Coffee'],
+    ['coffee', /кофе|капучино|капсулы|nescafe|jacobs|carte noire|qahva/, 'coffee', 'coffee', 'Coffee'],
     ['tea', /чай|choy/, 'tea', 'tea', 'Tea'],
     ['water', /вода|borjomi|suv/, 'water', 'water', 'Water'],
-    ['juice', /сок |сок$|нектар|sharbat|nektar/, 'juice', 'juice', 'Juice and nectar'],
-    ['soft-drink', /лимонад|напиток|энергетич|ichimlik|limonad/, 'soft-drinks', 'soda', 'Soft drinks'],
-    ['fruit', /киви\b|kivi\b|яблок|апельсин|банан|груш|виноград|мандарин|лимон |авокадо|кокос|маракуй|помело|дракон фрукт|olma|apelsin|avokado|pomelo/, 'fruits', 'apple', 'Fruit'],
-    ['vegetable', /свекл|картоф|морков|лук |капуст|помидор|огурц|lavlagi/, 'vegetables', 'vegetable', 'Vegetables']
+    ['juice', /сок(?![а-я])|нектар|морс(?![а-я])|компот|sharbat|nektar/, 'juice', 'juice', 'Juice and nectar'],
+    ['soft-drink', /коктейль moxito|лимонад|напиток|энергетич|ichimlik|limonad/, 'soft-drinks', 'soda', 'Soft drinks'],
+    ['fruit', /киви(?![а-я])|kivi(?![a-z])|яблок|апельсин|банан|груш|виноград|мандарин|лимон|лайм|авокадо|кокос|маракуй|помело|грейпфрут|ананас|абрикос|персик|черешн|вишн|слив[аы](?![а-я])|гранат|хурма|инжир|малин|клубник|голубик|ежевик|черник|смородин|мангостан|манго(?![а-я])|дын[яи]|арбуз|дракон фрукт|olma|apelsin|avokado|pomelo/, 'fruits', 'apple', 'Fruit'],
+    ['vegetable', /свекл|картоф|морков|лук(?![а-я])|капуст|помидор|томаты|огурц|редис|редьк|баклажан|кабач|перец болг|перец слад|чеснок|имбирь|тыква(?![а-я])|зелень|укроп|петрушк|салат лист|шпинат|кукуруза св|lavlagi/, 'vegetables', 'vegetable', 'Vegetables']
   ];
-  const STRONG = new Set(['nappies', 'formula', 'baby-food', 'wipes', 'pet-food', 'condensed-milk', 'pickles']);
+  const STRONG = new Set(['nappies', 'formula', 'baby-food', 'wipes', 'pet-food', 'condensed-milk', 'pickles', 'iced-tea', 'plant-milk', 'milkshake', 'sweetener', 'dishwasher']);
   P.TYPES = TYPES.map(([k, , cat, fam, en]) => ({ k, cat, fam, en }));
   // The product noun usually comes first in Russian retail titles ("Чипсы … со вкусом сыра" are crisps, not cheese),
   // so the earliest match wins; a few unambiguous signals (baby brands, "маринованные", condensed milk) override position.
@@ -223,9 +349,9 @@
     const s = (' ' + String(ru || '') + ' | ' + String(uz || '') + ' ').toLowerCase().replace(/_/g, ' ').replace(/ё/g, 'е');
     let best = null;
     for (let i = 0; i < TYPES.length; i++) {
-      const [k, re, cat, fam, en] = TYPES[i];
+      const [k, re, cat, fam, en, force] = TYPES[i];
       const m = re.exec(s); if (!m) continue;
-      const strong = STRONG.has(k), pos = strong ? -1 : m.index;
+      const strong = force || STRONG.has(k), pos = strong ? -1 : m.index;
       if (!best || pos < best.pos) best = { pos, r: { type: k, cat, fam, en } };
     }
     return best ? best.r : null;
@@ -239,9 +365,9 @@
   };
   P.dayStart = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
   P.promoStatus = function (v, today) {
-    if (!v || !v.from || !v.until) return 'none';
-    if (today < P.dayStart(v.from)) return 'upcoming';
-    if (today > P.dayStart(v.until)) return 'expired'; // valid through the whole last day; never extended
+    if (!v || (!v.from && !v.until)) return 'none';
+    if (v.from && today < P.dayStart(v.from)) return 'upcoming';
+    if (v.until && today > P.dayStart(v.until)) return 'expired'; // valid through the whole last day; never extended
     return 'active';
   };
   // Rounded down so a discount is never overstated; only computed when both prices exist.
@@ -306,6 +432,21 @@
     };
   };
 
+  // Magnit (magnit.uz): ordinary shelf prices of one shop, Magnit Tashkent City, plus its offers. The site says that prices in the other
+  // Magnit shops can differ, so every price carries that condition. Rows: [id, ru, uz, en, price, old, until, per kg, barcode].
+  P.fromMagnit = function (row, meta) {
+    const [id, ru, uz, en, price, old, until, kg, gtin] = row;
+    return {
+      src: 'magnit', srcId: String(id).slice(0, 8), srcRef: id, ownId: true, retailer: 'magnit', store: 'mg-tc',
+      titleRu: ru, titleUz: uz || ru, titleEn: en || null, section: null, typeFlag: kg ? 'w' : null, param: null,
+      price, old: old || null, stated: null, mechanic: null,
+      validity: until ? { from: null, until, basis: 'item' } : { from: null, until: null, basis: 'regular' },
+      image: null, sourceUrl: meta.productBase + id, sourceType: 'official_online',
+      observedAt: meta.collectedAt, observedDateOnly: false, region: meta.region, conditions: ['branch_tc'], loyalty: 'none_stated', barcode: gtin || null,
+      raw: row
+    };
+  };
+
   /* ---------- validation ---------- */
   // level: error → record held for moderator review (never shown as a live price); warn → shown with a note
   P.validate = function (c, x) {
@@ -339,9 +480,10 @@
   const sizeKey = z => !z ? '?' : z.perKg ? 'kg' : z.unit + ':' + Math.round(z.qty);
   // Same retailer group, same product: identical retailer item name (Uzbek internal name or Russian) and identical size.
   P.group = r => String(r || '').replace(/-(go|mahalla)$/, '');
-  P.sameItemKey = (c, x) => [P.group(c.retailer), P.norm(c.titleUz || c.titleRu), sizeKey(x.size.size)].join('|');
+  // A source with its own id for every product (Magnit) is never merged by name: two packs with one name stay two products.
+  P.sameItemKey = (c, x) => c.ownId ? [P.group(c.retailer), '#' + c.srcId].join('|') : [P.group(c.retailer), P.norm(c.titleUz || c.titleRu), sizeKey(x.size.size)].join('|');
   // every name the retailer uses for the item (Uzbek internal name and Russian name) identifies it within that retailer
-  P.itemKeys = (c, x) => Array.from(new Set([c.titleUz, c.titleRu].filter(Boolean).map(n => [P.group(c.retailer), P.norm(n), sizeKey(x.size.size)].join('|'))));
+  P.itemKeys = (c, x) => c.ownId ? [P.sameItemKey(c, x)] : Array.from(new Set([c.titleUz, c.titleRu].filter(Boolean).map(n => [P.group(c.retailer), P.norm(n), sizeKey(x.size.size)].join('|'))));
   // Exact key used across retailers: brand + size + full core-token set (sorted). Similar names alone never match.
   P.exactKey = (c, x) => x.brand && x.size.size && !x.size.conflict ? [P.norm(x.brand), sizeKey(x.size.size), P.coreTokens(c.titleRu, x.brand).sort().join(' ')].join('|') : null;
   P.jaccard = (a, b) => { const A = new Set(a), B = new Set(b); let i = 0; A.forEach(w => { if (B.has(w)) i++; }); return i / (A.size + B.size - i || 1); };
@@ -354,7 +496,7 @@
     const existing = opt.existing || { bySrc: new Map(), byKey: new Map(), byItem: new Map() };
     const report = { discovered: cands.length, matched: 0, new: 0, updated: 0, unchanged: 0, duplicates: 0, invalid: 0, missingInfo: 0, review: 0, failed: 0, upcoming: 0, expired: 0, active: 0, possibleMatches: 0 };
     const items = [];
-    const prodByItem = new Map(), prodByExact = new Map(), products = new Map();
+    const prodByItem = new Map(), prodByExact = new Map(), products = new Map(), linkPid = new Map();
     const seenChannel = new Map();
     const existingPids = new Set(); existing.bySrc.forEach(v => existingPids.add(v.pid)); existing.byItem.forEach(v => existingPids.add(v)); existing.byKey.forEach(v => existingPids.add(v.pid));
     let n = 0;
@@ -363,7 +505,9 @@
       let x;
       try {
         const size = P.resolveSize(c), brand = P.brandOf(c.titleRu, c.titleUz) || (c.brandGiven ? String(c.brandGiven).trim() : null), type = P.typeOf(c.titleRu, c.titleUz);
-        const promo = c.old > 0 && c.price > 0 && c.old > c.price;
+        const promo = c.old > 0 && c.price > 0 && c.old > c.price, z = size.size;
+        // "12 × 250 г" of coffee, tea or pet food in a chain's title is the shipping case: the price is for one pack
+        if (z && z.count >= 5 && z.each >= 50 && z.unit === 'g' && !/bundle/.test(z.kind) && type && /^(coffee|tea|pet-food)$/.test(type.type)) { size.size = { qty: z.each, unit: 'g', kind: 'single' }; size.notes = (size.notes || []).concat('case_pack'); }
         x = { size, brand, type, discount: promo ? P.discount(c.old, c.price) : null };
         x.regular = c.old > 0 ? c.old : null; x.promoPrice = promo ? c.price : null;
         x.basis = P.unitBasis(size.size, type && type.type);
@@ -391,16 +535,21 @@
       const known = existing.bySrc.get(c.src + '|' + c.srcId);
       const iks = P.itemKeys(c, x);
       let pid = (known && known.pid) || null;
+      // the same product in different chains, checked by a person (names, sizes and pack photos compared): data-src/matches-*.json
+      const link = opt.linked && opt.linked.get(c.src + '|' + c.srcId);
+      const viaLink = !pid && link != null && linkPid.has(link);
+      if (viaLink) pid = linkPid.get(link);
       if (!pid) for (const k of iks) { pid = prodByItem.get(k) || existing.byItem.get(k) || null; if (pid) break; }
-      let how = pid ? (known ? 'source_id' : 'retailer_item_name') : null;
+      let how = pid ? (known ? 'source_id' : viaLink ? 'reviewed_match' : 'retailer_item_name') : null;
       // across retailers only: identical brand + size + every descriptive word, and at least two such words
       if (!pid && ek && ek.split('|')[2].split(' ').length >= 2) {
         const hit = prodByExact.get(ek) || existing.byKey.get(ek);
         if (hit && !hit.groups.has(grp)) { pid = hit.pid; how = 'brand_size_variant'; }
       }
       const wasKnown = !!known || (!!pid && existingPids.has(pid));
-      if (!pid) pid = (c.src === 'makro' ? 'mk-' : c.src === 'korzinka' ? 'kz-' : c.src === 'baraka' ? 'bk-' : String(c.src).slice(0, 2) + '-') + String(c.srcId).replace(/[^a-z0-9-]/gi, '');
+      if (!pid) pid = (c.src === 'makro' ? 'mk-' : c.src === 'korzinka' ? 'kz-' : c.src === 'baraka' ? 'bk-' : c.src === 'magnit' ? 'mg-' : String(c.src).slice(0, 2) + '-') + String(c.srcId).replace(/[^a-z0-9-]/gi, '');
       if (!products.has(pid)) products.set(pid, { id: pid, srcs: [], items: [], groups: new Set() });
+      if (link != null && !linkPid.has(link)) linkPid.set(link, pid);
       const pr = products.get(pid); pr.items.push(it); if (!pr.srcs.includes(c.src)) pr.srcs.push(c.src); pr.groups.add(grp);
       it.matchedBy = how;
       iks.forEach(k => { if (!prodByItem.has(k)) prodByItem.set(k, pid); }); it.itemKeys = iks; if (ek) { const h = prodByExact.get(ek); if (!h) prodByExact.set(ek, { pid, groups: pr.groups }); }

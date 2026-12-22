@@ -18,7 +18,7 @@
   };
   const trayEl = document.createElement('div'); trayEl.className = 'cmp-tray'; trayEl.hidden = true; document.body.appendChild(trayEl);
   function tray() {
-    const n = S.compare.length; trayEl.hidden = !n || /^#vs/.test(location.hash);
+    const n = S.compare.length; trayEl.hidden = !n || /^#vs/.test(location.hash); document.body.classList.toggle('has-tray', !trayEl.hidden);
     if (!n) return;
     trayEl.innerHTML = '<span class="cmp-thumbs">' + S.compare.map(id => N.icon(N.P[id], 30)).join('') + '</span><a class="btn sm lime" href="#vs">' + esc(t('cmp.tray', { n })) + '</a><button type="button" class="btn sm ghost" id="cmpClr">' + esc(t('cmp.clear')) + '</button>';
     trayEl.querySelector('#cmpClr').addEventListener('click', () => { S.compare = []; N.save(); tray(); document.querySelectorAll('[data-cmp]').forEach(b => b.setAttribute('aria-pressed', 'false')); });
@@ -47,7 +47,7 @@
   }
   function readyHtml() {
     const g = readyPairs(6); if (!g.length) return '';
-    return '<h2 style="font-size:22px;margin-top:34px">' + t('cmp.ready') + '</h2><p class="muted" style="margin-top:6px;max-width:62ch">' + t('cmp.readyLead') + '</p><div class="cmp-ready">' +
+    return '<h2 style="margin-top:52px">' + t('cmp.ready') + '</h2><p class="muted" style="margin-top:8px;max-width:62ch">' + t('cmp.readyLead') + '</p><div class="cmp-ready">' +
       g.map(x => { const p0 = x[0].p; return '<a class="cmp-rd" href="#vs-' + N.esc(x.map(y => y.p.id).join('~')) + '"><b>' + N.esc(N.ptype(p0) || N.pname(p0)) + '</b><span>' +
         x.map(y => N.esc(N.rname(y.ret))).join(' · ') + '</span><i aria-hidden="true">→</i></a>'; }).join('') + '</div>';
   }
@@ -56,7 +56,7 @@
     const ps = S.compare.map(id => N.P[id]).filter(Boolean);
     document.title = t('cmp.title') + ' · NARX';
     if (ps.length < 2) {
-      N.view('<div class="wrap page-head">' + crumbs(t('cmp.title')) + '<h1 style="font-size:clamp(30px,4vw,44px)">' + t('cmp.title') + '</h1><p class="muted" style="margin-top:10px;max-width:62ch">' + t(ps.length ? 'cmp.one' : 'cmp.empty') + '</p>' +
+      N.view('<div class="wrap page-head">' + crumbs(t('cmp.title')) + '<h1>' + t('cmp.title') + '</h1><p class="lst-sub">' + t(ps.length ? 'cmp.one' : 'cmp.empty') + '</p>' +
         (ps.length ? '<div class="pgrid" style="margin-top:18px;max-width:420px">' + N.productCard(ps[0]) + '</div>' : '') + '<p style="margin-top:18px"><a class="btn pri" href="#products">' + t('nav.products') + '</a></p>' + readyHtml() + '</div><div style="height:72px"></div>');
       tray(); return;
     }
@@ -69,22 +69,23 @@
     const isWin = r => r === winner || groupWin.has(r);
     const cell = (r, f) => '<td>' + f(r) + '</td>';
     const line = (label, f) => '<tr><th scope="row">' + esc(label) + '</th>' + rows.map(r => cell(r, f)).join('') + '</tr>';
-    const html = `<style>.vs{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}.vs th,.vs td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start;font-size:14.5px}
-.vs thead th{background:var(--surface);position:sticky;top:0;z-index:1}.vs tbody th{width:180px;color:var(--muted);font-weight:700;font-size:13px}.vs .win{background:var(--lime-soft)}.vs h3{font-size:16px;margin-top:8px}
-.vs .px{font-size:22px;font-weight:800;letter-spacing:-.02em}@media(max-width:720px){.vs tbody th{width:96px}.vs th,.vs td{padding:10px 8px;font-size:13.5px}.vs .px{font-size:18px}}</style>
-<div class="wrap page-head">${crumbs(t('cmp.title'))}<h1 style="font-size:clamp(30px,4vw,44px)">${t('cmp.title')}</h1><p class="muted" style="margin-top:10px;max-width:70ch">${t('cmp.lead')}</p></div>
-<div class="wrap" style="padding-bottom:72px"><div class="tbl" style="margin-top:6px"><table class="vs"><thead><tr><th scope="col"><span class="sr">${t('c.product')}</span></th>${rows.map(r => '<th scope="col"' + (isWin(r) ? ' class="win"' : '') + '>' + N.icon(r.p, 56) + '<h3><a href="#p-' + esc(r.p.id) + '">' + esc(N.pname(r.p)) + '</a></h3><div class="tiny muted">' + esc(N.brand(r.p)) + '</div>' + (isWin(r) ? '<span class="chip low" style="margin-top:6px">' + esc(t('cmp.best', { u: r.u.label })) + '</span>' : '') + '</th>').join('')}</tr></thead><tbody>
+    const html = `<style>.vs{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:none!important}.vs th,.vs td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start;font-size:15px;background:none;white-space:normal}
+.vs thead,.vs thead tr,.vs thead th{background:none!important}.vs tbody th{width:170px;padding-left:0;color:var(--muted);font-weight:600;font-size:14px}.vs thead th:first-child{width:170px}.vs h3{font-size:16.5px;margin-top:12px;color:var(--ink)}.vs h3 a{text-decoration:none}.vs h3 a:hover{text-decoration:underline;text-underline-offset:3px}
+.vs-p{display:block;max-width:230px;aspect-ratio:1/.8;padding:14px 14px 0;border-radius:14px 14px 4px 4px;background:linear-gradient(var(--wall2),var(--wall));border-bottom:7px solid var(--edge)}.vs .best{display:inline-block;margin-top:8px;padding:4px 9px 3px;border-radius:5px;background:var(--lime);color:var(--lime-ink);font-size:13px;font-weight:700}
+.vs .pc-cmp{margin:0;max-width:230px}.vs .pc-cmp li:first-child{border-top:0}
+@media(max-width:760px){.vs,.vs thead,.vs tbody{display:block}.vs tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-bottom:1px solid var(--line)}.vs th,.vs td{border:0;padding:3px 8px 12px 0;font-size:14px}.vs tbody th{grid-column:1/-1;width:auto;padding:10px 0 0;font-size:13px}.vs thead th:first-child{display:none}.vs h3{font-size:14.5px}.vs-p{padding:9px 9px 0}.vs .px b{font-size:26px}.vs .pc-cmp li{display:block;padding:5px 0}.vs .pc-cmp li b{display:inline-block;margin-top:1px}}</style>
+<div class="wrap page-head">${crumbs(t('cmp.title'))}<h1>${t('cmp.title')}</h1><p class="lst-sub">${winner ? esc(t('cmp.verdictUnit', { a: N.pname(winner.p), u: winner.u.label })) : t('cmp.lead')}</p></div>
+<div class="wrap" style="padding-bottom:72px"><table class="vs" style="--n:${rows.length}"><thead><tr><th scope="col"><span class="sr">${t('c.product')}</span></th>${rows.map(r => '<th scope="col"><span class="vs-p">' + N.pic(r.p) + '</span><h3><a href="#p-' + esc(r.p.id) + '">' + esc(N.cardName(r.p)) + '</a></h3>' + (isWin(r) ? '<span class="best">' + esc(t('cmp.best', { u: r.u.label })) + '</span>' : '') + '</th>').join('')}</tr></thead><tbody>
 ${line(t('cmp.size'), r => esc(N.pack(r.p)))}
-${line(t('cmp.price'), r => r.b ? '<span class="px num">' + N.uzs(r.b.price) + '</span>' + (r.b.o.discount ? ' <span class="chip promo">−' + r.b.o.discount + '%</span>' : '') : '<span class="muted">' + t('cmp.none') + '</span>')}
+${line(t('cmp.price'), r => r.b ? N.price(r.b.price) + (r.b.o.discount ? ' <span class="small muted nowrap">−' + r.b.o.discount + '%</span>' : '') : '<span class="muted">' + t('cmp.none') + '</span>')}
 ${line(t('cmp.unit'), r => isFinite(r.up) ? '<b class="num">' + N.uzs(r.up) + '</b> / ' + esc(r.u.label) : '<span class="muted">' + t('c.unitNA') + '</span>')}
 ${line(t('cmp.regular'), r => r.b && r.b.o.regular > r.b.price ? '<s class="num">' + N.uzs(r.b.o.regular) + '</s>' : '—')}
-${line(t('cmp.where'), r => r.b ? '<b>' + esc(N.rname(r.b.s.ret)) + '</b><br><span class="tiny muted">' + esc(N.branch(r.b.s)) + '</span>' : '—')}
-${line(t('cmp.valid'), r => r.b && r.b.o.validUntil ? esc(N.isoDate(r.b.o.validFrom) + ' – ' + N.isoDate(r.b.o.validUntil)) : '—')}
-${line(t('cmp.listings'), r => String(r.st.count))}
+${line(t('cmp.where'), r => r.b ? '<ul class="pc-cmp">' + r.st.chains.map(x => '<li' + (r.st.chains.length > 1 && x.price === r.st.min && r.st.diff > 0 ? ' class="low"' : '') + '>' + N.rmark(x.s.ret) + '<b class="num">' + N.fmt(x.price) + '</b></li>').join('') + '</ul>' : '—')}
+${line(t('cmp.valid'), r => r.b && r.b.o.validUntil ? (r.b.o.validFrom ? esc(N.isoDate(r.b.o.validFrom) + ' – ' + N.isoDate(r.b.o.validUntil)) : t('pr.until', { d: esc(N.isoDate(r.b.o.validUntil)) })) : r.b && r.b.o.validityBasis === 'regular' ? '<span class="muted">' + t('pr.regularNow') + '</span>' : '—')}
 ${line(t('cmp.status'), r => r.b ? N.statusChip(r.b.o) + ' ' + N.freshChip(r.b.o.t, r.b.o) : (r.p.real ? '—' : '<span class="chip demo">' + t('sl.demo') + '</span>'))}
 <tr><th scope="row"><span class="sr">${t('c.add')}</span></th>${rows.map(r => '<td><div class="row" style="gap:6px"><button class="btn sm" data-add="' + esc(r.p.id) + '">' + t('c.add') + '</button><button class="btn sm ghost" data-cmp="' + esc(r.p.id) + '" aria-pressed="true">' + t('cmp.remove') + '</button></div></td>').join('')}</tr>
-</tbody></table></div>
-<p style="margin-top:16px;font-size:16px"><b>${winner ? esc(t('cmp.verdictUnit', { a: N.pname(winner.p), u: winner.u.label })) : esc(t('cmp.verdictMixed'))}</b></p>
+</tbody></table>
+${winner ? '' : '<p style="margin-top:16px;font-size:16px"><b>' + esc(t('cmp.verdictMixed')) + '</b></p>'}
 ${!winner ? labels.map(lb => { const g = rows.filter(r => isFinite(r.up) && r.u.label === lb); if (g.length < 2) return ''; const w = g.reduce((a, b) => (b.up < a.up ? b : a)); return '<p style="margin-top:6px">' + esc(t('cmp.verdictUnit', { a: N.pname(w.p), u: lb })) + '</p>'; }).join('') : ''}
 <p class="small muted" style="margin-top:6px">${t('cmp.lead')}</p>
 <p style="margin-top:14px"><button class="btn" data-ask="${esc(ps.map(p => N.pname(p)).slice(0, 2).join(S.lang === 'ru' ? ' или ' : S.lang === 'uz' ? ' yoki ' : ' or '))}">${t('cmp.ask')}</button></p></div>`;
@@ -126,7 +127,7 @@ ${!winner ? labels.map(lb => { const g = rows.filter(r => isFinite(r.up) && r.u.
 <div class="wrap acc-grid" style="padding-bottom:72px">
 <section class="card stack-m" aria-labelledby="a1"><h2 id="a1" class="h3">${t('acc2.prefs')}</h2>
   <div class="row between"><span>${t('acc2.lang')}</span><div class="seg" role="group" aria-label="${esc(t('acc2.lang'))}">${['en', 'ru', 'uz'].map(l => '<button type="button" data-lang2="' + l + '" aria-pressed="' + (S.lang === l) + '">' + l.toUpperCase() + '</button>').join('')}</div></div>
-  <div class="row between"><span>${t('acc2.area')}: <b>${esc(S.district ? N.dn(S.district) : t('hdr.allCity'))}</b></span><button type="button" class="btn sm" id="accArea">${t('acc2.change')}</button></div></section>
+  ${N.demoOn() ? '<div class="row between"><span>' + t('acc2.area') + ': <b>' + esc(S.district ? N.dn(S.district) : t('hdr.allCity')) + '</b></span><button type="button" class="btn sm" id="accArea">' + t('acc2.change') + '</button></div>' : ''}</section>
 <section class="card stack-m" aria-labelledby="a2"><h2 id="a2" class="h3">${t('acc2.lists')}</h2>
   <ul class="plain-list">${S.baskets.map(b => '<li class="row between"><span>' + esc(N.bname(b)) + '</span><span class="muted small">' + t('acc2.items', { n: b.items.length }) + '</span></li>').join('')}</ul>
   <a class="btn sm" href="#basket">${t('acc2.openBasket')}</a></section>
@@ -139,7 +140,7 @@ ${!winner ? labels.map(lb => { const g = rows.filter(r => isFinite(r.up) && r.u.
   <div class="row" style="gap:8px"><button type="button" class="btn" id="accExp">${t('acc2.export')}</button><button type="button" class="btn ghost danger" id="wipe">${t('acc.clear')}</button></div></section>
 </div>`);
     document.querySelectorAll('[data-lang2]').forEach(b => b.addEventListener('click', () => N.setLang(b.dataset.lang2)));
-    document.getElementById('accArea').addEventListener('click', () => document.getElementById('locBtn').click());
+    if (document.getElementById('accArea')) document.getElementById('accArea').addEventListener('click', () => document.getElementById('locBtn').click());
     const cs = document.getElementById('accClrS'); if (cs) cs.addEventListener('click', () => { S.history = []; N.save(); N.toast(t('acc2.cleared'), 'ok'); R.account(); });
     document.getElementById('accExp').addEventListener('click', () => {
       const keep = { exported: new Date().toISOString(), language: S.lang, area: S.district || null, shoppingLists: S.baskets, compare: S.compare, recentSearches: S.history, priceReports: mine };

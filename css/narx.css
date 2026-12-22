@@ -127,17 +127,6 @@ nav.main a[aria-current=page]::after{content:"";position:absolute;left:9px;right
 /* product image & card */
 .pimg{display:grid;place-items:center;border-radius:14px;background:radial-gradient(circle at 50% 35%,var(--surface),var(--sunk) 75%);flex:none;overflow:hidden}
 .pimg img{width:100%;height:100%;object-fit:cover}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.pcard{position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;gap:12px;transition:border-color .2s,box-shadow .25s,transform .25s var(--ease)}
-.pcard:hover{border-color:color-mix(in srgb,var(--green) 40%,var(--line));box-shadow:var(--shadow);transform:translateY(-2px)}
-.pc-top{display:flex;gap:12px;align-items:flex-start}
-.pcard h3{font-size:16px;line-height:1.25}.pcard h3 a{text-decoration:none}.pcard h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
-.pcard .meta{font-size:13px;color:var(--muted)}
-.pc-price{display:flex;flex-direction:column;gap:1px}.pc-price .price{font-size:25px;font-weight:800;letter-spacing:-.025em;line-height:1.15}
-.pc-meta{display:flex;flex-wrap:wrap;gap:4px 10px}
-.pcard .foot{display:flex;gap:8px;margin-top:auto;position:relative;z-index:1}.pcard .foot .btn:first-child{flex:1}
-@media(max-width:560px){.pgrid{grid-template-columns:minmax(0,1fr)}}
-.reveal{animation:rise .5s var(--ease) both}.reveal:nth-child(2){animation-delay:.04s}.reveal:nth-child(3){animation-delay:.08s}.reveal:nth-child(4){animation-delay:.12s}.reveal:nth-child(5){animation-delay:.16s}.reveal:nth-child(n+6){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* modal + toast */
@@ -235,9 +224,6 @@ body.intro-on{overflow:hidden}
 .in-start{margin-top:4px}
 @media(max-height:640px){.in-stage{max-height:40vh}.in-h{font-size:26px}}
 /* homepage entrance while the basket drives off: the hero's content slides in left to right, following the curtain */
-body.revealing .hero .g>div:first-child>*{animation:heroIn .8s var(--ease) both}
-body.revealing .hero .g>div:first-child>:nth-child(1){animation-delay:.3s}body.revealing .hero .g>div:first-child>:nth-child(2){animation-delay:.4s}body.revealing .hero .g>div:first-child>:nth-child(3){animation-delay:.5s}body.revealing .hero .g>div:first-child>:nth-child(4){animation-delay:.6s}body.revealing .hero .g>div:first-child>:nth-child(5){animation-delay:.68s}body.revealing .hero .g>div:first-child>:nth-child(6){animation-delay:.76s}
-body.revealing .hero .g>:nth-child(2){animation:heroIn .9s var(--ease) .75s both}
 @keyframes heroIn{from{opacity:0;transform:translateX(-26px)}}
 #heroT:focus,#heroT:focus-visible,.winter #heroT:focus-visible{outline:none;box-shadow:none}
 @keyframes revealIn{from{opacity:.55;transform:translateX(-18px)}}
@@ -250,7 +236,6 @@ body.revealing .hero .g>:nth-child(2){animation:heroIn .9s var(--ease) .75s both
 .xlink{display:inline-flex;align-items:center;gap:4px;overflow-wrap:anywhere;font-weight:650}
 .conds{margin:0;padding-left:16px}.conds li{margin:2px 0}
 .ink{color:var(--ink)}
-.pcard .chips{margin-top:-2px}
 .ladder .chip.official{background:rgb(197 240 78/.16);color:var(--lime)}
 .tcol .ret>span{min-width:0;overflow-wrap:anywhere}
 /* ---------- NARX assistant ---------- */
@@ -305,8 +290,6 @@ body.revealing .hero .g>:nth-child(2){animation:heroIn .9s var(--ease) .75s both
 .h3{font-size:19px;font-weight:750;letter-spacing:-.01em}
 #app>*{animation:pageIn .32s var(--ease) both}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.pcard{transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .2s}
-.pcard:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgb(15 30 22/.1);border-color:color-mix(in srgb,var(--green) 30%,var(--line))}
 .btn{transition:background .2s,border-color .2s,color .2s,transform .12s}.btn:active{transform:scale(.97)}
 .cmpb[aria-pressed=true]{background:var(--band);color:var(--on-band);border-color:var(--band)}
 .cmpb span{margin-left:6px}
@@ -334,7 +317,7 @@ body.as-open .cmp-tray{display:none}
 .drawer-ask{width:100%;min-height:48px;margin-bottom:8px;border-radius:12px;border:0;background:var(--lime);color:var(--lime-ink);font-weight:800;font-size:16px;cursor:pointer}
 .lnk[data-ask]{color:inherit}
 footer.site .lnk[data-ask]{padding:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
-@media (prefers-reduced-motion:reduce){#app>*,.cmp-tray{animation:none}.pcard,.pcard:hover{transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){#app>*,.cmp-tray{animation:none}}
 .as-cl[hidden]{display:none}
 .as-form textarea{min-height:0;height:40px;border-radius:0}.as-form textarea:focus,.as-form textarea:focus-visible{outline:none;box-shadow:none}
 .acc-grid,.ct-grid{margin-top:22px}

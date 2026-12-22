@@ -56,6 +56,7 @@
   /* ---------- INSIGHTS ---------- */
   const IF = { cat: '', type: '', retailer: '', district: '', days: 90, product: 'rice-devzira-1kg', hp: 0 };
   R.insights = function () {
+    if (!N.demoOn() && N.real) return N.insightsPage(); // real prices: js/insights.js; the analytics below run on the sample data of the demo mode
     const f = { type: IF.type, retailer: IF.retailer, district: IF.district };
     const pids = prodsIn(IF.cat).map(p => p.id), from = N.NOW - IF.days * DAY;
     let nObs = 0; const storesSeen = new Set(), srcCount = {};
@@ -182,7 +183,7 @@ ${N.noticeHtml()}</div>`;
     const rows = pids.map(pid => ({ p: N.P[pid], cur: avg(pid, m[0], m[1]), prev: pm ? avg(pid, pm[0], pm[1]) : null })).filter(r => r.cur);
     const chg = rows.filter(r => r.prev).map(r => Object.assign(r, { d: (r.cur.v / r.prev.v - 1) * 100 })).sort((a, b) => b.d - a.d);
     const nObs = rows.reduce((a, r) => a + r.cur.n, 0), csv = [N.csvLine(['section', 'item', 'metric', 'value', 'observations'])];
-    let h = '<div class="card" style="background:var(--raise)"><div class="row between"><div><div class="tiny muted" style="font-weight:700">' + t('rep.kicker') + '</div><h3 style="font-size:22px;margin-top:4px">' + esc(N.dn('') || t('foot.city')) + ' · ' + esc(m[2]) + '</h3></div><span class="chip demo">' + t('s.demo') + '</span></div>';
+    let h = '<div class="card" style="background:var(--raise)"><div class="row between"><div><div class="tiny muted" style="font-weight:700">' + t('rep.kicker') + '</div><h3 style="font-size:22px;margin-top:4px">' + esc(N.dn('') || t('foot.city')) + ' · ' + esc(m[2]) + '</h3></div>' + (N.demoOn() ? '<span class="chip demo">' + t('s.demo') + '</span>' : '') + '</div>';
     if (!rows.length) h += '<p class="muted" style="margin-top:12px">' + t('rep.none') + '</p>';
     else {
       if (secs.sum) {

@@ -440,7 +440,7 @@ ${W.cands ? '<p class="small"><b>' + t('iw.loaded', { n: W.cands.length }) + '</
   WS[5] = () => {
     if (!W.res) runPipeline();
     const by = {}; W.res.items.forEach(i => { const k = i.state === 'duplicate' ? 'duplicate' : i.matchedBy || 'new'; by[k] = (by[k] || 0) + 1; });
-    return `<h3>${t('iw.s5')}</h3><p class="small muted">${t('iw.matchD')}</p><div class="kpi">${['source_id', 'retailer_item_name', 'brand_size_variant', 'new', 'duplicate'].map(k => '<div><span>' + t('mb.' + k) + '</span><b>' + (by[k] || 0) + '</b></div>').join('')}</div>
+    return `<h3>${t('iw.s5')}</h3><p class="small muted">${t('iw.matchD')}</p><div class="kpi">${['source_id', 'reviewed_match', 'retailer_item_name', 'brand_size_variant', 'new', 'duplicate'].map(k => '<div><span>' + t('mb.' + k) + '</span><b>' + (by[k] || 0) + '</b></div>').join('')}</div>
 <p class="tiny muted">${t('iw.matchRule')}</p>`;
   };
   const PV = { f: '', page: 0 };

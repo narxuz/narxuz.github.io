@@ -10,7 +10,7 @@
   S.collect = S.collect || { name: '', visits: [], active: null };
   S.shelf = S.shelf || { visits: [] };
   const C = S.collect;
-  const CHAINS = [['korzinka', 'Korzinka'], ['makro', 'Makro'], ['havas', 'Havas'], ['bazaar', null], ['shop', null]];
+  const CHAINS = [['korzinka', 'Korzinka'], ['makro', 'Makro'], ['havas', 'Havas'], ['magnit', 'Magnit'], ['bazaar', null], ['shop', null]];
   const DISTS = Object.keys(SH.DIST);
   const distName = id => (N.dn(SH.DIST[id]) || id);
   const visit = () => C.visits.find(v => v.id === C.active) || null;
@@ -83,7 +83,7 @@
     const unit = u => t(u === 'l' ? 'stx.perL' : u === '10pc' ? 'stx.per10' : 'stx.perKg');
     const month = m => { const [y, mo] = m.split('-').map(Number); return N.mon(mo - 1) + ' ' + y; };
     return '<section class="stack-m" aria-labelledby="statT"><h2 id="statT" class="h3">' + t('stx.title', { m: esc(month(ST.month)) }) + '</h2>' +
-      '<p class="muted small" style="max-width:75ch">' + t('stx.lead') + '</p><div class="scroll"><table class="st-tab"><thead><tr><th>' + t('sb.item') + '</th><th>' + esc(month(ST.month)) + '</th><th>' + t('stx.change') + '</th></tr></thead><tbody>' +
+      '<p class="muted small" style="max-width:75ch">' + t('stx.lead') + '</p><div class="scroll"><table class="st-tab st-avg"><thead><tr><th>' + t('sb.item') + '</th><th>' + esc(month(ST.month)) + '</th><th>' + t('stx.change') + '</th></tr></thead><tbody>' +
       ST.rows.map(r => { const ch = r[6] - r[5], pct = Math.round(ch / r[5] * 1000) / 10; return '<tr><th scope="row">' + esc(r[L]) + '</th><td><b class="num">' + uzs(Math.round(r[6])) + '</b> <span class="tiny muted">' + unit(r[4]) + '</span></td><td class="small ' + (pct > 0 ? '' : 'muted') + '">' + (pct > 0 ? '+' : '') + String(pct).replace('.', S.lang === 'en' ? '.' : ',') + '%</td></tr>'; }).join('') +
       '</tbody></table></div><p class="tiny muted">' + t('stx.src', { s: t('stx.agency'), d: N.isoDate ? esc(N.isoDate(ST.updated)) : esc(ST.updated) }) + ' <a href="' + esc(ST.url) + '" target="_blank" rel="noopener">siat.stat.uz</a></p></section>' +
       '<section class="card stack-s" style="padding:20px;background:var(--sunk)" aria-labelledby="bzNoteT"><h2 id="bzNoteT" class="h3">' + t('stx.bzT') + '</h2><p class="small">' + t('stx.bzD') + '</p><p><a class="btn sm" href="#collect">' + t('sb.toCollect') + '</a></p></section>';
@@ -129,21 +129,35 @@ ${stores.length ? N.statHtml() : ''}
   };
 
   /* ---------- prices.json: every current real price in one plain file, for the Telegram bot and other tools ---------- */
-  N.pricesJson = async function () {
+  // The Telegram bot has very little time per question, so by default the file holds the promotion catalogues, everything sold by several
+  // chains, and the cheapest everyday goods of each kind from Magnit. opts.all = every product.
+  const DAILY = ['milk', 'kefir', 'yogurt', 'dairy', 'butter', 'cream', 'eggs', 'cheese', 'bread', 'flour', 'pasta', 'noodles', 'buckwheat', 'groats', 'semolina', 'porridge', 'oil', 'sugar', 'salt', 'tea', 'coffee', 'water', 'juice', 'soft-drink', 'sausage', 'stewed-meat', 'fish', 'fruit', 'vegetable',
+    'ketchup', 'mayonnaise', 'biscuits', 'chocolate', 'baby-food', 'formula', 'nappies', 'laundry', 'cleaner', 'soap', 'shampoo', 'toothpaste', 'toilet-paper'], DAILY_N = 3,
+    ASKED = ['Coca-Cola', 'Pepsi', 'Fanta', 'Sprite', 'Nescafe', 'Jacobs', 'MacCoffee', 'Lipton', 'Nutella', 'Snickers', 'Kinder', "Lay's", 'Colgate', 'Huggies', 'Fairy', 'Barilla', 'Danone', 'Red Bull', 'Doshirak'], ASKED_N = 2; // brands people ask for by name
+  function botPick(cur) {
+    const keep = new Set(), only = new Map(), named = new Map();
+    cur.forEach(o => { if (o.r !== 'magnit') keep.add(o.p); });
+    cur.forEach(o => { const p = N.P[o.p]; if (keep.has(o.p) || !(DAILY.includes(p.type) || ASKED.includes(p.brand))) return; const up = N.unitPrice(p, o.price); if (!isFinite(up) || N.unitInfo(p).unknown) return; if (ASKED.includes(p.brand)) { if (!named.has(p.brand)) named.set(p.brand, new Map()); named.get(p.brand).set(o.p, up); } if (!DAILY.includes(p.type)) return; if (!only.has(p.type)) only.set(p.type, new Map()); only.get(p.type).set(o.p, up); });
+    only.forEach(m => Array.from(m.entries()).sort((a, b) => a[1] - b[1]).slice(0, DAILY_N).forEach(([id]) => keep.add(id)));
+    named.forEach(m => Array.from(m.entries()).sort((a, b) => a[1] - b[1]).slice(0, ASKED_N).forEach(([id]) => keep.add(id)));
+    return keep;
+  }
+  N.pricesJson = async function (opts) {
     if (N.loadStores) { try { await N.loadStores(); } catch (e) { } }
     const lang0 = S.lang, L3 = ['en', 'ru', 'uz'], now = Date.now();
-    const cur = N.obs.filter(o => o.real && !o.expired && N.obsFresh(o) !== 'outdated' && !(o.promoStatus === 'upcoming') && N.P[o.p] && N.ST[o.s]);
-    const pids = Array.from(new Set(cur.map(o => o.p)));
+    let cur = N.obs.filter(o => o.real && !o.expired && N.obsFresh(o) !== 'outdated' && !(o.promoStatus === 'upcoming') && N.P[o.p] && N.ST[o.s]);
+    if (!(opts && opts.all)) { const keep = botPick(cur); cur = cur.filter(o => keep.has(o.p)); }
+    const pids = Array.from(new Set(cur.map(o => o.p))), one = a => (a && a.every(x => x === a[0]) ? a[0] : a), lean = o => { Object.keys(o).forEach(k => { if (o[k] == null || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; }); return o; };
     const names = {}, packs = {};
-    L3.forEach(l => { S.lang = l; pids.forEach(id => { const p = N.P[id]; (names[id] = names[id] || []).push(N.pname(p)); (packs[id] = packs[id] || []).push(N.pack(p)); }); });
+    L3.forEach(l => { S.lang = l; pids.forEach(id => { const p = N.P[id]; (names[id] = names[id] || []).push(N.cardName(p)); (packs[id] = packs[id] || []).push(N.pack(p)); }); });
     S.lang = lang0;
     const mech = m => { const M = window.NARX_RAW && window.NARX_RAW.korzinka.meta; const x = M && (M.mechanics[m] || M.badges[m]); return x ? [x.en, x.ru, x.uz] : [m, m, m]; };
-    const products = pids.map(id => { const p = N.P[id], it = p.staple && SP.byId[p.staple]; const TY = (window.NARX_I18N || {}).TY || {}; return { id, n: names[id], b: p.brand || null, k: packs[id], c: p.cat || null, ty: p.type ? [p.typeEn || p.type].concat(TY[p.type] || []) : null, st: p.staple || null, amt: it ? amountOf(p, it) : null }; });
-    const offers = cur.map(o => { const s = N.ST[o.s]; return { p: o.p, r: s.r, rn: N.rname(s.ret), s: s.id, sn: o.srcName === 'shelf' ? (s.branch || null) : null, price: o.price, reg: o.regular || null, disc: o.discount || null,
-      mech: o.mechanic ? mech(o.mechanic) : null, until: o.validUntil || null, t: o.t, src: o.srcName === 'shelf' ? 'shelf' : (o.src || 'official'), cond: o.conditions || [] }; });
+    const products = pids.map(id => { const p = N.P[id], it = p.staple && SP.byId[p.staple]; const TY = (window.NARX_I18N || {}).TY || {}; return lean({ id, n: names[id], b: p.brand && !names[id].every(x => x.toLowerCase().includes(p.brand.toLowerCase())) ? p.brand : null, k: one(packs[id]), ty: p.type ? [p.typeEn || p.type].concat(TY[p.type] || []) : null, st: p.staple || null, amt: it ? amountOf(p, it) : null }); });
+    const offers = cur.map(o => { const s = N.ST[o.s]; return lean({ p: o.p, r: s.r, rn: N.rname(s.ret), s: s.id, sn: o.srcName === 'shelf' ? (s.branch || null) : null, price: o.price, reg: o.regular || null, disc: o.discount || null,
+      mech: o.mechanic ? mech(o.mechanic) : null, until: o.validUntil || null, t: o.srcName === 'shelf' ? o.t : null, src: o.srcName === 'shelf' ? 'shelf' : null, cond: o.conditions || [] }); });
     const ST = N.stapleTable(), basket = { stores: ST.stores.map(x => ({ s: x.s.id, rn: N.rname(x.s.ret), sn: x.s.branch || null, n: x.n, last: x.last })), cells: Object.values(ST.cells).map(c => [c.it.id, c.s.id, Math.round(c.pu * 100) / 100, c.p.id]) };
-    const LOC = window.NARX_LOC, stores = LOC && LOC.stores ? LOC.stores.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number' && s.verified !== false && ['korzinka', 'korzinka-mahalla', 'makro', 'havas'].includes(s.brand))
-      .map(s => ({ b: s.brand, n: L3.map(l => { S.lang = l; return N.locName(s); }), a: L3.map(l => { S.lang = l; return N.locAddr(s); }), lat: +s.lat.toFixed(5), lng: +s.lng.toFixed(5), h: s.hours || null })) : [];
+    const LOC = window.NARX_LOC, stores = LOC && LOC.stores ? LOC.stores.filter(s => typeof s.lat === 'number' && typeof s.lng === 'number' && s.verified !== false && ['korzinka', 'korzinka-mahalla', 'makro', 'havas', 'magnit'].includes(s.brand))
+      .map(s => ({ b: s.brand, n: L3.map(l => { S.lang = l; return N.locName(s); }), a: one(L3.map(l => { S.lang = l; return N.locAddr(s); })), lat: +s.lat.toFixed(5), lng: +s.lng.toFixed(5), h: s.hours || null })) : [];
     S.lang = lang0;
     return { format: 'narx-prices', version: 1, generatedAt: new Date(now).toISOString(), note: 'Real prices only: retailer publications with their dates, and shelf prices checked in stores by the NARX team. Prices are as observed at the time shown and can differ in a shop.',
       staples: SP.items.map(it => ({ id: it.id, n: it.name, u: it.u, std: it.std })), basket, products, offers, stores };
@@ -155,7 +169,7 @@ ${stores.length ? N.statHtml() : ''}
     const ch = C.draft && C.draft.chain || '';
     const chainBtns = CHAINS.map(([id, nm]) => '<button type="button" class="seg' + (ch === id ? ' on' : '') + '" data-chain="' + id + '" aria-pressed="' + (ch === id) + '">' + esc(nm || t('cl.ch.' + id)) + '</button>').join('');
     let where = '';
-    if (ch === 'korzinka' || ch === 'makro' || ch === 'havas') {
+    if (ch === 'korzinka' || ch === 'makro' || ch === 'havas' || ch === 'magnit') {
       const L = window.NARX_LOC;
       if (!L || !L.stores) { where = '<p class="muted small">' + t('loc.loading') + '</p>'; N.loadStores().then(() => { if (/^#collect/.test(location.hash)) R.collect(); }); }
       else {
@@ -285,7 +299,7 @@ ${teamHtml()}
     const st = document.getElementById('clStart'); if (st) st.addEventListener('click', () => {
       const d = C.draft, err = document.getElementById('clErr');
       let v = { id: N.uid('v'), chain: d.chain, at: Date.now(), collector: C.name || '', entries: [] };
-      if (['korzinka', 'makro', 'havas'].includes(d.chain)) {
+      if (['korzinka', 'makro', 'havas', 'magnit'].includes(d.chain)) {
         const L = window.NARX_LOC, s = L && L.stores && L.stores.find(x => x.id === d.branchId);
         if (!s) { err.textContent = t('cl.eBranch'); return; }
         Object.assign(v, { branchId: s.id, retailer: s.brand === 'korzinka-mahalla' ? 'korzinka-mahalla' : d.chain, branchName: (Array.isArray(s.name) ? s.name : [N.locName(s)]).slice(0, 3), address: (Array.isArray(s.address) ? s.address : [N.locAddr(s)]).slice(0, 3), district: s.district || '', coords: typeof s.lat === 'number' && typeof s.lng === 'number' ? [s.lat, s.lng] : null, locVerified: s.verified !== false });
@@ -344,8 +358,8 @@ ${teamHtml()}
   function clean(v) { // only known fields, plain values
     const s = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
     return {
-      id: s(v.id, 40) || N.uid('v'), chain: ['korzinka', 'makro', 'havas', 'bazaar', 'shop'].includes(v.chain) ? v.chain : 'shop', at: +v.at || Date.now(), collector: s(v.collector, 40),
-      branchId: s(v.branchId, 40) || null, retailer: ['korzinka', 'korzinka-mahalla', 'makro', 'havas'].includes(v.retailer) ? v.retailer : null, branchName: Array.isArray(v.branchName) ? v.branchName.slice(0, 3).map(x => s(x, 120)) : s(v.branchName, 120), address: Array.isArray(v.address) ? v.address.slice(0, 3).map(x => s(x, 200)) : (s(v.address, 200) || null), district: s(v.district, 40), districtName: s(v.districtName, 40), place: s(v.place, 60),
+      id: s(v.id, 40) || N.uid('v'), chain: ['korzinka', 'makro', 'havas', 'magnit', 'bazaar', 'shop'].includes(v.chain) ? v.chain : 'shop', at: +v.at || Date.now(), collector: s(v.collector, 40),
+      branchId: s(v.branchId, 40) || null, retailer: ['korzinka', 'korzinka-mahalla', 'makro', 'havas', 'magnit'].includes(v.retailer) ? v.retailer : null, branchName: Array.isArray(v.branchName) ? v.branchName.slice(0, 3).map(x => s(x, 120)) : s(v.branchName, 120), address: Array.isArray(v.address) ? v.address.slice(0, 3).map(x => s(x, 200)) : (s(v.address, 200) || null), district: s(v.district, 40), districtName: s(v.districtName, 40), place: s(v.place, 60),
       coords: Array.isArray(v.coords) && v.coords.length === 2 && v.coords.every(n => isFinite(n)) ? v.coords.map(Number) : null, locVerified: !!v.locVerified, finished: +v.finished || null,
       entries: (Array.isArray(v.entries) ? v.entries : []).filter(e => e && SP.byId[e.item]).slice(0, 200).map(e => e.missing ? { item: e.item, missing: true, at: +e.at || 0 } : {
         item: e.item, brand: s(e.brand, 40), perKg: !!e.perKg, q: isFinite(+e.q) && e.q !== null ? +e.q : null, u: ['g', 'kg', 'ml', 'l', 'pc'].includes(e.u) ? e.u : null,

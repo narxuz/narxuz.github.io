@@ -15,7 +15,7 @@
   const LOC = () => { const L = window.NARX_LOC; if (!L || !L.stores) return EMPTY; if (prepped !== L) { prep(L); prepped = L; } return L; };
   const BRANDS = {
     korzinka: { name: 'Korzinka', color: '#E30613', prices: 'korzinka' }, 'korzinka-mahalla': { name: 'Korzinka Mahalla', color: '#F07A1A', prices: null },
-    makro: { name: 'Makro', color: '#0057A8', prices: 'makro' },
+    makro: { name: 'Makro', color: '#0B62B8', prices: 'makro' }, magnit: { name: 'Magnit', color: '#0AA39A', prices: 'magnit' },
     havas: { name: 'Havas', color: '#6A2C91', prices: null }, other: { name: '', color: '#3F6B52', prices: null }
   };
   N.LOC_BRANDS = BRANDS;
@@ -179,7 +179,7 @@
       '<dt>' + t('loc.source') + '</dt><dd>' + esc(t('loc.src.' + s.source)) + (s.sourceUrl ? ' · <a href="' + esc(s.sourceUrl) + '" target="_blank" rel="noopener">' + t('loc.sourceLink') + '</a>' : '') + (s.checked ? '<br><span class="tiny muted">' + esc(t('loc.checked', { d: N.isoDate(s.checked) })) + '</span>' : '') + '</dd></dl>' +
       (note ? '<p class="tiny lc-note">' + note + '</p>' : '') +
       '<div class="row" style="gap:8px"><a class="btn pri sm" href="' + gmLink(s) + '" target="_blank" rel="noopener">' + t(s.pin ? 'loc.gmaps' : 'loc.gmapsSearch') + '</a>' + (pr ? '<a class="btn sm" href="#products" data-loc-prices="' + esc(pr) + '">' + t('loc.prices') + '</a>' : '') + '</div>' +
-      '<p class="tiny muted" style="margin-top:8px">' + (pr ? t('loc.priceNote') : t('loc.noPrices')) + '</p>';
+      '<p class="tiny muted" style="margin-top:8px">' + (pr ? t(s.brand !== 'magnit' ? 'loc.priceNote' : s.id === 'mg-tc' ? 'loc.priceNoteTc' : 'loc.priceNoteMg') : t('loc.noPrices')) + '</p>';
   }
   function rowHtml(s) {
     const b = brandOf(s), d = distOf(s.district);
@@ -309,7 +309,7 @@
     const L = LOC(); if (!L.stores.length) return null; o = o || {};
     const q = ' ' + norm(text) + ' ';
     let brand = o.brand || null;
-    if (!brand) brand = /mahall/.test(q) ? 'korzinka-mahalla' : /korzink/.test(q) ? 'korzinka' : /\bmakro/.test(q) ? 'makro' : /\bxavas|\bhavas|\bkhavas/.test(q) ? 'havas' : null;
+    if (!brand) brand = /mahall/.test(q) ? 'korzinka-mahalla' : /korzink/.test(q) ? 'korzinka' : /\bmakro/.test(q) ? 'makro' : /\bmagnit/.test(q) ? 'magnit' : /\bxavas|\bhavas|\bkhavas/.test(q) ? 'havas' : null;
     const stem = w => w.slice(0, Math.max(4, w.length - 2));
     const key = n => { const ws = norm(n).split(' ').filter(Boolean); return ws[0] && ws[0].length <= 5 && ws[1] ? ws[0] + ' ' + ws[1] : ws[0] || ''; };
     const hit = x => x.name.some(n => { const w = key(n); return w.length >= 4 && q.includes(' ' + stem(w)); });

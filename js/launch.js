@@ -41,16 +41,25 @@
 
   /* ---------- Uzbek in Cyrillic script: the Uzbek interface, transliterated on screen ---------- */
   // Brand and store names, numbers, links and e-mail addresses stay as they are.
-  const KEEP = new Set(['korzinka', 'makro', 'havas', 'baraka', 'market', 'mahalla', 'go', 'coca-cola', 'claude.ai', 'claude', 'openstreetmap', 'github', 'telegram', 'uzs', 'csv', 'json', 'pdf', 'ai', 'faq']);
-  let brands = null;
-  const brandSet = () => { if (!brands) { brands = new Set(); N.products.forEach(p => { if (p.brand) String(p.brand).toLowerCase().split(/\s+/).forEach(w => brands.add(w)); }); } return brands; };
+  const KEEP = new Set(['korzinka', 'makro', 'havas', 'baraka', 'market', 'magnit', 'tashkent', 'city', 'mahalla', 'go', 'coca-cola', 'claude.ai', 'claude', 'openstreetmap', 'github', 'telegram', 'uzs', 'csv', 'json', 'pdf', 'ai', 'faq']);
+  let brands = null, phrases = null;
+  // One-word brands, and the longer words of brands like "Ahmad Tea"; short words ("365 kun", "Altin Dan") are kept only inside the whole name
+  const brandSet = () => {
+    if (!brands) {
+      brands = new Set(); const multi = new Set();
+      N.products.forEach(p => { if (!p.brand) return; const w = String(p.brand).toLowerCase().split(/\s+/); if (w.length === 1) brands.add(w[0]); else { multi.add(p.brand); w.forEach(x => { if (x.length > 4) brands.add(x); }); } });
+      ['salom', 'family', 'rich', 'mega', 'today', 'saber'].forEach(w => brands.delete(w));
+      phrases = multi.size ? new RegExp('(' + Array.from(multi).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z])', 'i') : null;
+    }
+    return brands;
+  };
   const MAP = [["o‘", 'ў'], ["o'", 'ў'], ['oʻ', 'ў'], ['o`', 'ў'], ["g‘", 'ғ'], ["g'", 'ғ'], ['gʻ', 'ғ'], ['g`', 'ғ'], ['sh', 'ш'], ['ch', 'ч'], ['yo', 'ё'], ['yu', 'ю'], ['ya', 'я'], ['ye', 'е'],
     ['a', 'а'], ['b', 'б'], ['d', 'д'], ['e', 'е'], ['f', 'ф'], ['g', 'г'], ['h', 'ҳ'], ['i', 'и'], ['j', 'ж'], ['k', 'к'], ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['q', 'қ'], ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['v', 'в'], ['x', 'х'], ['y', 'й'], ['z', 'з'], ['ʼ', 'ъ'], ['’', 'ъ'], ['c', 'с'], ['w', 'в']];
   function word(w) {
     const lw = w.toLowerCase();
-    if (!/[a-z]/i.test(w) || KEEP.has(lw) || brandSet().has(lw) || /^[A-Z0-9]{2,4}$/.test(w) || /[@/]|\.(uz|com|ai)\b/.test(w)) return w;
+    if (!/[a-z]/i.test(w) || KEEP.has(lw) || brandSet().has(lw) || /^[A-Z0-9]{2,4}$/.test(w) || /[@/]|\.(uz|com|ai|org|me|ru|net|html|json)\b/.test(w)) return w;
     const cp = w.match(/^([A-Z]{2,4})([a-z]+)$/); if (cp) return cp[1] + word(cp[2]); // NARXning
-    for (const b of ['korzinka', 'makro', 'havas', 'baraka']) if (lw.startsWith(b) && lw.length > b.length && /^[a-z]+$/.test(lw.slice(b.length))) return w.slice(0, b.length) + word(w.slice(b.length)); // Korzinkada
+    for (const b of ['korzinka', 'makro', 'havas', 'baraka', 'magnit']) if (lw.startsWith(b) && lw.length > b.length && /^[a-z]+$/.test(lw.slice(b.length))) return w.slice(0, b.length) + word(w.slice(b.length)); // Korzinkada
     let out = '', i = 0;
     while (i < w.length) {
       let hit = null;
@@ -65,12 +74,13 @@
     return out;
   }
   const keepWord = w => KEEP.has(w.toLowerCase()) || brandSet().has(w.toLowerCase()) || /^[A-Z0-9]{2,4}$/.test(w);
-  N.toCyr = s => String(s).replace(/[A-Za-zʼ’‘'`]+(?:[-.][A-Za-z]+)*/g, m => {
+  const toCyr1 = s => s.replace(/[A-Za-zʼ’‘'`]+(?:[-.][A-Za-z]+)*/g, m => {
     if (/^['‘’`ʼ]+$/.test(m)) return m;
     const bs = m.match(/^([A-Za-z-]+)['’ʼ‘`]([a-z]+)$/); // NARX’dan, Korzinka’ning: brand stays Latin, the Uzbek ending is transliterated
     if (bs && keepWord(bs[1])) return bs[1] + word(bs[2]);
     return word(m);
   });
+  N.toCyr = s => { brandSet(); s = String(s); return phrases ? s.split(phrases).map((x, i) => (i % 2 ? x : toCyr1(x))).join('') : toCyr1(s); };
   const done = new WeakMap();
   function cyrNode(n) {
     if (n.nodeType === 3) { const v = n.nodeValue; if (v && /[A-Za-z]/.test(v) && done.get(n) !== v) { const c = N.toCyr(v); done.set(n, c); if (c !== v) n.nodeValue = c; } return; }
@@ -119,6 +129,6 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('#admDemo')) return;
     S.opt.demo = !N.demoOn(); N.rebuild(); N.save(); teamClass(); N.go();
-    const st = document.getElementById('demoStrip'); if (st) { st.dataset.i18n = N.demoOn() ? 'demo.banner2' : 'demo.banner3'; st.textContent = t(st.dataset.i18n); } N.toast(S.opt.demo ? 'Demo data shown in this browser' : 'Demo data hidden', 'ok');
+    const st = document.getElementById('demoStrip'); if (st) { st.dataset.i18n = 'demo.banner2'; st.textContent = t('demo.banner2'); st.hidden = !N.demoOn(); } N.toast(S.opt.demo ? 'Demo data shown in this browser' : 'Demo data hidden', 'ok');
   });
 })();

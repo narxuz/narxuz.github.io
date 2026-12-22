@@ -13,8 +13,17 @@
   const KEY = 'narx.v1';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  // the first visit opens in the language of the phone or computer; the choice made in the menu is remembered
+  function deviceLang() {
+    for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
+      const c = String(l).toLowerCase(), k = c.slice(0, 2);
+      if (k === 'uz') return /cyrl/.test(c) ? 'uzc' : 'uz'; if (k === 'ru' || k === 'en') return k; if (/^(kk|ky|tg|be|uk|az|hy|tk|tt)$/.test(k)) return 'ru';
+    }
+    return 'en';
+  }
+  const first = saved.lang ? '' : deviceLang();
   const S = N.S = Object.assign({
-    lang: 'en', district: '', baskets: null, active: null, history: [],
+    lang: first === 'uzc' ? 'uz' : first || 'en', district: '', baskets: null, active: null, history: [],
     extraProducts: [], productEdits: {}, merged: {}, images: {}, extraCats: [],
     retailerState: {}, extraRetailers: [], extraStores: [], extraObs: [], obsState: {},
     queue: null, audit: [], regs: [], userRoles: {}, waitlist: [], bizAvail: {}, suggestions: [], adminOk: false,
@@ -22,7 +31,8 @@
     opt: { max: 2, area: '', priority: 40, trip: 12000, mins: 25, vot: 0, freshOnly: true }
   }, saved);
   if (!['en', 'ru', 'uz'].includes(S.lang)) S.lang = 'en';
-  N.save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  if (first === 'uzc') S.script = 'cyrl';
+  N.save = function () { if (N.dropStats) N.dropStats(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   N.uid = p => p + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 
   /* ---------- i18n ---------- */
@@ -72,7 +82,7 @@
   };
   N.sname = s => s ? N.rname(s.ret) + ' · ' + N.branch(s) : '?';
   // where a price applies: a district for a store location, or "chain-wide listing" for a catalogue / website price
-  N.where = s => !s ? '' : s.real ? N.t({ region: 'ch.regionWide', community: 'ch.communityWhere', aggregator: 'ch.aggWhere', verified: 'ch.verWhere' }[s.scope] || 'ch.chainWide') : N.dn(s.district);
+  N.where = s => !s ? '' : s.real ? N.t({ region: 'ch.regionWide', community: 'ch.communityWhere', aggregator: 'ch.aggWhere', verified: 'ch.verWhere', branch: 'ch.branchOnly' }[s.scope] || 'ch.chainWide') : N.dn(s.district);
   N.typeName = ty => N.t('ty.' + ty);
   N.desc = p => {
     if (p.desc) return p.desc;
@@ -177,10 +187,17 @@
       N.byPS.get(k).push(o);
     }
     N.byPS.forEach(a => a.sort((x, y) => x.t - y.t));
+    // When the same product was found in another chain, its page moved to one shared address: old links and saved lists follow it.
+    N.alias = (REAL && REAL.alias) || {};
+    let moved = false;
+    (S.baskets || []).forEach(b => { const seen = new Map(); b.items = b.items.filter(i => { if (!N.P[i.p] && N.alias[i.p]) { i.p = N.alias[i.p]; moved = true; } const h = seen.get(i.p); if (h) { h.q = Math.min(99, h.q + i.q); moved = true; return false; } seen.set(i.p, i); return true; }); });
+    if (moved) N.save();
+    N.dropStats();
     N.upcoming = REAL ? REAL.upcoming.filter(o => N.P[o.p]) : [];
     N.held = REAL ? REAL.held : [];
-    buildSearchIndex();
+    IDX = null; // the search index is built when it is first needed, or while the page is idle
   };
+  N.pid = id => N.P[id] ? id : (N.alias && N.alias[id]) || id;
 
   /* ---------- offers & statistics ---------- */
   N.usable = s => s && s.ret && s.ret.verification !== 'suspended';
@@ -201,7 +218,14 @@
     return out;
   };
   N.median = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  let statCache = new Map();
+  N.dropStats = () => { statCache = new Map(); };
   N.stats = function (pid, o) {
+    const key = o && Object.keys(o).some(k => o[k]) ? null : pid; // the plain question is asked many times per page
+    if (key !== null) { const hit = statCache.get(key); if (hit) return hit; }
+    const st = stats(pid, o); if (key !== null) statCache.set(key, st); return st;
+  };
+  function stats(pid, o) {
     const all = N.offers(pid, o), cur = all.filter(x => x.fresh !== 'outdated'), prices = cur.map(x => x.price);
     const st = { all, cur, outdated: all.length - cur.length, count: cur.length };
     if (cur.length) {
@@ -214,8 +238,11 @@
     if (all.length) st.latest = Math.max.apply(null, all.map(x => x.o.t));
     st.sources = Array.from(new Set(all.map(x => x.o.est ? 'estimated' : x.o.src)));
     st.real = all.some(x => x.o.real);
+    // chains that sell it now, cheapest first (one price per chain)
+    const by = new Map(); cur.slice().sort((a, b) => a.price - b.price).forEach(x => { if (!by.has(x.s.r)) by.set(x.s.r, x); });
+    st.chains = Array.from(by.values());
     return st;
-  };
+  }
   N.range30 = function (pid, sid) { // observed min/max for one seller over 30 days (bazaar ranges)
     const l = N.byPS.get(pid + '|' + sid) || [], from = N.NOW - 30 * DAY, v = l.filter(o => o.t >= from).map(o => o.price);
     return v.length ? { lo: Math.min.apply(null, v), hi: Math.max.apply(null, v), n: v.length } : null;
@@ -270,69 +297,141 @@
 
   /* ---------- search (EN / RU / UZ Latin / UZ Cyrillic, typo tolerant) ---------- */
   const TRL = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': '', 'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': 'o', 'қ': 'q', 'ғ': 'g', 'ҳ': 'h' };
-  N.norm = s => String(s || '').toLowerCase().replace(/[ʻʼ’‘'`]/g, '').replace(/[а-яёўқғҳ]/g, c => (TRL[c] == null ? c : TRL[c])).replace(/[^a-z0-9.%]+/g, ' ').trim();
-  const toks = s => N.norm(s).split(' ').filter(Boolean);
+  const latin = c => (c === 'ı' ? 'i' : c === 'ß' ? 'ss' : c.normalize('NFD')[0]); // Mövenpick, Käserei, Nestlé
+  N.norm = s => String(s || '').toLowerCase().replace(/[\u00DF-\u024F]/g, latin).replace(/[ʻʼ’‘'`]/g, '').replace(/[а-яёўқғҳ]/g, c => (TRL[c] == null ? c : TRL[c])).replace(/[^a-z0-9.%]+/g, ' ').trim();
+  const toks = s => N.norm(s).replace(/(\d)\.(?=\d)/g, '$1 ').replace(/(\d)(?=[a-z])/g, '$1 ').split(' ').filter(w => w && w !== '.'); // "1.5л" is read like "1,5 л"
+  // brand names typed in Cyrillic: most are caught by sound (fold), the rest are listed here
+  const SPELL = { 'колгейт': 'colgate', 'спайс': 'spice', 'хаггис хагис хагги': 'huggies', 'фьюз фьюс': 'fuse', 'ти': 'tea', 'санлайт': 'sunlight', 'спрайт': 'sprite', 'нуар': 'noire', 'жиллет жилет джилет джиллет': 'gillette', 'роше': 'rocher', 'эйр': 'air', 'олвейс': 'always', 'глейд': 'glade', 'хайнц хейнц': 'heinz', 'натс': 'nuts', 'хед хэд': 'head', 'шолдерс': 'shoulders', 'мистер': 'mr.', 'мускул': 'muscle', 'сиф': 'cif', 'пантин': 'pantene', 'читос': 'cheetos', 'лейс леис': 'lays', 'мовенпик': 'movenpick',
+    'мерси': 'merci', 'сахарный сахарного': 'saxar', 'песок': '', 'фейри фэри': 'fairy',
+    'гр грамм грамма граммов gramm grams': 'g', 'литр литра литров litr litre liter': 'l', 'килограмм кило kilogramm kilo': 'kg', 'штук штуки shtuk dona pcs': 'sht' };
+  const SKIP = 'и с со в во на для за по из от к у не энд цена цены цену ценник стоимость сколько стоит стоят почем почём где купить куплю дешевле дешевый дешёвый дешевое дешёвое дешево дёшево самый самое самая недорого магазин магазине ташкент ташкенте narxi narx narxlari qancha turadi qayerda arzon eng va bilan uchun price prices cost buy cheap cheapest how much is are the a an of and with for in at tashkent';
+  let QMAP = null;
+  function qtoks(q) { // query words: spellings fixed, words that name no product dropped (unless nothing else is left)
+    if (!QMAP) { QMAP = new Map(); toks(SKIP).forEach(w => QMAP.set(w, '')); Object.keys(SPELL).forEach(k => toks(k).forEach(w => QMAP.set(w, SPELL[k]))); }
+    const all = toks(q), out = all.map(w => (QMAP.has(w) ? QMAP.get(w) : w)).filter(Boolean);
+    return out.length ? out : all;
+  }
+  const fold = w => w.replace(/yo/g, 'e').replace(/ks/g, 'x').replace(/ck/g, 'k').replace(/c(?!h)/g, 'k').replace(/q/g, 'k').replace(/w/g, 'v').replace(/ph/g, 'f').replace(/y/g, 'i').replace(/x/g, 'h').replace(/(.)\1+/g, '$1');
   function lev(a, b) {
     if (Math.abs(a.length - b.length) > 2) return 9;
     const v = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) { let prev = v[0]; v[0] = i; for (let j = 1; j <= b.length; j++) { const tmp = v[j]; v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = tmp; } }
     return v[b.length];
   }
-  let IDX = [], CIDX = [], VOCAB = [];
-  function buildSearchIndex() {
-    const all3 = (map, k) => (map[k] || []).join(' ');
-    IDX = N.products.map(p => {
-      const c = N.C[p.cat], par = c && c.parent ? N.C[c.parent] : null;
-      return {
-        p, f: [
-          [toks(p.name + ' ' + (p.nameUz || '') + ' ' + (p.nameEn || '') + ' ' + (p.brand || '') + ' ' + p.variant + ' ' + all3(L.PN, p.id) + ' ' + all3(L.VN, p.variant)), 3],
-          [toks(p.a + ' ' + (p.real ? (p.typeEn || '') + ' ' + all3(L.TY || {}, p.type) : p.fam)), 2.4],
-          [toks((c ? c.name : '') + ' ' + (par ? par.name : '') + ' ' + all3(L.CN, p.cat) + ' ' + (D.CAT_ALIASES[p.cat] || '')), 1.2]
-        ]
-      };
-    });
-    CIDX = N.cats.filter(c => c.parent).map(c => ({ c, t: toks(c.name + ' ' + all3(L.CN, c.id) + ' ' + (D.CAT_ALIASES[c.id] || '')) }));
-    const v = new Set(); IDX.forEach(x => x.f.forEach(([t]) => t.forEach(w => { if (w.length > 2) v.add(w); }))); VOCAB = Array.from(v);
+  let IDX = null, CIDX = [], VOCAB = [], WID = null;
+  // words people type that no label contains, and what a short word most often means in a grocery shop
+  const KIND_WORDS = { nappies: 'памперсы памперс pampers diapers', 'soft-drink': 'газировка gazli soda', laundry: 'порошок kukun powder', oil: 'подсолнечное oil yog moy', pads: 'тампоны', noodles: 'вермишель', sausage: 'сосиски sosiska', 'toilet-paper': 'бумага qogoz', 'condensed-milk': 'сгущенка сгущёнка' };
+  const MEANS = { 'масло yog yogi moy oil': 'oil butter corn-oil', 'порошок kukun powder': 'laundry', 'памперсы памперс pampers diapers': 'nappies', 'паста pasta': 'pasta toothpaste', 'бумага qogoz': 'toilet-paper', 'печенье pechene cookies вафли': 'biscuits', 'конфеты konfet candy': 'sweets candies', 'крупа yorma': 'groats buckwheat semolina',
+    'творог tvorog сметана smetana': 'dairy', 'каша botqa porridge': 'porridge', 'орехи yongoq nuts': 'nuts', 'лимонад кола cola газировка limonad': 'soft-drink', 'мясо gosht meat': 'chicken stewed-meat', 'корм': 'pet-food', 'сосиски sosiska': 'sausage', 'тушенка': 'stewed-meat', 'сливки qaymoq cream': 'cream', 'нектар': 'juice', 'сгущенка сгущёнка': 'condensed-milk',
+    'яблоко яблоки olma apple apples груша груши nok pear банан бананы banan banana мандарин мандарины mandarin апельсин апельсины apelsin orange лимон limon lemon виноград uzum гранат anor киви манго хурма xurmo': 'fruit', 'помидор помидоры pomidor tomato огурец огурцы bodring cucumber картофель картошка kartoshka морковь sabzi лук piyoz капуста karam': 'vegetable' };
+  const all3 = (map, k) => (map[k] || []).join(' ');
+  const wordIds = str => { const out = []; for (const w of toks(str)) { let i = WID.get(w); if (i === undefined) { i = VOCAB.length; WID.set(w, i); VOCAB.push(w); } if (!out.includes(i)) out.push(i); } return out; };
+  let part = null; // {list, i} while the index is being built in idle time
+  function startIndex() {
+    VOCAB = []; FOLDED = []; WID = new Map(); part = { list: [], i: 0, src: N.products, cat: new Map() };
+    CIDX = N.cats.filter(c => c.parent).map(c => ({ c, t: wordIds(c.name + ' ' + all3(L.CN, c.id) + ' ' + (D.CAT_ALIASES[c.id] || '')) }));
   }
-  function tokScore(q, list) {
-    let best = 0;
-    for (const w of list) {
-      let s = 0;
-      if (w === q) s = 3; else if (w.startsWith(q)) s = 2.4; else if (q.length >= 3 && w.includes(q)) s = 1.4;
-      else if (q.length >= 4 && lev(q, w) <= (q.length >= 7 ? 2 : 1)) s = 1;
-      if (s > best) best = s;
+  function indexSome(max) {
+    const end = Math.min(part.src.length, part.i + max);
+    for (; part.i < end; part.i++) {
+      const p = part.src[part.i], c = N.C[p.cat], par = c && c.parent ? N.C[c.parent] : null;
+      if (!part.cat.has(p.cat)) part.cat.set(p.cat, wordIds((c ? c.name : '') + ' ' + (par ? par.name : '') + ' ' + all3(L.CN, p.cat) + ' ' + (D.CAT_ALIASES[p.cat] || '')));
+      const name = wordIds(p.name + ' ' + (p.nameUz || '') + ' ' + (p.nameEn || '') + ' ' + (p.brand || '') + ' ' + p.variant + ' ' + all3(L.PN, p.id) + ' ' + all3(L.VN, p.variant));
+      const type = wordIds((p.real ? (p.rawTitle && p.rawTitle !== p.nameRu ? p.rawTitle : '') + ' ' + (p.typeEn || '') + ' ' + all3(L.TY || {}, p.type) + ' ' + (KIND_WORDS[p.type] || '') : p.a + ' ' + p.fam));
+      const alias = type.concat(p.real ? name.filter(i => !type.includes(i)) : []); // names count as descriptive words too, as before
+      part.list.push({ p, h: p.real ? [WID.get(toks(p.name)[0])].filter(i => i !== undefined) : [] /* Russian names begin with the noun */, f: [[name, 3], [alias, 2.4], [part.cat.get(p.cat), 1.2]] });
     }
-    return best;
+    if (part.i >= part.src.length) { IDX = part.list; part = null; }
   }
+  function ensureIndex() { if (IDX) return; if (!part || part.src !== N.products) startIndex(); indexSome(Infinity); }
+  N.warmSearch = function () { // called once the page is quiet: small slices, so scrolling and typing stay smooth
+    const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+    const step = dl => { if (IDX) return; if (!part || part.src !== N.products) startIndex(); do indexSome(60); while (part && dl.timeRemaining() > 6); if (!IDX) idle(step); };
+    idle(step);
+  };
+  let FOLDED = [];
+  function wordScore(q, w, qf, i) {
+    if (w === q) return 3; if (/^\d/.test(q)) return w.startsWith(q) ? .8 : 0; // "5 л" is not "500 мл"
+    if (w.startsWith(q)) return q.length < 4 && w.length - q.length > 4 ? 1.6 : 2.4;
+    const wf = FOLDED[i] === undefined ? (FOLDED[i] = fold(w)) : FOLDED[i];
+    if (qf.length >= 3) { if (wf === qf) return 2.6; if (qf.length >= 4 && wf.startsWith(qf)) return 2.4; }
+    if (q.length >= 4 && w.includes(q)) return 1.4;
+    if (q.length < 4 || w.length < 4) return 0; if (w.length >= 5 && q.startsWith(w)) return 1.2; // "сахарный" finds "сахар"
+    const near = (a, b) => { const d = lev(a, b); return d <= 1 || (d === 2 && a.length >= 7 && a[0] === b[0]); };
+    return near(q, w) || (qf.length >= 6 && near(qf, wf)) ? 1 : 0;
+  }
+  const scoreCache = new Map();
+  function scores(q) { // word number → how well it matches q
+    const k = VOCAB.length + '|' + q; let a = scoreCache.get(k); if (a) return a;
+    a = new Float32Array(VOCAB.length); const qf = fold(q); for (let i = 0; i < VOCAB.length; i++) a[i] = wordScore(q, VOCAB[i], qf, i);
+    if (scoreCache.size > 60) scoreCache.clear(); scoreCache.set(k, a); return a;
+  }
+  const bestOf = (sc, ids) => { let b = 0; for (let i = 0; i < ids.length; i++) { const v = sc[ids[i]]; if (v > b) b = v; } return b; };
+  const collate = new Intl.Collator('ru');
   N.searchScored = function (q) { // [{p, score, name}] — score counts only the query tokens (name match ×3, type ×2.4, category ×1.2)
-    const qt = toks(q); if (!qt.length) return [];
-    const out = [];
+    const qt = qtoks(q); if (!qt.length) return [];
+    ensureIndex();
+    const sc = qt.map(scores), out = [];
     for (const x of IDX) {
       let total = 0, ok = true, name = 0, type = 0, strong = 0, exact = 0;
-      for (const t of qt) {
-        let b = 0; for (const [list, w] of x.f) { const v = tokScore(t, list) * w; if (v > b) b = v; }
-        const nm = tokScore(t, x.f[0][0]), ty = tokScore(t, x.f[1][0]);
+      for (const s of sc) {
+        const nm = bestOf(s, x.f[0][0]), ty = bestOf(s, x.f[1][0]), b = Math.max(nm * 3, ty * 2.4, bestOf(s, x.f[2][0]) * 1.2);
         if (nm) name++; if (ty) type++; if (nm || ty) strong++; if (nm >= 2.4 || ty >= 2.4) exact++;
         if (!b) { ok = false; break; } total += b;
       }
-      if (ok) out.push({ p: x.p, score: total + (N.offers(x.p.id).length ? 0.5 : 0) + (x.p.real ? 0.3 : 0), name, type, strong, exact, n: qt.length });
+      if (ok) out.push({ p: x.p, h: x.h, score: total + (N.byP.has(x.p.id) ? 0.5 : 0) + (x.p.real ? 0.3 : 0), name, type, strong, exact, n: qt.length });
     }
-    out.sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name));
+    out.sort((a, b) => b.score - a.score || collate.compare(a.p.name, b.p.name));
     return out;
   };
-  N.search = function (q, limit) { const out = N.searchScored(q); return (limit ? out.slice(0, limit) : out).map(x => x.p); };
-  N.knownWord = w => { const t = toks(w)[0]; return !!t && IDX.some(x => x.f.some(([list]) => tokScore(t, list) > 0)); };
-  N.searchCats = q => { const qt = toks(q); return qt.length ? CIDX.filter(x => qt.every(t => tokScore(t, x.t) > 0)).map(x => x.c) : []; };
+  // "молоко" means milk first, then wafers with milk: the kind of product named in the query comes higher, pet food comes last.
+  let MEANT = null;
+  function kindBonus(qt) {
+    if (!MEANT) { MEANT = new Map(); Object.keys(MEANS).forEach(k => toks(k).forEach(w => MEANT.set(w, MEANS[k].split(' ')))); }
+    const memo = new Map(), Q = new Set(qt), TY = L.TY || {}, meant = qt.filter(w => !/^(\d.*|g|kg|l|ml|sht)$/.test(w)).length < 3 ? qt.map(w => MEANT.get(w)).filter(Boolean) : [], first = qt.length ? scores(qt[0]) : null;
+    const kind = p => Math.max(0, ...(TY[p.type] || []).concat(p.typeEn || '').map(lb => { const w = toks(lb); return w.length && w.every(x => Q.has(x)) ? 1.5 + w.length : 0; }), ...meant.map(m => { const i = m.indexOf(p.type); return i < 0 ? 0 : 2.6 - i * .2; }));
+    return x => { const p = x.p; if (!p.real || !p.type) return 0; if (!memo.has(p.type)) memo.set(p.type, kind(p)); const k = memo.get(p.type); return k + (x.h.some(i => first[i] > 0 && VOCAB[i].length - qt[0].length <= 2) ? 2 : 0) - (p.cat === 'pet' && !k ? 5 : 0); };
+  }
+  // Is anything that the query names among the products? ("рис": rice flour and rice noodles are not rice)
+  N.hasKind = function (q) { const k = kindBonus(qtoks(q)); return N.searchScored(q).some(x => x.p.real && k(x) > 0 && N.stats(x.p.id).count); };
+  N.kindOf = q => kindBonus(qtoks(q));
+  // On screen, a product sold by several chains comes a little higher: that is what people compare. Products without a current price go last.
+  const SIZE = /(\d+(?:[.,]\d+)?)\s*(кг|kg|гр?|gr?|мл|ml|л|l|литр\S*|litr\S*|liter\S*|litre\S*|шт\S*|sht|dona|pcs)(?![a-zа-яё])/i;
+  function askedSize(q) { // "вода 5 л" → 5,000 ml
+    const m = SIZE.exec(q); if (!m) return null; const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
+    return /^(кг|kg)$/.test(u) ? { unit: 'g', qty: v * 1000 } : /^(гр?|gr?)$/.test(u) ? { unit: 'g', qty: v } : /^(мл|ml)$/.test(u) ? { unit: 'ml', qty: v } : /^(шт|sht|dona|pcs)/.test(u) ? { unit: 'pcs', qty: v } : { unit: 'ml', qty: v * 1000 };
+  }
+  // The results for all the words; if there are none, for the words NARX knows (used = those words)
+  N.searchLoose = function (q) {
+    const all = N.search(q), w = String(q).trim().split(/\s+/); if (all.length || w.length < 2) return { list: all, used: '' };
+    const kept = w.filter(x => N.knownWord(x)), tries = (kept.length && kept.length < w.length ? [kept] : []).concat(w.map((_, i) => w.filter((__, j) => j !== w.length - 1 - i)));
+    for (const a of tries) { const list = N.search(a.join(' ')); if (list.length) return { list, used: a.join(' ') }; }
+    return { list: [], used: '' };
+  };
+  N.search = function (q, limit) {
+    const size = askedSize(String(q)), fits = p => (!size || p.unit !== size.unit ? 0 : p.qty === size.qty ? 4 : -1.5);
+    const kind = kindBonus(qtoks(q)), out = N.searchScored(q).map((x, i) => { const st = N.stats(x.p.id); return { x, i, v: x.score + kind(x) + fits(x.p) + Math.min(2, Math.max(0, st.chains.length - 1)) * .9 - (x.p.real && !st.count ? 4 : 0) }; });
+    out.sort((a, b) => b.v - a.v || a.i - b.i);
+    return (limit ? out.slice(0, limit) : out).map(o => o.x.p);
+  };
+  N.knownWord = w => { const t = qtoks(w)[0]; if (!t) return false; ensureIndex(); return scores(t).some(v => v > 0); };
+  N.searchCats = q => { const qt = qtoks(q); if (!qt.length) return []; ensureIndex(); const sc = qt.map(scores); return CIDX.filter(x => sc.every(s => bestOf(s, x.t) > 0)).map(x => x.c); };
   const DYM_SKIP = new Set(['dona', 'ta', 'sht', 'pcs', 'pc', 'g', 'gr', 'kg', 'ml', 'l', 'litr', 'pack', 'paket', 'шт', 'гр', 'г', 'кг', 'мл', 'л', 'уп', 'vazn', 'vazni', 'ves', 'вес', 'kun']);
   N.didYouMean = function (q) {
-    const out = [];
+    ensureIndex(); const out = [];
     // A suggestion must be a real near-miss: units and counting words ("dona", "sht"…) are never suggested, one typo is allowed,
     // two only for longer words of about the same length and the same first letter (so "danone" never becomes "dona").
-    for (const t of toks(q)) { if (/\d/.test(t)) continue; let best = null, bd = 9; for (const w of VOCAB) { if (DYM_SKIP.has(w) || /\d/.test(w)) continue; const d = lev(t, w); if (d < bd) { bd = d; best = w; } }
+    for (const t of toks(q)) { if (/\d/.test(t)) continue; let best = null, bd = 9; for (const w of VOCAB) { if (w.length < 3 || DYM_SKIP.has(w) || /\d/.test(w)) continue; const d = lev(t, w); if (d < bd) { bd = d; best = w; } }
       if (best && (bd <= 1 && t.length >= 3 || bd === 2 && t.length >= 6 && Math.abs(t.length - best.length) <= 1 && t[0] === best[0])) out.push(best); }
     return out.length ? out.join(' ') : null;
   };
-  N.popular = () => ['milk', 'rice', 'eggs', 'oil', 'sugar', 'potatoes', 'flour', 'bread'].map(k => N.t('search.q.' + k));
+  // Suggested searches: everyday goods that have prices right now, so a suggestion never leads to an empty page
+  const POP = ['milk', 'eggs', 'oil', 'rice', 'flour', 'cheese', 'tea', 'buckwheat', 'pasta', 'coffee', 'nappies', 'juice', 'bread', 'chocolate'];
+  N.popular = () => {
+    if (N.demoOn()) return ['milk', 'rice', 'eggs', 'oil', 'sugar', 'potatoes', 'flour', 'bread'].map(k => N.t('search.q.' + k));
+    const have = {}; N.products.forEach(p => { if (p.type && N.byP.has(p.id)) have[p.type] = (have[p.type] || 0) + 1; });
+    return POP.filter(k => have[k] >= 3).slice(0, 8).map(k => N.t('search.q.' + k));
+  };
   N.remember = q => { q = String(q || '').trim(); if (!q) return; S.history = [q].concat(S.history.filter(x => x.toLowerCase() !== q.toLowerCase())).slice(0, 8); N.save(); };
 
   /* ---------- basket engine ---------- */
@@ -412,7 +511,7 @@
   // who published a product photo, from its address (for the credit line on product pages)
   // the NARX Telegram bot (answers with the same prices as the site, from data/prices.json)
   N.BOT_URL = 'https://t.me/narxuzb_bot';
-  N.photoBy = url => /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
+  N.photoBy = url => /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // a photo that fails to load is removed, so the illustration under it shows
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph') && el.parentNode) el.parentNode.classList.add('ph-ok'); }, true);
   let phOk = 0, phErr = 0, phNote = false;
@@ -432,26 +531,53 @@
     // it should inform, not sit on top of buttons: fade away by itself after a while
     setTimeout(() => { if (!bar.isConnected) return; bar.classList.add('out'); setTimeout(() => { mo.disconnect(); bar.remove(); }, 450); }, 14000);
   }
+  // A picture that fills its frame: the NARX pack drawing, covered by the chain's own photo as soon as that loads.
+  N.pic = function (p) {
+    if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
+    const ph = p.real && p.image && /^https:\/\//.test(p.image);
+    return '<span class="pic' + (ph ? ' has-ph' : '') + '">' + window.NARX_ART.svg(p, 100) + (ph ? '<img class="ph" src="' + N.esc(p.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>';
+  };
+  // Chain colours: a small mark beside the chain's name, everywhere the same.
+  N.RCOL = { korzinka: '#E30613', 'korzinka-mahalla': '#F07A1A', makro: '#0B62B8', baraka: '#F0A000', magnit: '#0AA39A' };
+  N.rcol = id => N.RCOL[id] || '#3F6B52';
+  N.rmark = ret => '<span class="rm" style="--c:' + N.rcol(ret.id) + '">' + N.esc(N.rname(ret)) + '</span>';
+  N.price = (n, cls) => '<span class="px ' + (cls || '') + '"><b class="num">' + N.fmt(n) + '</b><small>' + N.t('cur') + '</small></span>';
+  // The price tag: one chain, one price. The lowest one is lime and sits higher on the rail.
+  N.tag = function (x, low, o) {
+    o = o || {};
+    const was = x.o.discount && x.o.regular ? '<s class="num">' + N.fmt(x.o.regular) + '</s>' : '';
+    const inner = '<span class="tg-s" style="--c:' + N.rcol(x.s.r) + '">' + N.esc(N.rname(x.s.ret)) + '</span><b class="num">' + N.fmt(x.price) + '</b>' + (o.was === false ? '' : was);
+    return '<span class="tg' + (low ? ' low' : '') + '">' + inner + '</span>';
+  };
+  N.tags = (st, o) => '<span class="tgs">' + st.chains.map((x, i) => N.tag(x, i === 0 && st.chains.length > 1 && x.price < st.chains[st.chains.length - 1].price, o)).join('') + '</span>';
+  // Product name without the pack size when the size is printed right below it
+  const SIZE_END = /,\s*(?:≈\s*)?(?:\d[\d.,]*\s*[×xх]\s*)?\d[\d.,]*\s*(?:кг|гр?|мл|л|шт|kg|g|ml|l|pcs|pc|pieces|dona|ta)\.?(?=\s*(?:,|$))|,\s*(?:вес|by weight|per kg|vazn(?:i|ida)?)\s*$/i;
+  N.cardName = p => { let n = N.pname(p); if (!p.real) return n; if (p.nappySize) n = n.replace(/,\s*(?:размер|size|o‘lcham)\s*\d\b/i, ''); return p.qty || p.perKg ? n.replace(SIZE_END, '').trim() || n : n; };
+  N.shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + N.mon(m - 1); };
+  const ADD_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  N.addBtn = (p, store) => '<button type="button" class="addb" data-add="' + N.esc(p.id) + '"' + (store ? ' data-store="' + N.esc(store) + '"' : '') + ' aria-label="' + N.esc(N.t('c.add') + ': ' + N.pname(p)) + '" title="' + N.esc(N.t('c.add')) + '">' + ADD_SVG + '</button>';
   N.productCard = function (p, o) {
     o = o || {};
-    const st = N.stats(p.id, o.filter), u = N.unitInfo(p), b = st.best;
-    let priceHtml;
+    const st = N.stats(p.id, o.filter), u = N.unitInfo(p), b = st.best, multi = st.chains && st.chains.length > 1;
+    let price, foot = '';
     if (st.count) {
-      const disc = b.o.discount ? '<span class="chip promo">−' + b.o.discount + '%</span>' : '';
-      const unit = u.unknown ? '<span class="tiny muted">' + N.t('c.unitNA') + '</span>' : '<span class="tiny muted num">' + N.uzs(N.unitPrice(p, st.min)) + ' / ' + N.esc(u.label) + '</span>';
-      priceHtml = '<div class="pc-price"><span class="tiny muted">' + N.t(st.count > 1 ? 'c.lowestListed' : 'c.listedAt') + ' <b class="ink">' + N.esc(N.rname(b.s.ret)) + '</b></span>' +
-        '<div class="row" style="gap:8px;align-items:baseline"><b class="price num">' + N.uzs(st.min) + '</b>' + (b.o.regular && b.o.discount ? '<s class="tiny muted num">' + N.uzs(b.o.regular) + '</s>' : '') + disc + '</div>' + unit + '</div>';
+      price = '<div class="pc-price">' + N.price(st.min) + (b.o.regular && b.o.discount ? '<s class="num">' + N.fmt(b.o.regular) + '</s>' : '') + '</div>';
+      const until = b.o.validUntil && b.o.discount ? '<span class="pc-until">' + N.t('pr.until', { d: N.shortDate(b.o.validUntil) }) + '</span>' : '';
+      const chip = b.o.real && (b.o.src === 'official_catalogue' || b.o.src === 'official_online') && b.fresh !== 'aging' ? '' : '<span class="chips">' + N.statusChip(b.o) + (b.fresh === 'aging' || !b.o.real ? N.freshChip(b.o.t, b.o) : '') + '</span>';
+      foot = multi ? (st.diff > 0 ? '<span class="pc-gap">' + N.t('c.gapTo', { d: '<b class="num">' + N.fmt(st.diff) + '</b>' }) + '</span>' : '') + chip : '<div class="pc-shops">' + N.rmark(b.s.ret) + until + '</div>' + chip;
     } else {
       const up = (N.upcoming || []).filter(x => x.p === p.id)[0];
-      priceHtml = '<div class="pc-price"><span class="small muted">' + N.t(up ? 'c.promoFrom' : 'c.noRecent', up ? { d: N.isoDate(up.validFrom) } : null) + '</span>' + (st.outdated ? '<span class="tiny muted">' + N.t('c.outdatedN', { n: st.outdated }) + '</span>' : '') + '</div>';
+      price = '<div class="pc-price none">' + N.t(up ? 'c.promoFrom' : 'c.noRecent', up ? { d: N.isoDate(up.validFrom) } : null) + '</div>';
+      foot = p.real ? '' : '<span class="chips"><span class="chip demo">' + N.t('sl.demo') + '</span></span>';
     }
-    const chips = st.count ? '<span class="chips">' + N.statusChip(b.o) + N.freshChip(b.o.t, b.o) + '</span>' : (p.real ? '' : '<span class="chips"><span class="chip demo">' + N.t('sl.demo') + '</span></span>');
-    return '<article class="pcard"><div class="pc-top">' + N.icon(p, 64) + '<div class="stack-s" style="flex:1;min-width:0"><h3><a href="#p-' + N.esc(p.id) + '">' + N.esc(N.pname(p)) + '</a></h3>' +
-      '<div class="meta">' + N.esc(N.brand(p)) + ' · ' + N.esc(N.pack(p)) + (p.real && p.typeEn ? ' · ' + N.esc(N.ptype(p)) : '') + '</div></div></div>' + priceHtml + chips +
-      (st.count > 1 ? '<div class="pc-meta tiny muted"><span>' + N.t('c.storesCompared', { n: N.pl(st.count, 'w.store') }) + '</span></div>' : '') +
-      '<div class="foot"><a class="btn sm" href="#p-' + N.esc(p.id) + '">' + N.t(st.count > 1 ? 'c.compare' : 'c.details') + '</a>' + N.cmpBtn(p) + '<button class="btn sm icon" data-add="' + N.esc(p.id) + '" aria-label="' + N.esc(N.t('c.add') + ': ' + N.pname(p)) + '" title="' + N.t('c.add') + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>';
+    const per = st.count && !u.unknown && !(p.perKg) && isFinite(st.minUnit) && Math.abs(u.div - 1) > .001 ? ' <span class="nowrap num">' + N.fmt(N.unitPrice(p, st.min)) + ' / ' + N.esc(u.label) + '</span>' : '';
+    const size = p.real && !p.qty && !p.perKg ? '' : '<span class="nowrap">' + N.esc(N.pack(p)) + '</span>';
+    // sold by several chains: every chain with its price, cheapest first
+    const cmp = multi ? '<ul class="pc-cmp">' + st.chains.map(x => '<li' + (x.price === st.min && st.diff > 0 ? ' class="low"' : '') + '>' + N.rmark(x.s.ret) + '<b class="num">' + N.fmt(x.price) + '</b></li>').join('') + '</ul>' : '';
+    return '<article class="pcard"><div class="pc-pic">' + N.pic(p) + (b && b.o.discount ? '<span class="pc-off num">−' + b.o.discount + '%</span>' : '') + N.cmpBtn(p) + '</div>' + price +
+      '<h3><a href="#p-' + N.esc(p.id) + '">' + N.esc(N.cardName(p)) + '</a></h3>' + (size || per ? '<div class="meta">' + size + per + '</div>' : '') + (o.note || '') + cmp + '<div class="pc-foot"><div>' + foot + '</div>' + N.addBtn(p) + '</div></article>';
   };
-  N.cmpBtn = (p, wide) => { const on = N.inCompare ? N.inCompare(p.id) : false; return '<button type="button" class="btn sm ' + (wide ? '' : 'icon ') + 'cmpb" data-cmp="' + N.esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + N.esc(N.t(on ? 'cmp.remove' : 'cmp.add') + ': ' + N.pname(p)) + '" title="' + N.esc(N.t('cmp.add')) + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg>' + (wide ? '<span>' + N.t('cmp.add') + '</span>' : '') + '</button>'; };
+  N.cmpBtn = (p, wide) => { const on = N.inCompare ? N.inCompare(p.id) : false; return '<button type="button" class="btn sm ' + (wide ? '' : 'icon ') + 'cmpb" data-cmp="' + N.esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + N.esc(N.t(on ? 'cmp.remove' : 'cmp.add') + ': ' + N.pname(p)) + '" title="' + N.esc(N.t('cmp.add')) + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg>' + (wide ? '<span>' + N.t('pp.cmp') + '</span>' : '') + '</button>'; };
   N.noticeHtml = () => '<div class="notice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>' + N.t(N.demoOn() ? 'notice' : 'notice2') + '</span></div>';
   N.demoTag = txt => '<span class="tag-demo">' + (txt || N.t('demo.tag')) + '</span>';
   N.enOnly = key => (S.lang === 'en' ? '' : '<div class="notice lang"><span>' + N.t(key || 'lang.enOnly') + '</span></div>');

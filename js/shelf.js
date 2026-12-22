@@ -17,7 +17,7 @@
   // the store finder names districts by their Uzbek ids; the rest of NARX uses these names
   const DIST = { chilonzor: 'Chilanzar', yunusobod: 'Yunusabad', mirobod: 'Mirabad', shayxontohur: 'Shaykhantakhur', yakkasaroy: 'Yakkasaray', sergeli: 'Sergeli', 'mirzo-ulugbek': 'Mirzo Ulugbek',
     uchtepa: 'Uchtepa', yashnobod: 'Yashnabad', olmazor: 'Almazar', bektemir: 'Bektemir', yangihayot: 'Yangihayot' };
-  const CHAINS = { korzinka: 'Korzinka', makro: 'Makro', havas: 'Havas' };
+  const CHAINS = { korzinka: 'Korzinka', makro: 'Makro', havas: 'Havas', magnit: 'Magnit' };
   const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9Ѐ-ӿ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'x';
   // pack in the catalogue's units: grams, millilitres or pieces
   function packOf(e) {
