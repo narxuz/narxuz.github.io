@@ -12,9 +12,9 @@
   };
   const QUIET = new Set(['pads', 'tampons', 'wipes', 'cleaner', 'pet-food', 'cat-food']); // compared below, but not the first thing a visitor sees
   const EDIBLE = new Set(['dairy', 'cheese', 'soft-drinks', 'juice', 'water', 'tea', 'coffee', 'pasta', 'grains', 'cereal', 'sweets', 'biscuits', 'snacks', 'fruits', 'vegetables', 'oil', 'flour', 'sauces', 'bakery']);
-  // the shop window: goods cut out of their background (so they really stand on the shelf), neighbours from different aisles, something to eat or drink in the middle
+  // the shop window: goods with a clean photo of the pack, neighbours from different aisles, something to eat or drink in the middle
   function shelfOrder(list) {
-    const pool = list.filter(x => x.p.image && !QUIET.has(x.p.type) && (N.photoBox(x.p) || {}).bg === 't'), out = [];
+    const pool = list.filter(x => x.p.image && !QUIET.has(x.p.type) && /^[tw]$/.test((N.photoBox(x.p) || {}).bg || '')), out = [];
     const take = i => out.push(pool.splice(i, 1)[0]); const lead = pool.findIndex(x => EDIBLE.has(x.p.cat)); if (lead >= 0) take(lead);
     while (pool.length && out.length < 14) { const near = new Set(out.slice(-3).map(x => x.p.cat)), names = new Set(out.map(x => N.brand(x.p) + x.p.type)); let i = pool.findIndex(x => !near.has(x.p.cat) && !names.has(N.brand(x.p) + x.p.type)); if (i < 0) i = pool.findIndex(x => !near.has(x.p.cat)); if (i < 0) i = 0; take(i); }
     return out;

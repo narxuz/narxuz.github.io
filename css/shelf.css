@@ -91,7 +91,7 @@ h3{letter-spacing:-.01em;line-height:1.2}
 .mx td{padding:0 12px;height:86px;border-bottom:1px solid var(--line);vertical-align:middle}.mx td:first-child{padding-left:0}
 .mx tbody tr{position:relative}.mx tbody tr:last-child td{border-bottom:1px solid var(--line)}
 .mx-p{display:flex;align-items:center;gap:14px;text-decoration:none;font-weight:650;line-height:1.3}.mx-p:hover b{text-decoration:underline;text-underline-offset:3px}.mx-p b{font-weight:650;display:block}.mx-p small{display:block;margin-top:2px;font-size:13px;color:var(--muted);font-weight:600}
-.mx-i{flex:none;width:68px;height:68px;padding:6px 6px 0;border-radius:10px 10px 3px 3px;background:linear-gradient(var(--wall2),var(--wall));border-bottom:4px solid var(--edge)}
+.mx-i{overflow:hidden;flex:none;width:68px;height:68px;padding:6px 6px 0;border-radius:10px 10px 3px 3px;background:linear-gradient(var(--wall2),var(--wall));border-bottom:4px solid var(--edge)}
 .mx-v{display:inline-flex;flex-direction:column;gap:2px;padding:7px 10px 6px;margin-left:-10px;border-radius:5px}.mx-v b{font:800 27px/1 var(--fx);white-space:nowrap}.mx-v s{font-size:12px;line-height:1;color:var(--muted);font-weight:600}
 .mx-v.low{background:var(--lime);color:var(--lime-ink)}.mx-v.low s{color:inherit;opacity:.8}
 .mx .na{color:color-mix(in srgb,var(--muted) 55%,transparent)}.mx-d b{font:800 27px/1 var(--fx);white-space:nowrap}.mx-d small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);font-weight:600}
@@ -152,7 +152,7 @@ body[data-route=home]:not(.past-hero) .hsearch,body[data-route=compare] .hsearch
 /* ---------- catalogue: aisles on the left, chips above, cards ---------- */
 .lst-head{padding-bottom:22px}.lst-sub{margin-top:10px;color:var(--muted);max-width:68ch}
 .lst-t{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
-.lst-shelf{flex:none;display:flex;align-items:flex-end;gap:6px;padding:0 14px;border-bottom:7px solid var(--edge)}.lst-shelf span{width:104px;height:104px}
+.lst-shelf{flex:none;display:flex;align-items:flex-end;gap:6px;padding:0 14px;border-bottom:7px solid var(--edge)}.lst-shelf>span{width:104px;height:104px}
 .lst{display:grid;grid-template-columns:236px minmax(0,1fr);gap:40px;align-items:start}
 .cat-nav{position:sticky;top:86px;max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:1px;padding-right:6px;margin-left:-11px}
 .cat-nav .cn-h{font:800 20px/1 var(--fx);padding:18px 11px 7px}

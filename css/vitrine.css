@@ -19,10 +19,10 @@
 .vit-room::before{content:"";position:absolute;z-index:0;inset:0;background:radial-gradient(31% 104% at 50% 4%,rgb(255 255 250/.95),rgb(255 252 236/.5) 46%,transparent 72%);pointer-events:none}
 .vit-room::after{content:"";position:absolute;z-index:30;inset:0;box-shadow:inset 22px 0 36px -20px rgb(96 52 4/.3),inset -22px 0 36px -20px rgb(96 52 4/.3),inset 0 14px 22px -16px rgb(96 52 4/.36);border-radius:inherit;pointer-events:none}
 .vit-lamp{position:absolute;z-index:2;left:50%;top:-10px;width:clamp(96px,9.4vw,126px);height:auto;transform:translateX(-50%);filter:drop-shadow(0 8px 14px rgb(120 70 0/.28));pointer-events:none}
-.vit-st{position:absolute;z-index:3;inset:clamp(48px,4.6vw,62px) 0 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.vit-st:active{cursor:grabbing}
+.vit-st{position:absolute;inset:clamp(48px,4.6vw,62px) 0 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.vit-st:active{cursor:grabbing}
 .vg{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1.12;margin-left:calc(clamp(174px,16vw,238px)*-.56);transform-origin:50% 100%;transition:transform .85s cubic-bezier(.25,.9,.25,1),opacity .4s;will-change:transform;-webkit-user-drag:none;outline:none}
 .vit-st.still .vg{transition:none}
-.vg .pic{pointer-events:none}
+.vg .pic{pointer-events:none}.vg:has(.phb.w){mix-blend-mode:multiply} /* a photo on white: its white becomes the wall */
 .vg .phb.t img.ph{filter:drop-shadow(0 12px 9px rgb(84 44 0/.24))}
 .vg .phb::before{height:8%;bottom:-3%;background:radial-gradient(closest-side,rgb(74 38 0/.62),rgb(74 38 0/.2) 60%,transparent)}
 .vg:focus-visible .pic{outline:3px solid #0F3D2E;outline-offset:6px;border-radius:12px}
@@ -31,9 +31,9 @@
 /* the board the goods stand on */
 .vit-ledge{position:relative;z-index:2;height:17px;background:linear-gradient(#F3C98D 0,#D79A55 3px,#B87539 60%,#8E5527 100%);box-shadow:0 12px 18px rgb(0 0 0/.4)}
 .vit-ledge::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(91deg,transparent 0 58px,rgb(92 48 14/.22) 58px 59px,transparent 59px 143px,rgb(255 226 170/.2) 143px 144px,transparent 144px 210px)}
-.vit-info{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:clamp(18px,3vw,46px);align-items:center;padding:20px clamp(16px,2vw,28px) 20px;background:linear-gradient(var(--rail2),var(--rail))}
+.vit-info{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:clamp(18px,3vw,46px);align-items:start;padding:20px clamp(16px,2vw,28px) 20px;background:linear-gradient(var(--rail2),var(--rail))}
 .vit-l{display:flex;flex-direction:column;gap:14px;min-width:0}
-.vit-tx{min-height:104px;transition:opacity .14s,transform .3s var(--ease)}.vit-tx.out{opacity:0;transform:translateY(5px)}
+.vit-tx{min-height:122px;transition:opacity .14s,transform .3s var(--ease)}.vit-tx.out{opacity:0;transform:translateY(5px)}
 .vit-n{font-size:clamp(25px,2.35vw,33px);line-height:1.02}.vit-n a{text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.vit-n a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .vit-s{margin-top:6px;font-size:14px;font-weight:650;color:var(--on-band-mute)}.vit-g{margin-top:9px;font-size:16px;line-height:1.35;font-weight:650}.vit-g b{color:var(--lime);white-space:nowrap}
 .vit-bt{display:flex;align-items:center;gap:8px}
@@ -74,7 +74,7 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 }
 
 /* low laptop screens: the price tags still show without scrolling */
-@media(min-width:1001px) and (max-height:800px){.hero{padding-top:24px}.hero .sbox.big{padding:5px 5px 5px 16px}.hero .sbox.big input,.hero .sbox.big .btn{min-height:46px}.vit{margin-top:18px}.vit-room{height:clamp(176px,29.5vh,232px)}.vit-st{top:46px}.vg{margin-left:calc((clamp(176px,29.5vh,232px) - 46px)*-.56)}.vit-info{padding-block:14px 14px}.vit-tx{min-height:96px}.pl-b{height:156px}}
+@media(min-width:1001px) and (max-height:800px){.hero{padding-top:24px}.hero .sbox.big{padding:5px 5px 5px 16px}.hero .sbox.big input,.hero .sbox.big .btn{min-height:46px}.vit{margin-top:18px}.vit-room{height:clamp(170px,27.5vh,232px)}.vit-st{top:46px}.vg{margin-left:calc((clamp(170px,27.5vh,232px) - 46px)*-.56)}.vit-info{padding-block:14px 14px}.vit-tx{min-height:112px}.pl-b{height:156px}}
 @media(min-width:1001px) and (max-height:700px){.hero .w-kicker{display:none}.vit-room{height:clamp(168px,29vh,210px)}.vit-st{top:42px}.vg{margin-left:calc((clamp(168px,29vh,210px) - 42px)*-.56)}.vit-lamp{width:88px}}
 
 /* ---------- one list, two receipts ---------- */
@@ -119,7 +119,7 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 .fl-h h2{font-size:clamp(50px,7.6vw,112px);line-height:.94;letter-spacing:-.012em}.fl-h p{flex:1 1 320px;max-width:46ch;padding-bottom:.6em;font-size:16px;font-weight:600;line-height:1.45}
 .flyer .fch{background:transparent;border-color:rgb(23 38 15/.34);color:#17260F}.flyer .fch::before{box-shadow:0 0 0 1.5px rgb(255 255 255/.9)}.flyer .fch:hover{border-color:#17260F}.flyer .fch[aria-pressed=true]{background:#17260F;border-color:#17260F;color:#fff}
 .fl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.fl-t{--wall:#fff;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:326px;padding:16px 16px 15px;border-radius:16px;background:#fff;color:#14231B;transition:box-shadow .25s}
+.fl-t{--wall:#fff;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;min-height:326px;padding:16px 16px 15px;border-radius:16px;background:#fff;color:#14231B;overflow:hidden;transition:box-shadow .25s}
 .fl-t:hover{box-shadow:0 18px 36px rgb(44 66 10/.24)}
 .fl-off{position:relative;font:800 46px/.86 var(--fx);letter-spacing:-.01em;color:#14231B}
 .fl-pic{flex:1 1 0;min-height:128px;margin:2px 6px 14px 44px}.fl-pic .pic{transition:transform .35s var(--ease);transform-origin:50% 100%}.fl-t:hover .pic{transform:scale(1.05)}
@@ -129,7 +129,7 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 .fl-t .addb{position:absolute;z-index:3;right:14px;bottom:14px;background:#0F3D2E;color:#fff}.fl-t .addb:hover{background:#17573F}
 .fl-t.big{grid-column:span 2;grid-row:span 2;padding:26px 26px 24px;border-radius:20px}.fl-t.big .fl-off{font-size:clamp(96px,11.4vw,164px);line-height:.8;letter-spacing:-.02em}.fl-t.big .fl-pic{min-height:250px;margin:-20px 26px 22px 32%}
 .fl-t.big .px b{font-size:clamp(46px,4.6vw,64px)}.fl-t.big .px small{font-size:16px}.fl-t.big .fl-p s{font-size:20px}.fl-t.big h3{font-size:20px;margin-top:8px}.fl-t.big .fl-m,.fl-t.big .fl-s{font-size:14.5px}.fl-t.big .addb{right:24px;bottom:24px;width:54px;height:54px;border-radius:15px}
-.fl-all{margin-top:26px}.fl-all .btn{min-height:50px;padding:0 24px}.fl-none{grid-column:1/-1;padding:30px 0;font-weight:650}
+.fl-all{margin-top:26px}.fl-all .btn{min-height:50px;padding:0 24px;background:#17260F;border-color:#17260F;color:#fff}.fl-all .btn:hover{background:#2C4419;border-color:#2C4419}.fl-none{grid-column:1/-1;padding:30px 0;font-weight:650}
 @media(max-width:1000px){.fl{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fl-t.big{grid-row:auto}}
 @media(max-width:640px){.fl-h h2{font-size:clamp(50px,16.4vw,92px)}.fl-h p{padding:0;flex-basis:100%}.fl-t{min-height:288px;padding:12px 12px 12px;border-radius:14px}.fl-off{font-size:36px}.fl-pic{min-height:104px;margin:4px 0 10px 18px}.fl-p .px b{font-size:28px}.fl-t h3{font-size:14px;padding-right:0;-webkit-line-clamp:3}.fl-m{font-size:12.5px;padding-right:0}.fl-s{font-size:12.5px;padding-right:44px}.fl-t .addb{right:10px;bottom:10px;width:40px;height:40px}
   .fl-t.big{padding:18px 18px 16px}.fl-t.big .fl-off{font-size:26vw}.fl-t.big .fl-pic{min-height:210px;margin:-10px 8px 16px 26%}.fl-t.big .addb{right:14px;bottom:14px;width:50px;height:50px}.fl-t.big h3{font-size:17px;padding-right:50px}}
@@ -197,3 +197,4 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 
 /* on a phone the chat button waits until the visitor scrolls past the headline: the first screen belongs to the window */
 @media(max-width:700px){.as-launch{transition:opacity .25s,visibility .25s}body[data-route=home]:not(.past-hero) .as-root:not(.on) .as-launch{opacity:0;visibility:hidden}}
+@media(max-width:400px){.pc-foot .pc-gap{white-space:normal;line-height:1.25}.pc-foot>div{min-width:0}}
