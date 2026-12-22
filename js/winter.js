@@ -101,7 +101,7 @@
 
   /* ------------------------------------------- shields: where snow never falls */
   // cards, tables, inputs, menus and dialogs: snow passes behind them, so numbers and product details stay clean
-  const SHIELD = 'h1,h2,.hero .sub,.sh p,.lead,.card,.pcard,.win,.aisle,.fch,.lst-sub,.cat-nav,.pp-pic,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
+  const SHIELD = 'h1,h2,.hero .sub,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
   let shields = [], shieldTimer = 0;
   function refreshShields() {
     const sy = scrollY, sx = scrollX, list = [];

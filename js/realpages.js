@@ -74,20 +74,21 @@
     const chains = st.chains || [], many = chains.length > 1, top = chains[0];
     // the same product under the names its chains use, when they differ from the name shown
     const aka = []; rows.concat(up.map(o => ({ o, s: { ret: N.R[o.r] } }))).forEach(r => { if (r.o.titleRaw && r.o.titleRaw !== p.nameRu && !aka.some(x => x[1] === r.o.titleRaw)) aka.push([N.rname(r.s.ret), r.o.titleRaw]); });
-    const bigTag = (x, i) => { const low = many && x.price === st.min && st.diff > 0; return '<div class="tg big' + (low ? ' low' : '') + '"><span class="tg-s" style="--c:' + N.rcol(x.s.r) + '">' + esc(N.rname(x.s.ret)) + '</span><b class="num">' + N.fmt(x.price) + '<small>' + t('cur') + '</small></b>' +
-      (x.o.discount && x.o.regular ? '<span class="tg-w"><s class="num">' + N.fmt(x.o.regular) + '</s> −' + x.o.discount + '%</span>' : '') + (isFinite(x.unit) && Math.abs(u.div - 1) > .001 ? '<span class="tg-u num">' + N.fmt(x.unit) + ' / ' + esc(u.label) + '</span>' : '') +
-      '<span class="tg-u">' + (x.o.validUntil ? t('pr.until', { d: N.shortDate(x.o.validUntil) }) : x.o.validityBasis === 'regular' ? t('pr.regularNow') : t('pr.noDates')) + '</span></div>'; };
+    const lines = x => (x.o.discount && x.o.regular ? '<span class="tg-w"><s class="num">' + N.fmt(x.o.regular) + '</s> −' + x.o.discount + '%</span>' : '') + (isFinite(x.unit) && Math.abs(u.div - 1) > .001 ? '<span class="tg-u num">' + N.fmt(x.unit) + ' / ' + esc(u.label) + '</span>' : '') +
+      '<span class="tg-u">' + (x.o.validUntil ? t('pr.until', { d: N.shortDate(x.o.validUntil) }) : x.o.validityBasis === 'regular' ? t('pr.regularNow') : t('pr.noDates')) + '</span>';
+    const bigTag = x => '<div class="tg big"><span class="tg-s" style="--c:' + N.rcol(x.s.r) + '">' + esc(N.rname(x.s.ret)) + '</span><b class="num">' + N.fmt(x.price) + '<small>' + t('cur') + '</small></b>' + lines(x) + '</div>';
     const fact = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
-    const html = `<div class="wrap pp"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#products">${t('nav.products')}</a> / <a href="#cat-${esc(p.cat)}">${esc(N.cname(p.cat))}</a></div>
-<div class="pp-top"><div class="pp-l"><div class="pp-pic hero-wrap">${N.pic(p)}${top && top.o.discount ? '<span class="pc-off num">−' + top.o.discount + '%</span>' : ''}</div>
+    const html = `<div class="wrap pp" data-p="${esc(p.id)}"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#products">${t('nav.products')}</a> / <a href="#cat-${esc(p.cat)}">${esc(N.cname(p.cat))}</a></div>
+<div class="pp-top"><div class="pp-l"><div class="vit pp-win"><div class="vit-room">${N.LAMP}<div class="pp-pic hero-wrap">${N.pic(p, { w: 640, eager: true })}</div>${top && top.o.discount ? '<span class="pc-off num">−' + top.o.discount + '%</span>' : ''}</div><div class="vit-ledge" aria-hidden="true"></div></div>
 <p class="tiny muted pp-cr">${p.image && N.photoBy(p.image) ? '<span class="ph-yes">' + t('rd.photoBy', { r: esc(N.photoBy(p.image)) }) + '</span><span class="ph-no">' + t('rd.drawn') + '</span>' : t('rd.drawn')}</p></div>
 <div class="pp-r"><h1>${esc(N.cardName(p))}</h1>
 <p class="pp-m">${[p.brand ? esc(p.brand) : '', p.real && !p.qty && !p.perKg ? '' : esc(N.pack(p)), p.typeEn ? esc(N.ptype(p)) : ''].filter(Boolean).map(x => '<span>' + x + '</span>').join('')}</p>
-${chains.length ? `<div class="rail" data-nosnow><h2 class="rail-t">${t('pp.onShelf')}</h2><div class="tgs">${chains.map(bigTag).join('')}</div>
-<p class="rail-v">${many && st.diff > 0 ? t('pp.cheaperBy', { r: esc(N.rname(top.s.ret)), d: '<b class="num">' + N.uzs(st.diff) + '</b>' }) : many ? '' : t('pp.onlyOne', { r: esc(N.rname(top.s.ret)) })}</p></div>` : '<div class="card"><b>' + t('rd.noCurrent') + '</b><p class="muted small" style="margin-top:6px">' + t(up.length ? 'rd.noCurrentUp' : held.length ? 'rd.noCurrentHeld' : 'rd.noCurrentD') + '</p></div>'}
+${chains.length ? `<div class="rail${many ? '' : ' one'}" data-nosnow><h2 class="rail-t">${t('pp.onShelf')}</h2>${many ? '<div id="ppPl">' + N.plHtml(st, 'rich') + '</div>' : '<div class="tgs">' + bigTag(top) + '</div>'}
+<p class="rail-v">${many && st.diff > 0 ? t('vt.diff', { a: esc(N.rname(top.s.ret)), b: esc(N.rname(chains[chains.length - 1].s.ret)), d: '<b class="num">' + N.fmt(st.diff) + '</b>' }) : many ? '' : t('pp.onlyOne', { r: esc(N.rname(top.s.ret)) })}</p></div>` : '<div class="card"><b>' + t('rd.noCurrent') + '</b><p class="muted small" style="margin-top:6px">' + t(up.length ? 'rd.noCurrentUp' : held.length ? 'rd.noCurrentHeld' : 'rd.noCurrentD') + '</p></div>'}
 <div class="pp-acts"><button class="btn pri" data-add="${esc(p.id)}">${t('c.add')}</button>${N.cmpBtn(p, true)}<button class="btn" id="repBtn">${t('c.report')}</button><button class="btn" data-ask="${esc(N.pname(p))}">${t('pp.ask')}</button></div></div></div></div>
 
 <div class="wrap stack-l pp-b">
+${N.kindHtml(p)}
 ${rows.length ? `<section aria-labelledby="offT"><div class="row between"><h2 id="offT">${t('pp.details')}</h2>
 ${rows.length > 3 ? '<div class="seg" role="group" aria-label="' + esc(t('cp.sort')) + '">' + [['price', 'so.price'], ['discount', 'so.discount'], ['retailer', 'so.retailer'], ['avail', 'so.avail']].map(([k, l]) => '<button data-sort="' + k + '" aria-pressed="' + (PS.sort === k) + '">' + t(l) + '</button>').join('') + '</div>' : ''}</div>
 <div class="tbl" style="margin-top:16px"><table class="stack md"><thead><tr><th>${t('rd.retailerCh')}</th><th class="r">${t('c.price')}</th><th class="r">${t('c.unitPrice')}</th><th>${t('pr.valid')}</th><th>${t('pr.conditions')}</th><th>${t('c.statusSource')}</th><th><span class="sr">${t('c.add')}</span></th></tr></thead><tbody>
@@ -116,6 +117,7 @@ ${cross.length ? `<section class="card" aria-labelledby="xT"><h2 id="xT" class="
 <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>${t('rd.source')}</th><th class="r">${t('c.price')}</th><th>${t('pr.valid')}</th><th>${t('rd.check')}</th></tr></thead><tbody>${cross.map(x => '<tr><td><b>Hopchik</b> <span class="chip aggregator">' + t('sl.aggregator') + '</span><br><span class="tiny muted">' + t('rd.aggCollected', { d: esc(N.dt(new Date(x.collectedAt).getTime())) }) + '</span><br><span class="tiny">' + N.extLink(x.url) + '</span></td><td class="r num">' + N.uzs(x.price) + (x.old ? '<br><s class="tiny muted">' + N.uzs(x.old) + '</s>' : '') + '</td><td class="small">' + fmtRange(x.range) + '</td><td>' + (x.same ? '<span class="chip low">' + t('rd.same') + '</span>' : '<span class="chip aging">' + t('rd.differs', { p: N.uzs(x.official) }) + '</span>') + '</td></tr>').join('')}</tbody></table></div></section>` : ''}
 </div>`;
     N.view(html, PS._id === p.id);
+    const pl = document.getElementById('ppPl'); if (pl) N.mountPL(pl.firstElementChild, st, { extra: lines }); N.mountKind(p);
     PS._id = p.id;
     const offers = rows.filter(r => r.fresh !== 'outdated');
     N.setLd({

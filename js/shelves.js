@@ -137,11 +137,12 @@
     if (el('plQ')) { let tm; el('plQ').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => set({ q: e.target.value }), 180); }); }
   }
   const crumbs = list => '<div class="crumbs"><a href="#home">' + t('nav.home') + '</a>' + list.map(([h, l]) => ' / ' + (h ? '<a href="' + h + '">' + esc(l) + '</a>' : esc(l))).join('') + '</div>';
+  N.crumbs = crumbs;
   // three goods of the aisle standing beside its name
   function sample(id) {
-    const seen = new Set(), out = [], src = N.products.filter(p => p.real && inCat(p, id));
+    const seen = new Set(), out = [], cut = p => p.image && (N.photoBox(p) || {}).bg === 't', src = N.products.filter(p => p.real && inCat(p, id) && priced(p)).sort((a, b) => !!cut(b) - !!cut(a)); // goods cut out of their background come first
     for (const want of [1, 0]) for (const p of src) { if (out.length > 2) break; if (seen.has(p.type) && want) continue; if (out.includes(p)) continue; seen.add(p.type); out.push(p); }
-    return out.length > 2 ? '<div class="lst-shelf" aria-hidden="true">' + out.map(p => '<span>' + window.NARX_ART.svg(p, 100) + '</span>').join('') + '</div>' : '';
+    return out.length > 2 ? '<div class="lst-shelf" aria-hidden="true">' + out.map(p => '<span>' + N.pic(p) + '</span>').join('') + '</div>' : '';
   }
 
   R.products = function () {
@@ -182,10 +183,18 @@
     water: ['water', ''], juice: ['juice', 'сок апельсиновый'], tea: ['tea', 'чай чёрный'], coffee: ['coffee', 'кофе'], 'soft-drinks': ['soft-drink', 'лимонад груша'], cleaning: ['cleaner', 'гель лимон'], laundry: ['laundry', 'стиральный порошок'], hygiene: ['toothpaste', 'зубная паста мята'], paper: ['toilet-paper', ''], cosmetics: ['shampoo', 'шампунь алоэ'], pet: ['pet-food', ''],
     'baby-food': ['baby-food', 'пюре яблоко'], diapers: ['nappies', '']
   };
+  // the face of an aisle: a real product of it whose photo is cut out of its background; the drawing stays where there is none
+  const FACES = {};
+  function face(cat) {
+    if (FACES[cat] && FACES[cat].of === N.products) return FACES[cat].p;
+    const sign = SIGN[cat] && SIGN[cat][0], list = N.products.filter(p => p.real && p.cat === cat && p.image && priced(p)).map(p => ({ p, b: N.photoBox(p) })).filter(x => x.b && x.b.bg === 't' && x.b.r > .3 && x.b.r < 1.7);
+    list.sort((a, b) => (b.p.type === sign) - (a.p.type === sign) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length || Math.abs(a.b.r - .8) - Math.abs(b.b.r - .8));
+    FACES[cat] = { of: N.products, p: list.length ? list[0].p : null }; return FACES[cat].p;
+  }
   N.aisle = function (cat) {
     const n = N.products.filter(p => p.cat === cat && (!p.real || priced(p))).length; if (!n) return '';
-    const s = SIGN[cat], one = s ? { id: 'aisle-' + cat, name: cat, real: true, type: s[0], nameRu: s[1], unit: 'ml', qty: 1000 } : N.products.find(p => p.cat === cat);
-    return '<a class="aisle" href="#cat-' + esc(cat) + '"><b>' + esc(N.cname(cat)) + '</b><small>' + N.pl(n, 'w.product') + '</small><span class="pic">' + window.NARX_ART.svg(one, 100) + '</span></a>';
+    const live = face(cat), s = SIGN[cat], one = s ? { id: 'aisle-' + cat, name: cat, real: true, type: s[0], nameRu: s[1], unit: 'ml', qty: 1000 } : N.products.find(p => p.cat === cat);
+    return '<a class="aisle" href="#cat-' + esc(cat) + '"><b>' + esc(N.cname(cat)) + '</b><small>' + N.pl(n, 'w.product') + '</small>' + (live ? N.pic(live) : '<span class="pic">' + window.NARX_ART.svg(one, 100) + '</span>') + '</a>';
   };
   R.categories = function () {
     const total = N.products.filter(p => p.real && priced(p)).length;

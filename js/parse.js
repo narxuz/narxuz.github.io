@@ -177,7 +177,7 @@
   // Baraka Market writes the country of origin in capitals at the end of the name: it is not a brand ("РОССИЯ" ≠ the «Россия» chocolate)
   const ORIGIN = /\s(?:РОССИЯ|КАЗАХСТАН|УКРАИНА|ПОЛЬША|ТУРЦИЯ|УЗБЕКИСТАН|ЛИТВА|ЛАТВИЯ|КИТАЙ|ГЕРМАНИЯ|ИТАЛИЯ|ВЕНГРИЯ|БЕЛАРУСЬ|БЕЛОРУССИЯ|ГРУЗИЯ|ВЬЕТНАМ|ФРАНЦИЯ|ИСПАНИЯ|ИНДИЯ|ИРАН|ОБЪЕДИНЕННЫЕ АРАБСКИЕ ЭМИРАТЫ)\s*$/;
   P.brandOf = function (ru, uz) {
-    const s = (String(ru || '').replace(ORIGIN, '') + ' | ' + String(uz || '')).toLowerCase().replace(/_/g, ' ');
+    const s = (String(ru || '').replace(ORIGIN, '') + ' | ' + String(uz || '').replace(ORIGIN, '')).toLowerCase().replace(/_/g, ' ');
     for (const [b, re] of BRANDS) if (re.test(s)) return b;
     for (const [b, re] of BRANDS2) if (re.test(s)) return b;
     return null;

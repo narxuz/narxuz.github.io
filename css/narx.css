@@ -21,7 +21,9 @@ h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.022em;text-wrap:balance}
 h1{font-size:clamp(34px,5vw,56px);font-weight:800}h2{font-size:clamp(26px,3.2vw,38px);font-weight:800}h3{font-size:19px;font-weight:700}h4{font-size:15px;font-weight:750}
 p{margin:0}a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2.5px solid var(--green);outline-offset:2px;border-radius:6px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+:root{--gut:max(4vw,16px);--page:max(1138px,min(1320px,100vw - 236px))}
+/* on a wide screen the page grows to 1320px of content and leaves room at the sides for the seasonal decorations */
+.wrap{max-width:calc(var(--page) + 2*var(--gut));margin:0 auto;padding:0 var(--gut)}
 .band{padding:clamp(44px,6vw,92px) 0}
 .muted{color:var(--muted)}.small{font-size:14px}.tiny{font-size:13px}.nowrap{white-space:nowrap}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -162,7 +164,7 @@ nav.main a[aria-current=page]::after{content:"";position:absolute;left:9px;right
 .empty{text-align:center;padding:48px 16px;color:var(--muted)}.empty h3{color:var(--ink);margin-bottom:8px}
 .skel{background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:12px}
 @keyframes sk{to{background-position:-200% 0}}
-.loading{max-width:1240px;margin:0 auto;padding:40px max(4vw,16px);display:grid;gap:16px}
+.loading{max-width:calc(var(--page) + 2*var(--gut));margin:0 auto;padding:40px max(4vw,16px);display:grid;gap:16px}
 
 /* mobile tab bar */
 .tabbar{display:none}
@@ -283,6 +285,7 @@ body.intro-on{overflow:hidden}
 .as-foot{padding:8px 16px 12px;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 .as-cl{display:flex;align-items:center;gap:6px;cursor:pointer}
 @media(max-width:1060px){.as-root{bottom:88px}}
+@media(min-width:701px) and (max-width:1560px){.as-launch{width:58px;height:58px;padding:0;justify-content:center}.as-launch span{display:none}.as-launch svg{width:24px;height:24px}}
 @media(max-width:700px){.as-launch{height:48px;padding:0 16px 0 13px}.as-launch span{display:none}.as-launch{width:52px;height:52px;padding:0;justify-content:center}
   .as-root.on{inset:0;padding:0;bottom:0}.as-panel{width:100vw;height:100dvh;border-radius:0;border:0}body.as-open{overflow:hidden}}
 @media (prefers-reduced-motion:reduce){.as-panel,.as-msg{animation:none}.as-launch{transition:none}}
@@ -488,9 +491,6 @@ footer.site .lnk[data-ask]{padding:0;background:none;border:0;color:inherit;font
 @media(max-width:400px){.ci-foot{flex-wrap:wrap;row-gap:6px}.ci-unit{flex-basis:100%}.cart-root.sheet .cart-sum .tot dd{font-size:19px}}
 html:not(.team) .team-only{display:none!important}
 
-.pimg.has-ph{position:relative}
-.pimg img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6%;opacity:0;transition:opacity .2s}
-.pimg.ph-ok{background:#fff}.pimg.ph-ok img.ph{opacity:1}.pimg.ph-ok>svg{opacity:0}
 .ph-credit{display:none;text-align:center;margin-top:4px}.hero-wrap:has(.ph-ok) .ph-credit{display:block}
 
 /* opening screen: compact top bar on phones (language + skip stay on one row); real-photo credit; seasonal pieces */

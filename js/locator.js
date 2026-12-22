@@ -301,8 +301,8 @@
     const sc = (lat, lng) => { const [x, y] = proj(lat, lng); return [(ox + (x - x0) * k).toFixed(1), (oy + (y - y0) * k).toFixed(1)]; };
     const dpath = shapes.map(p => p.map((q, i) => (i ? 'L' : 'M') + sc(q[0], q[1]).join(' ')).join('') + 'Z').join('');
     const order = city.slice().sort((a, b) => (a.verified === b.verified ? 0 : a.verified ? 1 : -1));
-    return '<svg class="lmini" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(t('home.locMap', { n: city.length })) + '">' + (dpath ? '<path class="lmini-d" d="' + dpath + '"/>' : '') +
-      order.map(s => { const [x, y] = sc(s.lat, s.lng); return '<circle cx="' + x + '" cy="' + y + '" r="' + (s.verified ? 3 : 2.4) + '" fill="' + brandOf(s).color + '"' + (s.verified ? '' : ' fill-opacity=".5"') + '/>'; }).join('') + '</svg>';
+    return '<svg class="lmini" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(t('home.locMap', { n: city.length })) + '">' + (dpath ? '<path class="lmini-d" d="' + dpath + '"/>' : '') + '<g class="lmini-p">' +
+      order.map(s => { const [x, y] = sc(s.lat, s.lng); return '<circle cx="' + x + '" cy="' + y + '" r="' + (s.verified ? 3 : 2.4) + '" fill="' + brandOf(s).color + '"' + (s.verified ? '' : ' fill-opacity=".5"') + '/>'; }).join('') + '</g></svg>';
   };
   /* Lookup used by the assistant: brand and area are read from the question; never guesses a location. */
   N.locFind = function (text, o) {
@@ -327,10 +327,8 @@
     const ok = N.locLoaded(), ls = N.locStats(), L = LOC();
     const tash = L.stores.filter(s => s.district === 'UZ-TK' || (distOf(s.district) || {}).parent === 'UZ-TK').length;
     const chips = Object.keys(ls.by).sort((x, y) => (x === 'other') - (y === 'other') || ls.by[y] - ls.by[x]).map(b => '<a class="loc-chip" href="#stores"><span aria-hidden="true" style="background:' + (BRANDS[b] || BRANDS.other).color + '"></span>' + esc(b === 'other' ? t('loc.other') : BRANDS[b].name) + ' <b>' + N.fmt(ls.by[b]) + '</b></a>').join('');
-    return '<div class="locteaser"><div class="stack-m"><span class="kicker">' + t('loc.kicker') + '</span><h2 id="stT">' + t('home.locT') + '</h2><p class="muted" style="font-size:17px">' +
-      (ok ? t('home.locSub', { n: N.fmt(ls.n), t: N.fmt(tash), v: N.fmt(ls.verified) }) : t('loc.loading')) + '</p>' +
-      (chips ? '<div class="row" style="gap:8px;flex-wrap:wrap">' + chips + '</div>' : '') + '<p class="tiny muted">' + t('loc.sepNote') + '</p><div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn pri" href="#stores">' + t('home.locCta') + '</a></div></div>' +
-      '<a class="lt-map" href="#stores" aria-label="' + esc(t('home.locCta')) + '">' + (ok ? N.locMini(520, 380) : '<div class="skel" style="aspect-ratio:520/380"></div>') + '</a></div>';
+    return '<a class="bt-mapbg" href="#stores" tabindex="-1" aria-hidden="true">' + (ok ? N.locMini(560, 520) : '') + '</a><div class="bt-mt"><h3 class="fxh" id="stT">' + t('home.locT') + '</h3><p>' +
+      (ok ? t('home.locSub', { n: N.fmt(ls.n), t: N.fmt(tash), v: N.fmt(ls.verified) }) : t('loc.loading')) + '</p>' + (chips ? '<div class="bt-chips">' + chips + '</div>' : '') + '<a class="btn" href="#stores">' + t('home.locCta') + '</a><p class="tiny">' + t('loc.sepNote') + '</p></div>';
   };
   N.locBrandName = s => brandName(s);
   N.locDistrictName = id => dname(distOf(id));

@@ -503,9 +503,8 @@
     if (S.images[p.id]) return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy" width="' + size + '" height="' + size + '"></span>';
     // Real products: the retailer's own product photo, shown from the retailer's server (not copied) and credited on the product page.
     // If the photo cannot load (offline, blocked by a page's security policy, removed by the retailer) the illustration underneath stays.
-    const art = window.NARX_ART.svg(p, Math.round(size * 0.86));
-    if (p.real && p.image && /^https:\/\//.test(p.image)) return '<span class="pimg has-ph" style="width:' + size + 'px;height:' + size + 'px">' + art +
-      '<img class="ph" src="' + N.esc(p.image) + '" alt="' + N.esc(N.pname(p)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="' + size + '" height="' + size + '"></span>';
+    const art = window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
+    if (hasPhoto(p)) return '<span class="pimg has-ph" style="width:' + size + 'px;height:' + size + 'px">' + art + '<span class="pim-in">' + photoHtml(p, { alt: N.pname(p) }) + '</span></span>';
     return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + art + '</span>';
   };
   // who published a product photo, from its address (for the credit line on product pages)
@@ -513,10 +512,20 @@
   N.BOT_URL = 'https://t.me/narxuzb_bot';
   N.photoBy = url => /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // a photo that fails to load is removed, so the illustration under it shows
-  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph') && el.parentNode) el.parentNode.classList.add('ph-ok'); }, true);
+  const frame = el => el.closest('.pic,.pimg');
+  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); sharper(el); } }, true);
+  // a large picture starts with the light copy that is already in the browser's memory, then changes to a sharper one without a blink
+  function sharper(el) {
+    const u = el.dataset.big; if (!u) return; delete el.dataset.big;
+    const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; (i.decode ? i.decode() : new Promise((r, j) => { i.onload = r; i.onerror = j; })).then(() => { if (el.isConnected) el.src = u; }, () => { });
+  }
   let phOk = 0, phErr = 0, phNote = false;
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) phOk++; }, true);
-  document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = el.parentNode; el.remove(); if (w) w.classList.remove('has-ph'); phErr++; photoNote(); } }, true);
+  document.addEventListener('error', e => {
+    const el = e.target; if (!el || el.tagName !== 'IMG' || !el.classList.contains('ph')) return;
+    if (el.dataset.full) { const u = el.dataset.full; delete el.dataset.full; el.src = u; return; } // the light copy is not there: ask for the original
+    const w = frame(el); (el.closest('.phb') || el).remove(); if (w) w.classList.remove('has-ph'); phErr++; photoNote();
+  }, true);
   // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
   // can show, so say so once and point to the public site, where the same pages show the photos.
   function photoNote() {
@@ -532,11 +541,30 @@
     setTimeout(() => { if (!bar.isConnected) return; bar.classList.add('out'); setTimeout(() => { mo.disconnect(); bar.remove(); }, 450); }, 14000);
   }
   // A picture that fills its frame: the NARX pack drawing, covered by the chain's own photo as soon as that loads.
-  N.pic = function (p) {
+  N.pic = function (p, o) {
     if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
-    const ph = p.real && p.image && /^https:\/\//.test(p.image);
-    return '<span class="pic' + (ph ? ' has-ph' : '') + '">' + window.NARX_ART.svg(p, 100) + (ph ? '<img class="ph" src="' + N.esc(p.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>';
+    const ph = hasPhoto(p);
+    return '<span class="pic' + (ph ? ' has-ph' : '') + '">' + window.NARX_ART.svg(p, 100) + (ph ? photoHtml(p, o) : '') + '</span>';
   };
+  function hasPhoto(p) { return !!(p.real && p.image && /^https:\/\//.test(p.image)); }
+  // Makro keeps its photos as files of 1–2 MB; its own site shows a light copy of the same picture (about 15 KB), and so does NARX
+  const MAKRO = /^https:\/\/api\.makromarket\.uz\/media\/product_images\//;
+  N.photoUrl = (url, w) => (MAKRO.test(url) ? 'https://makromarket.uz/_next/image?url=' + encodeURIComponent(url) + '&w=' + (w || 384) + '&q=75' : url);
+  // p.box says where the pack is inside the photo (left, top, right, bottom in thousandths, then the ground: t transparent, w white, c a scene,
+  // and the photo's own width to height if it is not square). The frame is filled by the pack itself, and the pack stands on the bottom edge.
+  N.photoBox = function (p) {
+    const b = p.box; if (!b) return null;
+    const v = i => parseInt(b.substr(i, 2), 36) / 1000, bg = b[8], ar = b[9] === '~' ? +b.slice(10) / 100 : 1;
+    if (bg === 'c') return { x: 0, y: 0, w: 1, h: 1, r: ar, bg };
+    const x = v(0), y = v(2), w = Math.max(.05, v(4) - x), h = Math.max(.05, v(6) - y);
+    return { x, y, w, h, r: w / h * ar, bg };
+  };
+  function photoHtml(p, o) {
+    o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
+    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
+    if (!b) return img;
+    return '<span class="phb ' + b.bg + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
+  }
   // Chain colours: a small mark beside the chain's name, everywhere the same.
   N.RCOL = { korzinka: '#E30613', 'korzinka-mahalla': '#F07A1A', makro: '#0B62B8', baraka: '#F0A000', magnit: '#0AA39A' };
   N.rcol = id => N.RCOL[id] || '#3F6B52';

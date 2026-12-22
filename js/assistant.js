@@ -179,7 +179,7 @@
   }
   const num = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
   function parseBudget(low) {
-    const re = /(\d[\d\s]*(?:[.,]\d+)?)\s*(k|к|тыс\S*|ming\S*|минг\S*|thousand)?\s*(uzs|сум\S*|so'?m\S*|сўм\S*|sum\b|soum)?/g;
+    const re = /(\d[\d\s]*(?:[.,]\d+)?)\s*(k(?![a-z'])|к(?![а-я])|тыс\S*|ming\S*|минг\S*|thousand)?\s*(uzs|сум\S*|so'?m\S*|сўм\S*|sum\b|soum)?/g;
     let m, best = null;
     while ((m = re.exec(low))) {
       const raw = m[1].trim(); if (!raw) continue;
@@ -222,7 +222,7 @@
     price: /(price|cost|how much|сколько стоит|сколько стоят|почем|цен[аыу]|стоимост|narx|qancha|нарх|қанча|necha pul)/,
     where: /(where|which (store|shop|retailer)|где (купить|найти|продается|продаётся|есть)|в каком магазин|qayer|qaysi do'kon|қаер|қайси дўкон)/,
     validity: /(until when|valid until|how long|when does (it|the (promo|promotion|offer|deal)) end|expire|ends?\b|до како|до когда|сколько (еще|ещё) действ|когда законч|срок акции|qachongacha|qachon tugaydi|amal qiladi|қачонгача)/,
-    add: /(add|put|save)\b.*(basket|cart|list)|добав|положи.*корзин|в корзину|savatga|qo'sh|қўш/,
+    add: /(add|put|save)\b.*(basket|cart|list)|добав|положи.*корзин|в корзину|savatga|(^|\s)qo'sh(ing|gin|ib|sang|a)?\S*\s*(iltimos)?\s*$|қўш\S*\s*$/,
     basketCost: /(my (basket|list|cart)|basket (cost|total)|моя корзина|моей корзин|мою корзину|сколько стоит (моя )?корзин|savatim|mening savat|савати)/,
     sizes: /(other sizes?|bigger|smaller|larger pack|smaller pack|другие размеры|другой размер|побольше|поменьше|больше упаковк|boshqa hajm|kattaroq|kichikroq)/,
     cheaperAlt: /(anything cheaper|something cheaper|cheaper (one|option|alternative)|есть дешевле|что-нибудь дешевле|подешевле|arzonrog'i|arzonroq(i| narsa)|арзонроғи)/,
@@ -234,8 +234,28 @@
   const ordIdx = low => { const m = RX.ord.exec(low); if (!m) return -1; const w = m[1]; return /^(first|1st|перв|birinchi)/.test(w) ? 0 : /^(second|2nd|втор|ikkinchi)/.test(w) ? 1 : 2; };
 
   const SYN = { diaper: 'nappies', diapers: 'nappies', pampers: 'nappies' };
+  // The full name of a product inside the question ("where is Borjomi pear lemonade cheaper"): the words of the name must not be read as pears,
+  // as a budget ("365 kun") or as a question about freshness, so they are taken out before anything else is looked at.
+  let NAMES = null, NAMES_OF = null;
+  function nameIndex() {
+    if (NAMES && NAMES_OF === N.products) return NAMES; NAMES = new Map(); NAMES_OF = N.products;
+    ['ru', 'uz', 'en'].forEach(l => withLang(l, () => N.products.forEach(p => {
+      if (!p.real) return; const k = N.norm(N.cardName(p)), n = k.split(' ').length, b = p.brand ? N.norm(p.brand) : '';
+      if (n < 2 || !(n >= 4 || (b && (' ' + k + ' ').includes(' ' + b + ' ')))) return; // "white sugar" is a kind of goods, not a name
+      const a = NAMES.get(k); if (!a) NAMES.set(k, [p]); else if (!a.includes(p)) a.push(p);
+    })));
+    return NAMES;
+  }
+  function named(low) {
+    if (RX.compare.test(low) || RX.sep.test(low)) return null;
+    const words = low.split(' '), tok = [], src = []; words.forEach((w, i) => N.norm(w).split(' ').filter(Boolean).forEach(x => { tok.push(x); src.push(i); }));
+    if (tok.length < 2) return null; const ix = nameIndex(); let best = null;
+    for (let i = 0; i < tok.length - 1; i++) for (let j = Math.min(tok.length, i + 18); j > i + 1 && !(best && j - i <= best.n); j--) { const k = tok.slice(i, j).join(' '); if (ix.has(k)) best = { n: j - i, k, list: ix.get(k), a: src[i], b: src[j - 1] }; }
+    if (best) best.rest = words.slice(0, best.a).concat(words.slice(best.b + 1)).join(' ').trim();
+    return best;
+  }
   A.parse = function (text, fb) {
-    const low = lowOf(text).replace(/сахарн\S*\s+пес\S*|пес\S*\s+сахарн\S*|сахар\S*[ -]пес\S*/g, 'сахар'), lang = A.detectLang(text, fb);
+    let low = lowOf(text).replace(/сахарн\S*\s+пес\S*|пес\S*\s+сахарн\S*|сахар\S*[ -]пес\S*/g, 'сахар'); const lang = A.detectLang(text, fb), nm = named(low); if (nm) low = nm.rest;
     const retailers = []; let rest = low;
     for (const [id, re] of RETAILER_RE) if (re.test(rest)) { retailers.push(id); rest = rest.replace(re, ' '); }
     const budget = parseBudget(low), sizes = parseSize(low);
@@ -244,12 +264,13 @@
     const md = low.match(/(?:over|more than|at least|above|больше|более|свыше|от|не менее|kamida)?\s*(\d{1,2})\s*%\s*(?:off|discount|or more|\+|и больше|и более|скидк\S*|dan (?:ortiq|ko‘p|kop|yuqori)|va undan ko‘p|chegirma\S*)?/);
     if (md && (/(over|more than|at least|above|больше|более|свыше|от\s*\d|не менее|kamida|off|discount|скидк|ortiq|ko‘p|yuqori|chegirma|aksiya|акци|\+)/.test(low))) { minDisc = +md[1]; rest = rest.replace(md[0], ' '); }
     if (minDisc) rest = rest.replace(/\b(over|more than|at least|above|off|discounts?|deals?|or more)\b|больше|более|свыше|не менее|скидк\S*|акци\S*|\bот\b|dan|ortiq|ko‘p|yuqori|kamida|chegirma\S*|aksiya\S*/g, ' ');
-    let q = rest.replace(SIZE_RE, ' ').replace(/(\d[\d\s]*(?:[.,]\d+)?)\s*(k|к|тыс\S*|ming\S*|минг\S*|thousand)?\s*(uzs|сум\S*|so'?m\S*|сўм\S*|sum\b|soum)/g, ' ');
-    if (budget) q = q.replace(/(under|below|less than|up to|within|budget|до|не дороже|в пределах|бюджет\S*|на|за|for)\s*\d[\d\s.,]*\s*(k|к|тыс\S*|ming\S*|thousand)?/g, ' ').replace(/\d[\d\s.,]*\s*(k|к|тыс\S*|ming\S*|минг\S*)\s*(gacha)?/g, ' ');
+    let q = rest.replace(SIZE_RE, ' ').replace(/(\d[\d\s]*(?:[.,]\d+)?)\s*(k(?![a-z'])|к(?![а-я])|тыс\S*|ming\S*|минг\S*|thousand)?\s*(uzs|сум\S*|so'?m\S*|сўм\S*|sum\b|soum)/g, ' ');
+    if (budget) q = q.replace(/(under|below|less than|up to|within|budget|до|не дороже|в пределах|бюджет\S*|на|за|for)\s*\d[\d\s.,]*\s*(k(?![a-z'])|к(?![а-я])|тыс\S*|ming\S*|thousand)?/g, ' ').replace(/\d[\d\s.,]*\s*(k(?![a-z'])|к(?![а-я])|тыс\S*|ming\S*|минг\S*)\s*(gacha)?/g, ' ');
     const orig = {}; // stem → the word as typed: answers show the visitor's words, not the stems used for matching
     const toks = q.split(/[^\p{L}\p{N}'%.]+/u).map(w => w.replace(/^'+|'+$/g, '').replace(/\.+$/, '')).filter(Boolean)
       .filter(w => !STOP.has(w) && !RET_WORDS.test(w) && !(w.length === 1 && !/\d/.test(w)) && !/^(chi|-chi|dachi|da)$/.test(w))
       .map(w => { const st = stem(SYN[w] || w, lang); if (st !== w) orig[st] = w; return st; });
+    if (nm) return { low, lang, retailers, budget, sizes, minDisc, toks: nm.k.split(' '), orig: {}, query: nm.k, named: nm.list };
     return { low, lang, retailers, budget, sizes, minDisc, toks, orig, query: toks.join(' ') };
   };
 
@@ -261,9 +282,9 @@
   const best = (pid, retailers) => curOf(pid, retailers)[0] || null;
   A.data = { curOf, upcomingOf, realOffers, best };
   // The official national average for goods no chain prices ("рис", "картофель"); the search page shows it too
-  A.officialAverage = function (l, q) { const sm = window.NARX_STAT ? statMatch(lowOf(q)) : []; return sm.length && !chainsHave(q, sm) ? withLang(l, () => P(esc(tt(l, 'statNoShop', { q }))) + statBlock(l, sm)) : ''; };
+  A.officialAverage = function (l, q) { const sm = window.NARX_STAT ? statMatch(lowOf(q)) : []; return sm.length && !(beyondRaw(lowOf(q).split(/[^\p{L}\p{N}'%]+/u).filter(Boolean)) && N.searchScored(q).some(x => x.p.real && N.stats(x.p.id).count)) && !chainsHave(q, sm) ? withLang(l, () => P(esc(tt(l, 'statNoShop', { q }))) + statBlock(l, sm)) : ''; };
 
-  const typed = (pq, s) => String(s || '').split(' ').map(w => (pq.orig && pq.orig[w]) || w).join(' ');
+  const typed = (pq, s) => (pq.named ? N.cardName(pq.named[0]) : String(s || '').split(' ').map(w => (pq.orig && pq.orig[w]) || w).join(' '));
   let BRAND_IDX = null, TYPE_IDX = null;
   function typesIn(toks) {
     if (!TYPE_IDX) { TYPE_IDX = []; const L = window.NARX_I18N || {}, seen = new Set(); N.products.forEach(p => { if (!p.real || !p.type || seen.has(p.type)) return; seen.add(p.type); const names = [p.typeEn].concat((L.TY && L.TY[p.type]) || []).map(x => N.norm(x).split(' ').filter(w => w.length >= 3)); TYPE_IDX.push([p.type, [].concat.apply([], names), names.map(n => n[0]).filter(Boolean), names.filter(n => n.length === 1).map(n => n[0])]); }); }
@@ -278,7 +299,7 @@
     ['potatoes', /картош|картоф|kartosh|potato/], ['onions', /(^|\s)лук(\s|$|а|ом)|piyoz|onion/], ['carrots', /морков|sabzi|carrot/], ['cabbage', /капуст|karam|cabbage/],
     ['tomatoes', /помидор|томат|pomidor|tomato/], ['cucumbers', /огур|bodring|cucumber/], ['peppers', /болгарск|перец сладк|qalampir|bell pepper/], ['eggplant', /баклажан|baqlajon|aubergine|eggplant/],
     ['garlic', /чеснок|sarimsoq|garlic/], ['pumpkin', /тыкв|qovoq|pumpkin/], ['apples', /яблок|(^|\s)olma|apple/], ['pears', /груш|(^|\s)nok(\s|$|lar)|(^|\s)pears?(\s|$)/],
-    ['grapes', /виноград|(^|\s)uzum|grape/], ['lemons', /лимон|limon|lemon/], ['melon', /дын[яи]|qovun|(^|\s)melons?(\s|$)/], ['watermelon', /арбуз|tarvuz|watermelon/],
+    ['grapes', /виноград|(^|\s)uzum|grape/], ['lemons', /лимон(?!ад)|limon(?!ad)|lemon(?!ade)/], ['melon', /дын[яи]|qovun|(^|\s)melons?(\s|$)/], ['watermelon', /арбуз|tarvuz|watermelon/],
     ['raisins', /кишмиш|изюм|mayiz|kishmish|raisin/], ['beef', /говяд|mol go.?sht|(^|\s)beef|(^|\s)мяс[оа](\s|$)|(^|\s)go.?sht(\s|$|i)|(^|\s)meat/], ['mutton', /баранин|qo.?y go.?sht|mutton|lamb|(^|\s)мяс[оа](\s|$)|(^|\s)go.?sht(\s|$|i)|(^|\s)meat/], ['poultry', /куриц|курин|птиц|tovuq|parranda|chicken|poultry/],
     ['fish', /рыб[аыу]|(^|\s)baliq|(^|\s)fish/], ['milk', /молок|(^|\s)sut(\s|$|i)|(^|\s)milk/], ['eggs', /яйц|яиц|tuxum|(^|\s)eggs?(\s|$)/], ['butter', /сливочн|sariyog|(^|\s)butter/],
     ['sunflower-oil', /подсолнечн|kungaboqar|sunflower/], ['cotton-oil', /хлопков|paxta yog|cotton/], ['rice', /(^|\s)рис(\s|$|а)|guruch|(^|\s)rice/], ['flour-top', /(^|\s)мук[аиу]|(^|\s)un(\s|$|i)|flour/],
@@ -298,6 +319,9 @@
     beef: p.cat === 'meat' && p.type !== 'chicken', mutton: p.cat === 'meat' && p.type !== 'chicken', poultry: p.type === 'chicken', fish: p.cat === 'fish', rice: p.type === 'rice', raisins: /изюм|кишмиш/.test(nm(p)),
     milk: p.type === 'milk', eggs: p.type === 'eggs', butter: p.type === 'butter', 'sunflower-oil': p.type === 'oil', 'cotton-oil': /хлопков/.test(nm(p)), sugar: p.type === 'sugar', bread: p.type === 'bread', 'flour-top': p.type === 'flour', 'flour-first': p.type === 'flour',
     beans: p.type === 'groats' && /фасол/.test(nm(p)), peas: p.type === 'groats' && /горох|нут/.test(nm(p)), mung: p.type === 'groats' && /маш/.test(nm(p)) })[id]);
+  // "apple juice", "sour cream crisps": the name of a raw product together with other words that lead to goods with prices is a question about those goods
+  const RAWWORD = /^(свеж|домашн|спел|fresh|ripe|yangi|toza|uy$|kg$|кг$|kilo|килограмм|litr|литр|l$|л$|dona|шт|цен|стои|narx|price|1$)/;
+  const beyondRaw = toks => toks.some(w => !/^\d/.test(w) && !RAWWORD.test(w) && !STAT_RX.some(([, rx]) => rx.test(' ' + w + ' ')));
   function chainsHave(q, sm) { // does any chain price what the query asks for?
     return N.searchScored(q).some(x => x.p.real && sm.some(r => isFresh(r[0], x.p)) && N.stats(x.p.id).count);
   }
@@ -315,6 +339,11 @@
     if (!BRAND_IDX) { BRAND_IDX = new Map(); N.products.forEach(p => { if (p.real && p.brand) BRAND_IDX.set(N.norm(p.brand), p.brand); }); }
     opts = opts || {};
     let q = pq.query, partial = null, dym = null;
+    if (pq.named) { // the product was named in full
+      let l = pq.named; const sz = pq.sizes[0], f = sz ? l.filter(p => p.qty === sz.qty && p.unit === sz.unit) : []; if (f.length) l = f;
+      const all = l.map(p => ({ p, score: 99, name: 99, strong: 1, exact: 1, n: 1 })).sort((a, b) => (N.stats(b.p.id).count > 0) - (N.stats(a.p.id).count > 0) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length);
+      return { q, partial, dym, real: pq.retailers.length ? all.filter(x => realOffers(x.p.id, pq.retailers).length || upcomingOf(x.p.id, pq.retailers).length) : all, demo: [], all, anyRetailer: all };
+    }
     let res = q ? N.searchScored(q) : [];
     if (q && !res.length && !opts.strict) {
       // keep the largest set of words that still finds something: brand names first, then the others in order
@@ -417,7 +446,7 @@
   function answerIn(l, pq, low, ctx) {
     const refs = [], out = { lang: l, refs, chips: [], kind: 'unknown', ctx: Object.assign({}, ctx, { lang: l }) };
     const done = (kind, html, chips, extra) => Object.assign(out, { kind, html: html + (/(product|list|compare|budget|deals|category|cheaper|sizes)/.test(kind) ? staleNote(l) : ''), chips: chips || [] }, extra || {});
-    if (!low) return done('help', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
+    if (!low && !pq.named) return done('help', P(esc(tt(l, 'hello'))), T.chips[LI[l]].slice(0, 4));
     const intents = {}; Object.keys(RX).forEach(k => { if (k !== 'sep') intents[k] = RX[k].test(low); });
     const faqs = faqMatch(low);
     if (pq.minDisc) intents.deals = true;
@@ -554,7 +583,7 @@
     const fp = findProducts(pq);
     const shopping = intents.price || intents.cheapest || intents.where || intents.deals || intents.recommend || intents.compare || !!pq.budget;
     const top0 = (fp.real[0] || fp.demo[0]), brandHit = pq.toks.some(t => BRAND_IDX && BRAND_IDX.has(N.norm(t)));
-    if (top0 && !shopping && !brandHit && (fp.partial || top0.exact < top0.n)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
+    if (top0 && !shopping && !brandHit && !sm.length && (fp.partial || top0.exact < top0.n)) return done('unknown', P(esc(tt(l, 'unknown'))) + contactHtml(l), T.chips[LI[l]].slice(0, 3));
     out.ctx.q = fp.partial || pq.query;
     let pre = fp.partial && fp.partial !== N.norm(pq.query) ? P('<span class="as-m">' + esc(fp.dym && fp.partial === fp.dym ? tt(l, 'didYouMean', { q: fp.dym }) : tt(l, 'searchedFor', { q: typed(pq, fp.partial), full: typed(pq, pq.query) })) + '</span>') : '';
     if (!fp.real.length && pq.retailers.length && fp.anyRetailer.length) {
@@ -572,8 +601,10 @@
       return done('notfound', P(esc(tt(l, 'notFound', { q: typed(pq, pq.query) }))) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals', 'f_sources']));
     }
     if (!fp.real.length) { const p = fp.demo[0].p; out.ctx.focus = p.id; return done('demo', pre + productBlock(l, p, null, refs) + P(esc(tt(l, 'coverage'))), chipsFor(l, ['f_deals'])); }
-    const reals = fp.real;
-    if (sm.length && !pq.budget && !chainsHave(pq.query, sm)) return done('stat', P(esc(tt(l, 'statNoShop', { q: typed(pq, pq.query) }))) + statBlock(l, sm) + P(linkSearch(l, typed(pq, pq.query), reals.length)), chipsFor(l, ['f_deals']));
+    let reals = fp.real;
+    // "lemons" means the fruit, not lemonade: a question about a raw product is answered with that product when a chain has it
+    if (sm.length && !pq.named && !beyondRaw(pq.toks)) { const raw = N.searchScored(pq.query).filter(x => x.p.real && sm.some(r => isFresh(r[0], x.p)) && N.stats(x.p.id).count); if (raw.length) reals = raw; }
+    if (sm.length && !pq.budget && !(beyondRaw(pq.toks) && !fp.partial && reals.some(x => N.stats(x.p.id).count)) && !chainsHave(pq.query, sm)) return done('stat', P(esc(tt(l, 'statNoShop', { q: typed(pq, pq.query) }))) + statBlock(l, sm) + P(linkSearch(l, typed(pq, pq.query), reals.length)), chipsFor(l, ['f_deals']));
     const top = reals[0], second = reals[1];
     const single = reals.length === 1 || (top.name >= pq.toks.length && top.score - (second ? second.score : 0) >= 2.5 && !intents.cheapest);
     if (single) {

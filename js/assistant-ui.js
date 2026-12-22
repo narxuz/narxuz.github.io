@@ -24,7 +24,7 @@
   const panel = $('asPanel'), log = $('asLog'), input = $('asIn'), launch = $('asLaunch');
 
   function labels() {
-    $('asLaunchL').textContent = tt('ui_launch'); launch.setAttribute('aria-label', tt('ui_launch')); $('asTitle').textContent = tt('ui_title'); $('asSub').textContent = tt('ui_sub');
+    $('asLaunchL').textContent = tt('ui_launch'); launch.setAttribute('aria-label', tt('ui_launch')); launch.title = tt('ui_launch'); $('asTitle').textContent = tt('ui_title'); $('asSub').textContent = tt('ui_sub');
     $('asNew').textContent = tt('ui_clear'); $('asClose').setAttribute('aria-label', tt('ui_close')); input.placeholder = tt('ui_ph');
     $('asInL').textContent = tt('ui_ph'); $('asSendL').textContent = tt('ui_send'); $('asNote').textContent = tt('ui_note'); $('asClL').textContent = tt('ui_claude');
     log.setAttribute('aria-label', tt('ui_log'));

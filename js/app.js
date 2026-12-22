@@ -46,8 +46,8 @@
     N.closeModal();
     N.setLd(null);
     const tt = TITLES[name] || TITLES.home; document.title = (name === 'home' ? 'NARX — ' + t(tt[0]) : t(tt[0]) + ' · NARX'); N.setMeta(t(tt[1]));
-    const navKey = name === 'product' || name === 'vs' ? 'products' : name === 'cat' ? 'categories' : name === 'where' ? 'home' : ['methodology', 'faq', 'contact', 'business'].includes(name) ? 'about' : name;
-    document.body.dataset.route = name === 'where' ? 'home' : name;
+    const navKey = name === 'product' || name === 'vs' || name === 'where' ? 'products' : name === 'cat' ? 'categories' : ['methodology', 'faq', 'contact', 'business'].includes(name) ? 'about' : name;
+    document.body.dataset.route = name;
     document.querySelectorAll('nav.main a, .tabbar a').forEach(a => { if (a.dataset.r === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     try {
       if (name === 'cat') R.cat(param);
@@ -62,6 +62,45 @@
     const main = document.getElementById('app'); if (main && (document.activeElement === document.body || !document.contains(document.activeElement))) main.focus({ preventScroll: true });
   }
   N.go = route;
+
+  /* ---------- moving between pages ----------
+     The old page gives way to the new one while the header, the snow and the side decorations stay still, and the picture of the chosen product flies
+     to its place on the product page (and back). Browsers without view transitions, and people who asked for less motion, simply get the next page.
+     "Back" returns to the place on the page the visitor left. */
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+  let turns = 0, flight = null, spots = {}, at = (history.state && history.state.i) || 0, top = at;
+  try { history.scrollRestoration = 'manual'; spots = JSON.parse(sessionStorage.getItem('narx.spots') || '{}'); } catch (e) { spots = {}; }
+  if (!at) { at = top = Math.max.apply(null, Object.keys(spots).map(Number).concat([0])) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
+  let spotT = 0;
+  addEventListener('scroll', () => { if (!spotT) spotT = setTimeout(() => { spotT = 0; if (!document.documentElement.classList.contains('vt')) spots[at] = Math.round(scrollY); }, 120); }, { passive: true });
+  addEventListener('pagehide', () => { spots[at] = Math.round(scrollY); try { const k = Object.keys(spots).map(Number).sort((a, b) => b - a).slice(0, 40), o = {}; k.forEach(i => { o[i] = spots[i]; }); sessionStorage.setItem('narx.spots', JSON.stringify(o)); } catch (e) { } });
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const box = a.closest('.pcard,.fl-t,.vg,tr,li') || a, pic = box.querySelector('.pic'); flight = pic ? { pic, t: Date.now() } : null;
+  }, true);
+  const goodsPic = () => document.querySelector('#app .pp-pic .pic');
+  const inView = el => { const r = el.getBoundingClientRect(); return r.width > 8 && r.bottom > 70 && r.top < innerHeight; };
+  function travel() {
+    const i = history.state && history.state.i, back = !!i && i !== at;
+    if (i) at = i; else { at = top = Math.max(top, at) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
+    const from = flight && Date.now() - flight.t < 1500 && flight.pic.isConnected && inView(flight.pic) ? flight.pic : null; flight = null;
+    const old = !from && back ? goodsPic() : null, id = old && (document.querySelector('#app .pp') || {}).dataset; // leaving a product page with "back"
+    const step = () => { route(); if (back && spots[at] && !N.scrollToId) window.scrollTo(0, spots[at]); };
+    if (!document.startViewTransition || calm() || document.hidden || document.body.classList.contains('intro-on')) { step(); return; }
+    const root = document.documentElement, name = (el, v) => { if (el) el.style.viewTransitionName = v; }, turn = ++turns; let to = null;
+    const first = from || (old && inView(old) && !old.querySelector('.phb.w') ? old : null); // a photo on white cannot leave the warm window without its white square
+     root.classList.add('vt'); root.classList.toggle('vt-w', !!(first && first.querySelector('.phb.w'))); name(first, 'v-good');
+    let tr; try {
+      tr = document.startViewTransition(() => {
+        name(from, ''); step();
+        if (from) to = goodsPic();
+        else if (old && id && id.p) { const a = Array.from(document.querySelectorAll('#app a[href="#p-' + CSS.escape(id.p) + '"]')).map(x => (x.closest('.pcard,.fl-t,.vg,tr,li') || x).querySelector('.pic')).find(x => x && inView(x)); to = a || null; }
+        name(to, 'v-good');
+      });
+    } catch (e) { root.classList.remove('vt'); step(); return; }
+    const done = () => { name(to, ''); if (turn === turns) root.classList.remove('vt'); };
+    tr.ready.catch(() => { }); tr.updateCallbackDone.catch(() => { }); tr.finished.then(done, done);
+  }
   // On the home page the search field in the header appears once the big one has scrolled away
   let heroIO = null;
   function heroSearch() {
@@ -121,9 +160,7 @@
     }
     if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName) && !document.getElementById('intro')) { const hs = document.getElementById('hsearch'); if (hs && hs.offsetParent) { e.preventDefault(); hs.focus(); } }
   });
-  window.addEventListener('hashchange', route);
-  // "all comparisons" on the home page: the table is on the same page, so just go down to it
-  document.addEventListener('click', e => { const a = e.target.closest('a[href="#where"]'), el = a && document.getElementById('where'); if (el) { e.preventDefault(); e.stopPropagation(); el.scrollIntoView({ behavior: 'smooth' }); } }, true);
+  window.addEventListener('hashchange', travel);
 
   /* header & footer wiring */
   N.bindSearch(document.getElementById('hsearch'), { list: document.getElementById('hsearch-l') });
@@ -142,6 +179,7 @@
   new MutationObserver(labelCells).observe(document.getElementById('app'), { childList: true, subtree: true });
 
   applyLang(); N.badge(); route();
+  { const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (nav && nav.type !== 'navigate' && spots[at]) window.scrollTo(0, spots[at]); }
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
   const h = location.hash;
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
