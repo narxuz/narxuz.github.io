@@ -10,7 +10,7 @@
   const mechLabel = m => { const x = RAW.korzinka.meta.mechanics[m] || RAW.korzinka.meta.badges[m]; return x ? x[S.lang] || x.en : m; };
   N.mechLabel = mechLabel;
   // aggregator ranges are published as "03.12.2026-16.12.2026" or "-16.12.2026" (end date only)
-  const fmtRange = r => { const d = s => { const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(s || ''); return m ? N.isoDate(m[3] + '-' + m[2] + '-' + m[1]) : ''; }; const [a, b] = String(r || '').split('-'); return a ? esc(d(a) + ' – ' + d(b)) : b ? esc(t('pr.until', { d: d(b) })) : '—'; };
+  const fmtRange = r => { const d = s => { const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }; const [a, b] = String(r || '').split('-').map(d); return a && b ? esc(N.period(a, b)) : b ? esc(t('pr.until', { d: N.isoDate(b) })) : a ? esc(N.isoDate(a)) : '—'; };
   // the delivery-only catalogue section is described by its condition (cond.go_only) instead of its title
   // Korzinka Go is Korzinka's own delivery app: shown as Korzinka, with the delivery qualifier
   N.bmWhere = w => /^korzinka\s*go$/i.test(String(w || '').trim()) ? 'Korzinka · ' + t('bm.delivery') : w;
@@ -22,7 +22,7 @@
     const state = o.promoStatus === 'upcoming' ? '<span class="chip aging">' + t('pr.startsOn', { d: N.isoDate(o.validFrom) }) + '</span>'
       : o.promoStatus === 'expired' ? '<span class="chip outdated">' + t('pr.ended') + '</span>'
         : '<span class="chip ' + (left <= 1 ? 'aging' : 'plain') + '">' + (left === 0 ? t('pr.endsToday') : t('pr.daysLeft', { n: N.pl(left, 'w.day') })) + '</span>';
-    return '<span class="num">' + (o.validFrom ? N.isoDate(o.validFrom) + ' – ' + N.isoDate(o.validUntil) : t('pr.until', { d: N.isoDate(o.validUntil) })) + '</span><br>' + state +
+    return '<span class="num">' + (o.validFrom ? N.period(o.validFrom, o.validUntil) : t('pr.until', { d: N.isoDate(o.validUntil) })) + '</span><br>' + state +
       '<br><span class="tiny muted">' + t(o.validityBasis === 'issue' ? 'pr.basisIssue' : 'pr.basisItem') + '</span>';
   };
   N.conditions = function (o, noLoyalty) {

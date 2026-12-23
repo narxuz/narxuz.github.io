@@ -386,7 +386,7 @@
     const disc = o.regular > o.price && o.discount != null ? ' <span class="as-w"><s>' + esc(N.fmt(o.regular)) + '</s> <span class="as-d">−' + o.discount + '%</span></span>' : '';
     const mech = o.mechanic && N.mechLabel ? ' <span class="as-d">' + esc(N.mechLabel(o.mechanic)) + '</span>' : '';
     const price = '<span class="as-pr"><b' + (opts.low ? ' class="low"' : '') + '>' + esc(N.fmt(x.price)) + '</b> <small>' + esc(N.t('cur')) + '</small>' + disc + mech + '</span>' + (isFinite(up) && Math.abs(u.div - 1) > .001 ? ' <span class="as-m">' + esc(N.fmt(up)) + ' / ' + esc(u.label) + '</span>' : '');
-    const dates = o.validUntil ? (o.validFrom ? N.isoDate(o.validFrom) + ' – ' + N.isoDate(o.validUntil) : N.t('pr.until', { d: N.isoDate(o.validUntil) })) : null;
+    const dates = o.validUntil ? (o.validFrom ? N.period(o.validFrom, o.validUntil) : N.t('pr.until', { d: N.isoDate(o.validUntil) })) : null;
     const chain = '<span class="rm" style="--c:' + N.rcol(o.r) + '">' + esc(retLabel(o)) + '</span> ', about = '<span class="as-m">' + esc([N.branch(x.s), dates].filter(Boolean).join(', ')) + '</span> <span class="as-m">' + esc(statusLabel(o) + ', ' + low1(N.t('rd.collectedAt', { t: N.when(o) }))) + '</span>';
     if (one) return '<div class="as-p one"><span class="as-pt">' + chain + about + '</span> <span class="as-pe">' + price + '</span></div>';
     return '<div class="as-p">' + shelf(p) + '<span class="as-pt"><a href="#p-' + esc(p.id) + '">' + esc(N.cardName(p)) + '</a> <span class="as-m">' + esc(packLine(p)) + '</span> ' + price + '</span> <span class="as-src">' + chain + about + '</span></div>';
@@ -739,7 +739,7 @@
     const n = new Set(obs.map(o => o.p)).size, go = obs.filter(o => o.s === 'kzgo-cat').length;
     const meta = window.NARX_RAW && window.NARX_RAW[grp] && window.NARX_RAW[grp].meta;
     // dates come from the collected data itself, so this answer never goes stale after a price update
-    const per = meta && meta.validFrom && meta.validUntil ? N.isoDate(meta.validFrom) + ' – ' + N.isoDate(meta.validUntil) : tt(l, 'datesNA');
+    const per = meta && meta.validFrom && meta.validUntil ? N.period(meta.validFrom, meta.validUntil) : tt(l, 'datesNA');
     const col = meta && meta.collectedAt, d = !col ? '—' : col.length > 10 ? N.dt(Date.parse(col)) : N.isoDate(col);
     let h = P(esc(tt(l, 'retailer', { r: N.rname(N.R[grp]), n, src: tt(l, { korzinka: 'srcKz', baraka: 'srcBk', magnit: 'srcMg' }[grp] || 'srcMk'), per, d })));
     if (grp === 'korzinka') h += P(esc(tt(l, 'goNote', { n: go }))) + faqHtml(l, C.faq('mahalla'));

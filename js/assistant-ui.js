@@ -40,7 +40,12 @@
     const last = st.msgs[st.msgs.length - 1];
     chips(last && last.role === 'assistant' ? last.chips || [] : []);
     panel.classList.toggle('fresh', st.msgs.length === 1 && !!st.msgs[0].welcome); // before the first question the suggestions stand as a list
-    log.scrollTop = log.scrollHeight;
+    toAnswer();
+  }
+  // a long answer is read from its beginning: the last question stands at the top; a short one is simply shown whole
+  function toAnswer() {
+    const all = log.querySelectorAll('.as-msg.me'), q = all[all.length - 1], end = log.scrollHeight - log.clientHeight;
+    log.scrollTop = q ? Math.min(end, log.scrollTop + q.getBoundingClientRect().top - log.getBoundingClientRect().top - 14) : end;
   }
   function chips(list) { $('asChips').innerHTML = (list || []).slice(0, 6).map(c => '<button type="button" class="as-chip">' + esc(c) + '</button>').join(''); }
   function open(v) {
@@ -66,7 +71,7 @@
     ctl = new AbortController();
     const hist = st.msgs.filter(m => !m.pending && (m.role === 'user' || m.text)).map(m => ({ role: m.role, text: m.role === 'user' ? m.text : m.text }));
     try {
-      const out = await A.askClaude(hist, txt => { const p = st.msgs[st.msgs.length - 1]; if (p && p.pending) { p.html = A.mdToHtml(txt); log.lastElementChild.innerHTML = p.html; log.scrollTop = log.scrollHeight; } }, ctl.signal);
+      const out = await A.askClaude(hist, txt => { const p = st.msgs[st.msgs.length - 1]; if (p && p.pending) { p.html = A.mdToHtml(txt); log.lastElementChild.innerHTML = p.html; toAnswer(); } }, ctl.signal);
       st.msgs.pop(); st.msgs.push({ role: 'assistant', text: out, html: A.mdToHtml(out), lang: res.lang, chips: res.chips, via: 'claude' });
     } catch (e) {
       st.msgs.pop();

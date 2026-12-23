@@ -101,6 +101,12 @@
   N.dt = t => { const d = new Date(t); return N.date(t) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   N.when = o => o.dateOnly ? N.date(o.t) : N.dt(o.t); // some sources publish a date but no time
   N.isoDate = iso => { if (!iso) return '—'; const [y, m, d] = iso.split('-').map(Number); return d + ' ' + N.mon(m - 1) + ' ' + y; };
+  // a period: 17–30 дек 2026; a date is never split between two lines
+  N.period = (a, b) => {
+    const x = String(a || '').split('-'), y = String(b || '').split('-'), nb = s => s.replace(/ /g, '\u00a0');
+    if (x[0] === y[0] && x[1] === y[1]) return (x[2] === y[2] ? '' : +x[2] + '–') + nb(N.isoDate(b));
+    return nb(x[0] === y[0] ? +x[2] + ' ' + N.mon(x[1] - 1) : N.isoDate(a)) + ' – ' + nb(N.isoDate(b));
+  };
   N.ago = t => {
     const m = (N.NOW - t) / 6e4, d = new Date(t), hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     if (m < 2) return N.t('tm.now');
