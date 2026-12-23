@@ -77,7 +77,7 @@
     if (k < .45) Object.assign(f, { layer: 0, size: rnd(13, 17), vy: rnd(16, 26), a: rnd(.45, .65) });            // far: small, slow, fainter
     else if (k < .9) Object.assign(f, { layer: 1, size: rnd(19, 27), vy: rnd(24, 38), a: rnd(.7, .9) });         // middle
     else Object.assign(f, { layer: 2, size: rnd(32, 44), vy: rnd(30, 42), a: rnd(.8, .95), vr: rnd(-.3, .3) });  // close to the viewer
-    f.amp = rnd(8, 24); f.freq = rnd(.2, .6); f.ph = rnd(0, 6.28); f.x = rnd(-20, W + 20);
+    f.px = f.py = 0; f.amp = rnd(8, 24); f.freq = rnd(.2, .6); f.ph = rnd(0, 6.28); f.x = rnd(-20, W + 20);
     f.y = fresh ? rnd(-H * .15, H) : rnd(-60, -14);
     return f;
   }
@@ -145,6 +145,7 @@
       f.ph += f.freq * dt;
       f.y += f.vy * dt * slow;
       f.x += (Math.cos(f.ph) * f.amp * f.freq + wind * (f.layer === 0 ? .5 : 1)) * dt * slow;
+      if (f.px || f.py) { f.x += f.px * dt; f.y += f.py * dt; f.rot += (f.px + f.py) * .006 * dt; const e = Math.exp(-2.2 * dt); f.px *= e; f.py *= e; if (Math.abs(f.px) + Math.abs(f.py) < 3) f.px = f.py = 0; } // pushed by a press
       if (f.y > H + 30 || f.x < -50 || f.x > W + 50) Object.assign(f, make(false));
       // appear softly at the top, melt away near the bottom
       const fade = Math.min(1, (f.y + 20) / 90) * Math.min(1, (H + 10 - f.y) / 120);
@@ -184,6 +185,79 @@
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 150); });
   if (reduce.addEventListener) reduce.addEventListener('change', () => { if (typeof S.opt.snow !== 'boolean') apply(); });
 
+  /* ------------------------------------------------- snow under the finger
+     A press leaves the print of one large crystal; a handful of small ones and some snow dust fly out of it, slow down in the air
+     and sink. Each burst has its own small canvas above everything, so the page is not redrawn and clicks go through. */
+  const BOX = 380, MID = BOX / 2, bursts = []; let nest = null, praf = 0, plast = 0;
+  const dust = (rgb, halo) => sprite(24, (g, z) => { const r = z / 2, h = g.createRadialGradient(r, r, 0, r, r, r); h.addColorStop(0, 'rgba(' + rgb + ',1)'); h.addColorStop(.5, 'rgba(' + rgb + ',.95)'); h.addColorStop(.72, 'rgba(' + halo + ',.5)'); h.addColorStop(1, 'rgba(' + halo + ',0)'); g.fillStyle = h; g.fillRect(0, 0, z, z); });
+  // small crystals have bolder and fewer lines than the falling ones: they are seen for a second and must read as stars, not as grey fluff
+  const bold = d => Object.assign({}, d, { w: d.w * 1.75, twig: false, plate: d.plate && d.plate * .9, branches: d.branches.slice(0, 2).map(b => ({ at: b.at, len: b.len * 1.12, ang: b.ang, twig: false })) });
+  const small = (col, halo) => DESIGNS.map(d => sprite(56, (g, z) => { g.translate(z / 2, z / 2); drawCrystal(g, bold(d), z * .42, col, halo); }));
+  const BIT_D = small('rgba(255,255,255,1)', 'rgba(92,142,194,.5)'), BIT_L = small('rgba(74,126,178,1)', 'rgba(255,255,255,.9)');
+  const DUST_D = dust('255,255,255', '190,220,250'), DUST_L = dust('112,158,204', '255,255,255');
+  // what lies under a point: the first background that is really painted, going up from the element
+  function darkAt(x, y) {
+    const lum = c => { // the first solid colour of a colour or a gradient (see-through layers do not count); mixed colours come as color(srgb …) or oklab(…)
+      for (const m of String(c || '').matchAll(/(rgba?|color\(srgb|oklab|oklch)[( ]+([\d.]+)%?[, ]+(-?[\d.]+)[, ]+(-?[\d.]+)(?:[,/ ]+([\d.]+))?/g)) {
+        if (m[5] !== undefined && +m[5] <= .55) continue;
+        return /^ok/.test(m[1]) ? +m[2] * .9 : (.3 * m[2] + .59 * m[3] + .11 * m[4]) / (m[1][0] === 'c' ? 1 : 255);
+      }
+      return null;
+    };
+    for (let el = document.elementFromPoint(Math.max(1, Math.min(W - 1, x)), Math.max(1, Math.min(H - 1, y))); el && el !== root; el = el.parentElement) {
+      const c = getComputedStyle(el), l = /gradient/.test(c.backgroundImage) ? lum(c.backgroundImage) : null, v = l === null ? lum(c.backgroundColor) : l;
+      if (v !== null) return v < .42;
+    }
+    return pageIsDark();
+  }
+  const outCubic = u => 1 - Math.pow(1 - u, 3);
+  function puff(x, y, big) {
+    if (!snowWanted() || document.hidden) return;
+    if (!W) { W = innerWidth; H = innerHeight; }
+    if (!nest) { nest = document.createElement('div'); nest.id = 'puffs'; nest.setAttribute('aria-hidden', 'true'); document.body.appendChild(nest); }
+    let b = bursts.find(z => !z.on); if (!b && bursts.length >= 5) b = bursts.reduce((o, z) => (z.age > o.age ? z : o));
+    if (!b) { const c = document.createElement('canvas'), k = Math.min(window.devicePixelRatio || 1, 2); c.width = c.height = Math.round(BOX * k); b = { c, g: c.getContext('2d'), k }; b.g.imageSmoothingQuality = 'high'; bursts.push(b); }
+    // which way the snow flies decides its colour: white over the night, frost blue over paper
+    const mid = darkAt(x, y), side = Array.from({ length: 8 }, (_, i) => darkAt(x + Math.cos(i * Math.PI / 4) * 54, y + Math.sin(i * Math.PI / 4) * 54 + 8));
+    const n = big ? 13 : 9, m = big ? 20 : 13, turn = rnd(0, 6.28), bits = [];
+    for (let i = 0; i < n + m; i++) {
+      const star = i < n, a = turn + (star ? i / n : (i - n) / m) * Math.PI * 2 + rnd(-.24, .24), v = star ? rnd(150, 290) * (big ? 1.18 : 1) : rnd(90, 360) * (big ? 1.15 : 1);
+      bits.push({ star, dark: side[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8], d: Math.floor(Math.random() * DESIGNS.length), x: Math.cos(a) * 9, y: Math.sin(a) * 9, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 46,
+        size: star ? rnd(11, 19) : rnd(3.4, 6.6), rot: rnd(0, 6.28), vr: rnd(-5, 5), ph: rnd(0, 6.28), life: star ? rnd(.95, 1.5) : rnd(.5, 1.05) });
+    }
+    Object.assign(b, { on: true, age: 0, mid, d: Math.floor(Math.random() * DESIGNS.length), r0: rnd(0, 1), big, bits });
+    b.c.style.transform = 'translate(' + (x - MID).toFixed(1) + 'px,' + (y - MID).toFixed(1) + 'px)'; if (!b.c.isConnected) nest.appendChild(b.c);
+    for (const f of flakes) { const dx = f.x - x, dy = f.y - y, r = Math.hypot(dx, dy) || 1, R = big ? 230 : 190; if (r < R) { const k = (1 - r / R) * (big ? 420 : 330) / r; f.px += dx * k; f.py += dy * k - 24; } }
+    if (!praf) { plast = 0; praf = requestAnimationFrame(blow); }
+  }
+  function blow(ts) {
+    const dt = Math.min(.04, (ts - (plast || ts - 16)) / 1000); plast = ts; let live = 0;
+    for (const b of bursts) {
+      if (!b.on) continue; const { g, k } = b, T = b.age += dt; let any = T < .5;
+      g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, BOX, BOX);
+      const put = (img, x, y, rot, z, al) => { const c = Math.cos(rot) * k, n = Math.sin(rot) * k; g.globalAlpha = al; g.setTransform(c, n, -n, c, (MID + x) * k, (MID + y) * k); g.drawImage(img, -z / 2, -z / 2, z, z); };
+      if (T < .5) { const u = outCubic(Math.min(1, T / .24)), z = (b.big ? 62 : 50) * (.3 + .7 * u); put((b.mid ? SPR_D : SPR_L)[b.d], 0, 0, b.r0 + u * .55, z, T < .14 ? 1 : Math.max(0, 1 - (T - .14) / .36)); }
+      for (const p of b.bits) {
+        if (T > p.life) continue; any = true;
+        const e = Math.exp(-(p.star ? 3.7 : 4.6) * dt); p.vx *= e; p.vy = p.vy * e + 165 * dt; p.x += (p.vx + Math.sin(p.ph + T * 5) * 9) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.vr *= e > .97 ? .985 : .97;
+        const u = T / p.life, al = u < .5 ? 1 : 1 - (u - .5) / .5;
+        put(p.star ? (p.dark ? BIT_D : BIT_L)[p.d] : p.dark ? DUST_D : DUST_L, p.x, p.y, p.rot, p.size * Math.min(1, .45 + T * 7) * (1 - .25 * u), al);
+      }
+      if (any) live++; else { b.on = false; b.c.remove(); }
+    }
+    praf = live ? requestAnimationFrame(blow) : 0;
+  }
+  // a mouse answers at once; a finger only after a real tap, so scrolling the page throws no snow. Sliders and the map are dragged, not pressed.
+  const DRAGGED = 'input[type=range],.in-slider,.loc-map', MAIN = '[data-add],.btn.lime,.btn.pri,.sbox .btn,.as-launch'; let tap = null;
+  const on = (type, fn) => addEventListener(type, fn, { passive: true, capture: true });
+  const at = e => (e.target && e.target.closest ? e.target : document.body);
+  on('pointerdown', e => {
+    tap = null; if (e.button || !e.isPrimary || at(e).closest(DRAGGED)) return;
+    if (e.pointerType === 'touch') tap = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, big: !!at(e).closest(MAIN) }; else puff(e.clientX, e.clientY, !!at(e).closest(MAIN));
+  });
+  on('pointerup', e => { const d = tap; tap = null; if (d && e.pointerId === d.id && e.timeStamp - d.t < 700 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) puff(d.x, d.y, d.big); });
+  on('pointercancel', () => { tap = null; });
+
   /* ----------------------------------------------------------- snow switch */
   const FLAKE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.2 6.5l15.6 11M4.2 17.5l15.6-11M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 9.6l3.4.9-.9 3.4M21 14.4l-3.4-.9.9-3.4M3 14.4l3.4-.9-.9-3.4M21 9.6l-3.4.9.9 3.4"/></svg>';
   const btn = document.createElement('button');
@@ -199,10 +273,11 @@
   function apply() { label(); if (snowWanted()) { if (!W) resize(); start(); } else stop(true); }
   btn.addEventListener('click', () => {
     S.opt.snow = !snowWanted(); N.save(); apply();
+    if (S.opt.snow) { const r = btn.getBoundingClientRect(); puff(r.left + r.width / 2, r.top + r.height / 2, true); }
     if (N.toast) N.toast(t(S.opt.snow ? 'win.toastOn' : 'win.toastOff'));
   });
   const setLang0 = N.setLang; N.setLang = function (l) { const r = setLang0.apply(this, arguments); label(); if (typeof relabelNY === 'function') relabelNY(); return r; };
-  N.winter.apply = apply; N.winter.label = label; N.winter._state = () => ({ running, flakes: flakes.length, shields: shields.length, W, H });
+  N.winter.apply = apply; N.winter.label = label; N.winter.puff = puff; N.winter._state = () => ({ bursts: bursts.filter(b => b.on).length, running, flakes: flakes.length, shields: shields.length, W, H });
 
   /* ------------------------------------------------- hero: garland, pine, note */
   // a small pine sprig: a curved twig with dense fine needles, two side shoots, and soft clumps of snow resting on top

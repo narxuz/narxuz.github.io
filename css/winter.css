@@ -16,7 +16,15 @@
 /* ---------- snow layer ---------- */
 #snow{position:fixed;inset:0;width:100vw;height:100vh;z-index:30;pointer-events:none;display:block}
 #snow[hidden]{display:none}
-@media print{#snow{display:none}}
+/* snow that flies from under the finger: above everything, never in the way of a click */
+#puffs{position:fixed;inset:0;z-index:400;overflow:hidden;pointer-events:none;contain:strict}#puffs canvas{position:absolute;left:0;top:0;width:380px;height:380px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  html.vt #puffs{view-transition-name:v-puff}
+  ::view-transition-group(v-puff){animation:none;z-index:12}
+  ::view-transition-old(v-puff){display:none}
+  ::view-transition-new(v-puff){animation:none}
+}
+@media print{#snow,#puffs{display:none}}
 
 /* ---------- header: frosted glass with an icy edge ---------- */
 .winter header.top{background:color-mix(in srgb,var(--bg) 74%,transparent);backdrop-filter:saturate(1.5) blur(16px);-webkit-backdrop-filter:saturate(1.5) blur(16px);border-bottom-color:transparent;transition:box-shadow .3s var(--ease),background .3s}
