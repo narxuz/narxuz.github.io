@@ -19,7 +19,7 @@
 @media(prefers-color-scheme:dark){:root{--L: ;--D:initial}}:root[data-theme=light]{color-scheme:light;--L:initial;--D: }:root[data-theme=dark]{color-scheme:dark;--L: ;--D:initial}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;scrollbar-gutter:stable} /* the place of the scroll bar is kept when a window or the opening locks the scroll: nothing jumps sideways */
-html:not(.ready) #app{min-height:100vh}html:not(.ready):not(.kept) :is(nav.main,.tabbar span,footer.site,#locLabel){visibility:hidden} /* the words of the page frame appear in the visitor's language at once, not in English first */
+html:not(.ready) #app{min-height:100vh}html:not(.ready):not(.kept) :is(nav.main,.tabbar span,footer.site,#locLabel){visibility:hidden}html:not(.ready):not(.kept) #langSel{color:transparent}html:not(.ready):not(.kept) #hsearch::placeholder{color:transparent} /* the words of the page frame appear in the visitor's language at once, not in English first */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-feature-settings:"tnum" 1}
 h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.022em;text-wrap:balance}
 h1{font-size:clamp(34px,5vw,56px);font-weight:800}h2{font-size:clamp(26px,3.2vw,38px);font-weight:800}h3{font-size:19px;font-weight:700}h4{font-size:15px;font-weight:750}
@@ -272,6 +272,7 @@ footer.site a.f-mail:hover{background:#fff;text-decoration:none;transform:transl
 /* ---------- round 5: pages, comparison, transitions ---------- */
 .h3{font-size:19px;font-weight:750;letter-spacing:-.01em}
 html:not(.has-vt):not(.kept) #app>*{animation:pageIn .32s var(--ease) both}
+html.first:not(.at-home) #app>*{animation:firstIn .28s ease-out both}@keyframes firstIn{from{opacity:0}} /* a page opened by its own link: it comes softly in the place of the grey boxes */
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .btn{transition:background .2s,border-color .2s,color .2s,transform .12s}.btn:active{transform:scale(.97)}
 .cmpb[aria-pressed=true]{background:var(--band);color:var(--on-band);border-color:var(--band)}

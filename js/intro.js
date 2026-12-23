@@ -30,6 +30,7 @@
     l = l || window.NARX_DEVICE_LANG(); return (lang = l === 'uzc' ? 'uz' : /^(en|ru|uz)$/.test(l) ? l : 'en');
   }
   const t = O.t = k => { const e = T[k], i = { en: 0, ru: 1, uz: 2 }[language()] || 0; return e ? e[i] || e[0] : k; };
+  R.lang = language() === 'uz' ? 'uz-Latn' : language(); D.title = t('intro.tab'); // the name of the tab is in the visitor's language from the start
 
   function build() {
     if (D.getElementById('intro')) return;

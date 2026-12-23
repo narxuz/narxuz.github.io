@@ -27,7 +27,7 @@
       const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0], y = nav && nav.type === 'navigate' ? 0 : s.y, letters = window.NARX_LETTERS, from = performance.now(); let shown = false, drawn;
       R.classList.add('kept'); R.classList.remove('low'); if (HOLDS) R.classList.remove('keep');
       for (const k in PARTS) { const e = $(PARTS[k]); if (e && s[k]) e.innerHTML = s[k]; }
-      D.body.insertAdjacentHTML('beforeend', (s.side || '') + (s.help || '')); R.lang = s.lang; D.body.dataset.route = s.route; ['past-hero', 'reading'].forEach(c => { if (s.body.includes(c)) D.body.classList.add(c); }); const l = D.getElementById('langSel'); if (l) l.value = s.sel;
+      D.body.insertAdjacentHTML('beforeend', (s.side || '') + (s.help || '')); R.lang = s.lang; D.title = s.title; D.body.dataset.route = s.route; ['past-hero', 'reading'].forEach(c => { if (s.body.includes(c)) D.body.classList.add(c); }); const l = D.getElementById('langSel'); if (l) l.value = s.sel;
       F.kept = s; F.shown = new Promise(r => { drawn = r; }); // the site starts after this picture has gone out to the screen (js/boot.js): its long first task would hold the picture back
       const show = () => {
         if (shown) return; shown = true; R.classList.remove('keep'); free(); F.still(); setTimeout(drawn, 400);
@@ -51,7 +51,7 @@
   function keep() {
     const N = window.NARX, r = D.body.dataset.route, app = $('#app'); drop();
     if (!N || !R.classList.contains('ready') || O.active || !r || SKIP[r] || !app || app.querySelector('canvas,.loading')) return;
-    const s = { id: id(), route: r, lang: R.lang, sel: (D.getElementById('langSel') || {}).value, y: F.y, past: D.body.classList.contains('past-hero'), body: Array.from(D.body.classList) }, v = N.vitrine && N.vitrine.state();
+    const s = { id: id(), route: r, lang: R.lang, title: D.title, sel: (D.getElementById('langSel') || {}).value, y: F.y, past: D.body.classList.contains('past-hero'), body: Array.from(D.body.classList) }, v = N.vitrine && N.vitrine.state();
     if (v) { s.vi = v.i; s.auto = v.auto; }
     if (N.chosen) s.chosen = N.chosen; // filters, sorting and the like: N.own in js/core.js
     app.querySelectorAll('input,select').forEach(e => { // what is chosen in a field is not part of the markup by itself; what is typed into a form is not kept

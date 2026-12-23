@@ -11,6 +11,7 @@
     return 'en';
   };
   root.NARX_I18N_INTRO = {
+    'intro.tab': ['NARX — Compare grocery prices. Shop smarter.', 'NARX — Сравнивайте цены на продукты. Покупайте выгоднее.', 'NARX — Oziq-ovqat narxlarini solishtiring. Oqilona xarid qiling.'],
     'intro.label': ['The NARX shop is opening', 'Магазин NARX открывается', 'NARX do‘koni ochilmoqda'],
     'intro.wait': ['Loading prices…', 'Загружаем цены…', 'Narxlar yuklanmoqda…'],
     'intro.skip': ['Go to the site', 'Перейти на сайт', 'Saytga o‘tish'],

@@ -6302,6 +6302,7 @@ ${N.noticeHtml()}</div>`);
   // a page that is loaded again stands at the place where it was; a page kept by js/first.js is already on the screen and is built in its place in one go
   const kept = window.NARX_FIRST && window.NARX_FIRST.kept, again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type, y = kept ? Math.round(scrollY) : again && again !== 'navigate' ? spots[at] || 0 : 0;
   const near = kept && document.getElementById('locTeaser'), was = near ? near.innerHTML : ''; // the nearest shops come later from their own file: until then they stay as they were
+  if (!kept && !(window.NARX_OPEN && window.NARX_OPEN.active)) { const c = document.documentElement.classList; c.add('first'); setTimeout(() => c.remove('first'), 900); }
   N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); if (N.applyCyr) N.applyCyr(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
 })();
