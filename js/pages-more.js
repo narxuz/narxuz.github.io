@@ -1,10 +1,9 @@
-/* About, Your NARX, FAQ, Contact and product comparison pages (EN / RU / UZ). */
+/* Your NARX, FAQ, Contact and product comparison pages (EN / RU / UZ). About and For business are in inner.js. */
 (function () {
   'use strict';
   const N = window.NARX, S = N.S, R = N.routes, esc = N.esc, t = N.t, C = N.CONTENT;
   const LI = () => ({ en: 0, ru: 1, uz: 2 })[S.lang] || 0;
   const crumbs = label => '<div class="crumbs"><a href="#home">' + t('nav.home') + '</a> / ' + esc(label) + '</div>';
-  const MAIL_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 
   /* ---------- product comparison: state, toggle, tray ---------- */
   S.compare = Array.isArray(S.compare) ? S.compare.filter(id => N.P[id]).slice(0, 3) : [];
@@ -92,38 +91,10 @@ ${!winner ? labels.map(lb => { const g = rows.filter(r => isFinite(r.up) && r.u.
     N.view(html); tray();
   };
 
-  /* ---------- About ---------- */
-  R.about = function (param) {
-    const B = window.NARX_BRAND, k = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
-    const card = (h, d, extra) => '<div class="card ab-card">' + (extra || '') + '<h3>' + esc(t(h)) + '</h3><p class="small muted">' + esc(t(d)) + '</p></div>';
-    N.view(`<style>.ab section{padding:clamp(32px,4.5vw,56px) 0;border-bottom:1px solid var(--line)}.ab section:last-child{border:0}.ab h2{font-size:clamp(24px,3vw,34px)}
-.ab .g5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-top:18px}.ab .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-top:18px}
-.ab-card{display:flex;flex-direction:column;gap:8px}.ab-card h3{font-size:17px}.ab ol.qs{margin:16px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;counter-reset:q}
-.ab ol.qs li{counter-increment:q;padding:16px 18px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:16px}.ab ol.qs li::before{content:counter(q);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--band);color:var(--on-band);font-size:13px;margin-right:10px}
-.ab ul.tp{margin:16px 0 0;padding:0;list-style:none;columns:2 300px;column-gap:32px}.ab ul.tp li{break-inside:avoid;padding:8px 0 8px 28px;position:relative}.ab ul.tp li::before{content:"";position:absolute;left:4px;top:15px;width:10px;height:6px;border-left:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(-45deg)}
-.ab .ph .card.now{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}.ab .ph .chip{align-self:flex-start}
-.brandgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-top:16px}.bt{border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);min-height:140px;justify-content:space-between}.bt>svg{width:min(240px,100%);height:auto}.bt>span{font-size:13px;font-weight:650}</style>
-<div class="wrap page-head">${crumbs(t('nav.about'))}<h1 style="max-width:22ch">${t('ab.h1')}</h1><p class="muted" style="margin-top:14px;max-width:70ch;font-size:17px">${t('ab.lead')}</p></div>
-<div class="wrap ab">
-<section aria-labelledby="abP"><h2 id="abP">${t('ab.probT')}</h2><div class="g5">${k('ab.p', 5).map(x => card(x, x + 'd')).join('')}</div></section>
-<section aria-labelledby="abQ"><h2 id="abQ">${t('ab.qT')}</h2><ol class="qs">${k('ab.q', 5).map(x => '<li>' + esc(t(x)) + '</li>').join('')}</ol></section>
-<section aria-labelledby="abW"><h2 id="abW">${t('ab.whoT')}</h2><div class="g5">${k('ab.w', 5).map(x => card(x, x + 'd')).join('')}</div></section>
-<section id="data" aria-labelledby="abD"><h2 id="abD">${t('ab.dataT')}</h2><div class="g3">${k('ab.d', 3).map(x => card(x, x + 'd')).join('')}</div><p style="margin-top:14px"><a class="btn" href="#methodology">${t('ab.dataMore')}</a></p></section>
-<section aria-labelledby="abT"><h2 id="abT">${t('ab.trustT')}</h2><ul class="tp">${k('ab.t', 10).map(x => '<li>' + esc(t(x)) + '</li>').join('')}</ul></section>
-<section aria-labelledby="abB"><h2 id="abB">${t('ab.bmT')}</h2><p class="muted" style="margin-top:8px;max-width:70ch">${t('ab.bmD')}</p><div class="g5">${k('ab.b', 4).map(x => '<div class="card ab-card"><span class="chip plain">' + t('bz.planned') + '</span><h3>' + esc(t(x)) + '</h3></div>').join('')}</div></section>
-<section aria-labelledby="abR"><h2 id="abR">${t('ab.rmT')}</h2><div class="g5 ph">${k('ab.r', 4).map((x, i) => '<div class="card ab-card' + (i ? '' : ' now') + '"><span class="chip ' + (i ? 'plain' : 'low') + '">' + t(i ? 'ab.next' : 'ab.now') + '</span><h3>' + esc(t(x)) + '</h3><p class="small muted">' + esc(t(x + 'd')) + '</p></div>').join('')}</div></section>
-<section id="brand" aria-labelledby="abBr"><h2 id="abBr">${t('ab.brandT')}</h2><p class="muted" style="margin-top:8px;max-width:72ch">${t('ab.brandD')}</p>
-<div class="brandgrid"><div class="bt" style="background:#F7F5EF;color:#0F3D2E">${B.horizontal({})}<span>${t('ab.brand1')}</span></div><div class="bt" style="background:#0F3D2E">${B.horizontal({ fg: '#F7F5EF', cutColor: '#0F3D2E', word: '#F7F5EF' })}<span style="color:#AFC4B7">${t('ab.brand2')}</span></div>
-<div class="bt" style="background:#fff;color:#191C1A">${B.horizontal({ fg: '#191C1A', accent: '#191C1A', cutColor: '#fff', word: '#191C1A' })}<span>${t('ab.brand3')}</span></div><div class="bt" style="background:#EFECE3;color:#191C1A"><span class="row" style="gap:14px;align-items:flex-end">${[24, 40, 72].map(s => B.appIcon({}).replace('<svg', '<svg width="' + s + '" height="' + s + '"')).join('')}</span><span>${t('ab.brand4')}</span></div></div></section>
-<section aria-labelledby="abC"><h2 id="abC">${t('ab.contactT')}</h2><p class="muted" style="margin-top:8px;max-width:70ch">${t('ab.contactD')}</p><div class="row" style="margin-top:14px;gap:10px"><a class="btn pri" href="#contact">${t('nav.contact')}</a><a class="btn" href="#faq">${t('nav.faq')}</a></div></section>
-</div>`);
-    if (param) { const el = document.getElementById(param); if (el) el.scrollIntoView(); }
-  };
-
   /* ---------- Your NARX ---------- */
   R.account = function () {
     const mine = (S.queue || []).filter(q => q.user === 'you');
-    N.view(`<div class="wrap page-head">${crumbs(t('nav.account'))}<h1 style="font-size:clamp(30px,4vw,44px)">${t('acc.title')}</h1><p class="muted" style="margin-top:10px;max-width:66ch">${t('acc2.lead')}</p></div>
+    N.view(`<div class="wrap page-head">${crumbs(t('nav.account'))}<h1>${t('acc.title')}</h1><p class="lst-sub">${t('acc2.lead')}</p></div>
 <div class="wrap acc-grid" style="padding-bottom:72px">
 <section class="card stack-m" aria-labelledby="a1"><h2 id="a1" class="h3">${t('acc2.prefs')}</h2>
   <div class="row between"><span>${t('acc2.lang')}</span><div class="seg" role="group" aria-label="${esc(t('acc2.lang'))}">${['en', 'ru', 'uz'].map(l => '<button type="button" data-lang2="' + l + '" aria-pressed="' + (S.lang === l) + '">' + l.toUpperCase() + '</button>').join('')}</div></div>
@@ -154,24 +125,23 @@ ${!winner ? labels.map(lb => { const g = rows.filter(r => isFinite(r.up) && r.u.
   /* ---------- FAQ ---------- */
   R.faq = function () {
     const i = LI();
-    N.view(`<div class="wrap page-head">${crumbs(t('nav.faq'))}<h1 style="font-size:clamp(30px,4vw,44px)">${t('faq.title')}</h1><p class="muted" style="margin-top:10px;max-width:66ch">${t('faq.lead')}</p></div>
-<div class="wrap faq" style="padding-bottom:72px">${C.FAQ.filter(f => f.id !== 'assistant').map(f => '<details class="qa" id="faq-' + f.id + '"><summary><h2>' + esc(f.q[i]) + '</h2></summary><p>' + esc(f.a[i]).replace(esc(C.email), '<a href="mailto:' + C.email + '">' + C.email + '</a>') + '</p></details>').join('')}
-<div class="card faq-more"><div><h2 class="h3">${t('faq.more')}</h2><p class="muted small">${t('faq.moreD')}</p></div><div class="row" style="gap:8px"><button type="button" class="btn pri" data-ask="">${t('nav.ask')}</button><a class="btn" href="#contact">${t('nav.contact')}</a></div></div></div>`);
+    N.view(`<div class="wrap fq"><header class="page-head">${crumbs(t('nav.faq'))}<h1>${t('faq.title')}</h1><p class="lst-sub">${t('faq.lead')}</p></header>
+<div class="fq-r">${C.FAQ.filter(f => f.id !== 'assistant').map(f => '<details class="qa" id="faq-' + f.id + '"><summary><h2>' + esc(f.q[i]) + '</h2></summary><p>' + esc(f.a[i]).replace(esc(C.email), '<a href="mailto:' + C.email + '">' + C.email + '</a>') + '</p></details>').join('')}</div>
+<div class="fq-m"><h2>${t('faq.more')}</h2><p class="muted">${t('faq.moreD')}</p><div class="row"><button type="button" class="btn pri" data-ask="">${t('nav.ask')}</button><a class="btn" href="#contact">${t('nav.contact')}</a></div></div></div>`);
     N.setLd({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: S.lang, mainEntity: C.FAQ.map(f => ({ '@type': 'Question', name: f.q[i], acceptedAnswer: { '@type': 'Answer', text: f.a[i] } })) });
   };
 
   /* ---------- Contact ---------- */
   R.contact = function () {
     const topics = ['ct2.t1', 'ct2.t2', 'ct2.t3', 'ct2.t4', 'ct2.t5'];
-    N.view(`<div class="wrap page-head">${crumbs(t('nav.contact'))}<h1 style="font-size:clamp(30px,4vw,44px)">${t('ct2.title')}</h1><p class="muted" style="margin-top:10px;max-width:62ch">${t('ct2.lead')}</p></div>
-<div class="wrap ct-grid" style="padding-bottom:72px">
-<section class="card stack-m" aria-labelledby="c1"><h2 id="c1" class="h3">${t('ct2.email')}</h2>
-  <p class="ct-mail">${MAIL_SVG}<a href="mailto:${C.email}">${C.email}</a></p><p class="small muted">${t('ct2.who')} · ${t('ct2.city')}</p>
-  <div class="row" style="gap:8px"><button type="button" class="btn" id="ctCopy">${t('ct2.copy')}</button><a class="btn ghost" href="mailto:${C.email}">${t('ct2.open')}</a></div>
-  <p class="small muted">${t('ct2.channels')}</p>
-  <div class="notice"><span>${t('ct2.ask')} <button type="button" class="lnk" data-ask="">${t('nav.ask')}</button></span></div></section>
-<section class="card" aria-labelledby="c2"><h2 id="c2" class="h3">${t('ct2.formT')}</h2><p class="small muted" style="margin-top:6px">${t('ct2.formD')}</p>
-  <form id="ctF" class="stack-m" style="margin-top:14px" novalidate>
+    N.view(`<div class="wrap letter"><div class="lt-l"><header class="page-head">${crumbs(t('nav.contact'))}<h1>${t('ct2.title')}</h1><p class="lst-sub">${t('ct2.lead')}</p></header>
+<section aria-labelledby="c1"><h2 id="c1" class="sr">${t('ct2.email')}</h2>
+  <p class="ct-mail"><a href="mailto:${C.email}">${C.email.replace('@', '@<wbr>')}</a></p><p class="muted">${t('ct2.who')}<br>${t('ct2.city')}</p>
+  <div class="row"><button type="button" class="btn" id="ctCopy">${t('ct2.copy')}</button><a class="btn" href="mailto:${C.email}">${t('ct2.open')}</a></div>
+  <p class="lt-n">${t('ct2.channels')}</p>
+  <p class="lt-n">${t('ct2.ask')} <button type="button" class="lnk" data-ask="">${t('nav.ask')}</button></p></section></div>
+<section class="rcp lt-p" aria-labelledby="c2" data-nosnow style="--c:#0F3D2E"><h2 id="c2">${t('ct2.formT')}</h2><p class="lt-d">${t('ct2.formD')}</p>
+  <form id="ctF" class="stack-m" novalidate>
     <label class="f"><span>${t('ct2.name')}</span><input id="ctN" type="text" maxlength="80" autocomplete="name"></label>
     <label class="f"><span>${t('ct2.topic')}</span><select id="ctT">${topics.map(k => '<option value="' + k + '">' + esc(t(k)) + '</option>').join('')}</select></label>
     <label class="f"><span>${t('ct2.msg')} *</span><textarea id="ctM" maxlength="2000" required aria-describedby="ctE"></textarea></label>

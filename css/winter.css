@@ -62,7 +62,7 @@
 .winter .btn{transition:background .2s,border-color .2s,box-shadow .2s,transform .2s var(--ease)}
 .winter .btn:not(.lime):not(.pri):not(.dark):hover{border-color:var(--frost)}
 .winter .btn:active{transform:translateY(1px)}
-.winter input:not([type=checkbox]):not([type=radio]):focus,.winter select:focus,.winter textarea:focus{border-color:#5E96C8;box-shadow:0 0 0 4px color-mix(in srgb,var(--frost) 30%,transparent);outline:none}
+.winter input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,.winter select:focus,.winter textarea:focus{border-color:#5E96C8;box-shadow:0 0 0 4px color-mix(in srgb,var(--frost) 30%,transparent);outline:none}
 .winter :focus-visible{outline-color:#3B78B4;box-shadow:0 0 0 5px color-mix(in srgb,var(--frost) 28%,transparent)}
 .winter table{background:var(--surface)}
 .winter thead th{background:var(--sunk)}

@@ -507,6 +507,22 @@
     if (hasPhoto(p)) return '<span class="pimg has-ph" style="width:' + size + 'px;height:' + size + 'px">' + art + '<span class="pim-in">' + photoHtml(p, { alt: N.pname(p) }) + '</span></span>';
     return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + art + '</span>';
   };
+  /* A long name stands in two sizes: its head fills one line, the rest goes into the small line with the pack.
+     It is divided where a reader would pause: after the brand, a comma or a closing quote, before "for" and "with"; otherwise after the last word that fits. */
+  const PAUSE_AT = /^(?:для|в|во|с|со|на|из|без|for|with|in|without)\s/i, TIE_L = /\s(?:&|и|или|в|во|с|со|на|из|без|для|and|or|with|for|in|of|va|yoki)$/i, TIE_R = /^(?:&|и|или|and|or|va|yoki)\s/i;
+  N.fitName = function (a, small, p, packFirst) {
+    if (!a || !small || !a.clientWidth) return;
+    const full = N.cardName(p), pack = N.pack(p), brand = N.brand(p) || '', b = brand ? full.indexOf(brand) : -1, fits = s => { a.textContent = s; return a.scrollWidth <= a.clientWidth + 1; };
+    let head = full, rest = '';
+    if (!fits(full)) {
+      const at = []; for (let i = full.lastIndexOf(' '); i > 2; i = full.lastIndexOf(' ', i - 1)) if (!TIE_L.test(full.slice(0, i)) && !TIE_R.test(full.slice(i + 1))) at.push(i);
+      const whole = s => (s.match(/«/g) || []).length === (s.match(/»/g) || []).length;
+      const good = at.filter(i => { const l = full.slice(0, i), r = full.slice(i + 1); return /\s/.test(l) && whole(l) && (/[»,]$/.test(l) || /^«/.test(r) || PAUSE_AT.test(r) || (b >= 0 && i === b + brand.length)); });
+      const cut = good.concat(at).find(i => fits(full.slice(0, i).replace(/,$/, '')));
+      if (cut) { head = full.slice(0, cut).replace(/,$/, ''); rest = full.slice(cut + 1); }
+    }
+    a.textContent = head; small.textContent = (packFirst ? [pack, rest] : [rest, pack]).filter(Boolean).join(', ');
+  };
   // who published a product photo, from its address (for the credit line on product pages)
   // the NARX Telegram bot (answers with the same prices as the site, from data/prices.json)
   N.BOT_URL = 'https://t.me/narxuzb_bot';
@@ -520,16 +536,20 @@
     const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = u; (i.decode ? i.decode() : new Promise((r, j) => { i.onload = r; i.onerror = j; })).then(() => { if (el.isConnected) el.src = u; }, () => { });
   }
   let phOk = 0, phErr = 0, phNote = false;
+  const LIVE = /(^|\.)(narxuz\.org|narxuz\.github\.io)$/.test(location.hostname);
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) phOk++; }, true);
   document.addEventListener('error', e => {
     const el = e.target; if (!el || el.tagName !== 'IMG' || !el.classList.contains('ph')) return;
-    if (el.dataset.full) { const u = el.dataset.full; delete el.dataset.full; el.src = u; return; } // the light copy is not there: ask for the original
+    // a chain's server sometimes drops a request when a page asks for many pictures at once: ask again a little later, twice at most
+    const n = +(el.dataset.n || 0), first = el.dataset.s || (el.dataset.s = el.getAttribute('src'));
+    if ((LIVE || phOk) && n < 2) { el.dataset.n = n + 1; setTimeout(() => { if (el.isConnected) el.src = (n && el.dataset.full) || first; }, (n ? 4200 : 1300) + Math.random() * 900); return; }
+    if (el.dataset.full && el.getAttribute('src') !== el.dataset.full) { el.src = el.dataset.full; return; } // the light copy is not there: ask for the original
     const w = frame(el); (el.closest('.phb') || el).remove(); if (w) w.classList.remove('has-ph'); phErr++; photoNote();
   }, true);
   // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
   // can show, so say so once and point to the public site, where the same pages show the photos.
   function photoNote() {
-    if (phNote || phOk || phErr < 3 || /(^|\.)(narxuz\.org|narxuz\.github\.io)$/.test(location.hostname)) return;
+    if (phNote || phOk || phErr < 3 || LIVE) return;
     phNote = true;
     const bar = document.createElement('div'); bar.className = 'ph-note'; bar.setAttribute('role', 'status');
     const fill = () => { bar.innerHTML = '<span>' + N.esc(N.t('img.blocked')) + '</span> <a href="' + N.esc('https://narxuz.org/' + (location.hash || '')) + '" target="_blank" rel="noopener">' + N.esc(N.t('img.open')) + '</a><button type="button" aria-label="' + N.esc(N.t('img.close')) + '">×</button>';

@@ -183,12 +183,12 @@
     water: ['water', ''], juice: ['juice', 'сок апельсиновый'], tea: ['tea', 'чай чёрный'], coffee: ['coffee', 'кофе'], 'soft-drinks': ['soft-drink', 'лимонад груша'], cleaning: ['cleaner', 'гель лимон'], laundry: ['laundry', 'стиральный порошок'], hygiene: ['toothpaste', 'зубная паста мята'], paper: ['toilet-paper', ''], cosmetics: ['shampoo', 'шампунь алоэ'], pet: ['pet-food', ''],
     'baby-food': ['baby-food', 'пюре яблоко'], diapers: ['nappies', '']
   };
-  // the face of an aisle: a real product of it whose photo is cut out of its background; the drawing stays where there is none
+  // the face of an aisle: a real product of it, first one whose photo is cut out of its background; the drawing stays where there is no photo
   const FACES = {};
   function face(cat) {
     if (FACES[cat] && FACES[cat].of === N.products) return FACES[cat].p;
-    const sign = SIGN[cat] && SIGN[cat][0], list = N.products.filter(p => p.real && p.cat === cat && p.image && priced(p)).map(p => ({ p, b: N.photoBox(p) })).filter(x => x.b && x.b.bg === 't' && x.b.r > .3 && x.b.r < 1.7);
-    list.sort((a, b) => (b.p.type === sign) - (a.p.type === sign) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length || Math.abs(a.b.r - .8) - Math.abs(b.b.r - .8));
+    const sign = SIGN[cat] && SIGN[cat][0], list = N.products.filter(p => p.real && p.cat === cat && p.image && priced(p)).map(p => ({ p, b: N.photoBox(p) })).filter(x => x.b && x.b.bg !== 'c' && x.b.r > .2 && x.b.r < 1.8);
+    list.sort((a, b) => (b.b.bg === 't') - (a.b.bg === 't') || (b.p.type === sign) - (a.p.type === sign) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length || Math.abs(a.b.r - .8) - Math.abs(b.b.r - .8));
     FACES[cat] = { of: N.products, p: list.length ? list[0].p : null }; return FACES[cat].p;
   }
   N.aisle = function (cat) {

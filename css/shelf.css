@@ -118,7 +118,8 @@ h3{letter-spacing:-.01em;line-height:1.2}
 .aisle b{font:800 23px/1 var(--fx);max-width:9ch;position:relative;z-index:1}.aisle small{margin-top:5px;font-size:12.5px;font-weight:650;color:var(--on-wall-mute);position:relative;z-index:1}
 .aisle .pic{position:absolute;right:12px;bottom:7px;width:112px;height:94px;transition:transform .35s var(--ease);transform-origin:50% 100%}.aisle:hover .pic{transform:scale(1.09)}
 @media(max-width:1060px){.aisles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:640px){.aisles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.aisle{min-height:124px;padding:10px 10px 0;border-radius:12px}.aisle b{font-size:clamp(14px,4.25vw,18px);line-height:1.02;max-width:none}.aisle small{display:none}.aisle .pic{width:74px;height:70px;right:7px;bottom:5px}}
+@media(max-width:640px){.aisles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.aisle{min-height:124px;padding:10px 10px 0;border-radius:12px}.aisle b{font-size:clamp(14px,4.25vw,18px);line-height:1.02;max-width:none}.aisle small{display:none}/* a long name takes two or three lines: the picture gets what is left */
+.aisle{min-height:132px;padding-bottom:5px}.aisle .pic{position:relative;right:auto;bottom:auto;flex:1 1 0;min-height:60px;height:auto;width:76px;margin:4px -3px 0 auto}}
 
 /* ---------- a row of goods that scrolls sideways ---------- */
 .strip{scroll-padding-inline:2px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(188px,206px);gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;scrollbar-width:thin}.strip>*{scroll-snap-align:start}
@@ -174,7 +175,9 @@ body[data-route=home]:not(.past-hero) .hsearch,body[data-route=compare] .hsearch
 .lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lnk:focus-visible{outline:2.5px solid var(--green);outline-offset:3px;border-radius:4px}
 .ai-page{padding-bottom:72px}.ai-page section+section{margin-top:52px}.ai-page h2{font-size:clamp(28px,3vw,40px);margin-bottom:16px}.ai-page h2 a{text-decoration:none}.ai-page h2 a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
 @media(max-width:1000px){.lst{grid-template-columns:minmax(0,1fr);gap:0}.cat-nav{display:none}.lst-c{display:block;flex:1}.lst-shelf{display:none}.is-q .lst-bar{display:flex}}
-@media(max-width:640px){.lst-bar{flex-wrap:wrap}.lst-q{flex:1 0 100%}.lst-c{flex:1 1 0}.lst-nr{margin:10px 0 14px;gap:10px}.lst-nr .lst-s>span{display:none}.lst-nr select{max-width:52vw}.lst .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lst-search .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(4vw,16px));padding-inline:max(4vw,16px)}.lst-search .row::-webkit-scrollbar{display:none}.lst-search .row>*{flex:none}.lst-more .btn{width:100%}}
+@media(max-width:640px){/* search, then the aisle and the order side by side, then the chains, then the count */
+.lst-m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}.lst-m>*{grid-column:1/-1;order:5;min-width:0}.lst-bar,.is-q .lst-bar,.lst-nr{display:contents}.lst-q{grid-column:1/-1;order:1;margin-bottom:8px}.lst-c{order:2}.lst-nr .lst-s{order:3;display:block}.lst-bar .lst-s{order:3;grid-column:1/-1;margin-top:8px}.lst-stat{order:4;margin-top:14px}#plF{order:4;margin-top:12px}.lst-nr .lst-n{order:5;grid-column:1/-1;margin:12px 0 14px}#plG{order:6}
+.lst-nr .lst-s>span{display:none}.lst-c select,.lst-nr select{width:100%;min-height:46px;padding:6px 28px 6px 12px;font-size:15px;border-radius:12px}.lst-head{padding-bottom:16px}.lst-head .lst-sub{margin-top:6px;font-size:14.5px;line-height:1.45}.lst .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lst-search .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(4vw,16px));padding-inline:max(4vw,16px)}.lst-search .row::-webkit-scrollbar{display:none}.lst-search .row>*{flex:none}.lst-more .btn{width:100%}}
 
 /* ---------- one product: it stands on the shelf, the prices of the chains hang beside it ---------- */
 .pp{padding-top:22px}.pp .crumbs{margin-bottom:20px}
@@ -229,6 +232,7 @@ h2.h3,h3.h3{font-family:Manrope,system-ui,sans-serif;font-weight:750;font-size:1
 @media(max-width:640px){.st-avg td .tiny{display:block}.st-avg td:nth-child(n+2){white-space:normal}}
 .an-src thead th{white-space:normal!important;line-height:1.25;vertical-align:bottom;overflow-wrap:anywhere;hyphens:none}
 @media(max-width:400px){.an-src td,.an-src th{padding-inline:4px!important;font-size:12.5px!important}.an-src b{font-size:18px}}
-@media(max-width:380px){.an>section{overflow-x:auto;scrollbar-width:none}.lst-nr{flex-wrap:wrap}}
+@media(max-width:380px){.an>section{overflow-x:auto;scrollbar-width:none}}
+.an details{overflow-x:auto}
 .cat-nav,.cart-body,.as-log{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 26%,transparent) transparent}
 .strip{scrollbar-width:none}.strip::-webkit-scrollbar{display:none}

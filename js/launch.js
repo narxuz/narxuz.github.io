@@ -7,11 +7,12 @@
 
   /* ---------- legal pages ---------- */
   function legal(kind) {
-    const secs = t(kind === 'terms' ? 'lg.termsS' : 'lg.privS').split('\n\n').map(b => { const [h, ...p] = b.split('\n'); return '<section class="stack-s"><h2 class="h3">' + esc(h) + '</h2>' + p.map(x => x.startsWith('• ') ? '<li>' + esc(x.slice(2)) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, m => '<ul class="lg-ul">' + m + '</ul>') + '</section>'; }).join('');
-    N.view('<div class="wrap stack-l lg" style="padding-top:28px;padding-bottom:64px;max-width:760px"><style>.lg p,.lg li{max-width:68ch;line-height:1.6}.lg-ul{padding-left:20px;display:grid;gap:6px}</style>' +
-      '<header class="stack-s"><span class="kicker">NARX</span><h1>' + t(kind === 'terms' ? 'lg.termsT' : 'lg.privT') + '</h1><p class="tiny muted">' + t('lg.updated', { d: N.date(UPDATED) }) + '</p></header>' +
-      '<div class="notice"><span>' + t('lg.review') + '</span></div>' + secs.replace(/\{email\}/g, '<a href="mailto:' + EMAIL + '">' + EMAIL + '</a>') +
-      '<p class="small"><a href="#' + (kind === 'terms' ? 'privacy' : 'terms') + '">' + t(kind === 'terms' ? 'lg.privT' : 'lg.termsT') + ' →</a> · <a href="#methodology">' + t('foot.data') + ' →</a></p></div>');
+    const mail = x => esc(x).replace(/\{email\}/g, '<a href="mailto:' + EMAIL + '">' + EMAIL + '</a>'), pub = !/claude/.test(location.hostname); // the paragraph about claude.ai is only true there
+    const parts = t(kind === 'terms' ? 'lg.termsS' : 'lg.privS').split('\n\n').map(b => b.split('\n')).filter(([h]) => !(pub && /claude\.ai/.test(h)))
+      .map(([h, ...p]) => [esc(h), p.map(x => (x.startsWith('• ') ? '<li>' + mail(x.slice(2)) + '</li>' : '<p>' + mail(x) + '</p>')).join('').replace(/(<li>.*?<\/li>)+/g, m => '<ul class="mt-l">' + m + '</ul>')]);
+    const title = t(kind === 'terms' ? 'lg.termsT' : 'lg.privT');
+    N.docPage('<div class="wrap page-head">' + N.crumbs([['', title]]) + '<h1 style="max-width:22ch">' + title + '</h1><p class="lst-sub">' + t('lg.updated', { d: N.date(UPDATED) }) + '. ' + t('lg.review') + '</p></div>', parts,
+      '<p class="lg-n"><a href="#' + (kind === 'terms' ? 'privacy' : 'terms') + '">' + t(kind === 'terms' ? 'lg.privT' : 'lg.termsT') + '</a> <a href="#methodology">' + t('foot.data') + '</a></p>');
   }
   R.terms = () => legal('terms');
   R.privacy = () => legal('privacy');
@@ -21,17 +22,14 @@
   window.addEventListener('hashchange', e => { const from = (e.oldURL.split('#')[1] || 'home'); if (!/^feedback/.test(from)) lastPage = '#' + from; });
   R.feedback = function () {
     const kinds = ['bug', 'price', 'idea', 'other'];
-    N.view(`<div class="wrap stack-l fb" style="padding-top:28px;padding-bottom:64px;max-width:720px">
-<style>.fb .fld{display:grid;gap:6px}.fb .fld>span{font-weight:700;font-size:14px}.fb textarea{min-height:160px;font-size:16px}.fb input,.fb select{min-height:46px;font-size:16px}</style>
-<header class="stack-s"><span class="kicker">${t('fb.kicker')}</span><h1>${t('fb.title')}</h1><p class="lead muted">${t('fb.lead')}</p></header>
-<form id="fbF" class="card stack-m" style="padding:22px" novalidate>
+    N.view(`<div class="wrap letter fb"><div class="lt-l"><header class="page-head">${N.crumbs([['', t('nav.feedback')]])}<h1>${t('fb.title')}</h1><p class="lst-sub">${t('fb.lead')}</p></header><p class="lt-n">${t('fb.how', { e: '<a href="mailto:' + EMAIL + '">' + EMAIL.replace('@', '@<wbr>') + '</a>' })}</p></div>
+<form id="fbF" class="rcp lt-p stack-m" data-nosnow style="--c:#0F3D2E" novalidate>
 <label class="fld"><span>${t('fb.kind')}</span><select id="fbK">${kinds.map(k => '<option value="' + k + '">' + t('fb.k.' + k) + '</option>').join('')}</select></label>
 <label class="fld"><span>${t('fb.msg')}</span><textarea id="fbM" maxlength="2000" placeholder="${esc(t('fb.msgPh'))}" required></textarea></label>
-<label class="fld"><span>${t('fb.page')}</span><input id="fbP" value="${esc(lastPage)}" maxlength="120"></label>
-<label class="fld"><span>${t('fb.contact')} <span class="tiny muted">(${t('cl.optional')})</span></span><input id="fbC" maxlength="80" autocomplete="email" placeholder="${esc(t('fb.contactPh'))}"></label>
+<label class="fld"><span>${t('fb.page')}</span><input id="fbP" type="text" value="${esc(lastPage)}" maxlength="120"></label>
+<label class="fld"><span>${t('fb.contact')} <span class="tiny muted">(${t('cl.optional')})</span></span><input id="fbC" type="text" maxlength="80" autocomplete="email" placeholder="${esc(t('fb.contactPh'))}"></label>
 <p class="err" id="fbE" role="alert" style="color:var(--bad);font-weight:600"></p>
-<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('fb.send')}</button><button class="btn" type="button" id="fbCopy">${t('fb.copy')}</button></div>
-<p class="tiny muted">${t('fb.how', { e: EMAIL })}</p></form></div>`);
+<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${t('fb.send')}</button><button class="btn" type="button" id="fbCopy">${t('fb.copy')}</button></div></form></div>`);
     const f = document.getElementById('fbF'), m = document.getElementById('fbM');
     const text = () => t('fb.k.' + document.getElementById('fbK').value) + '\n\n' + m.value.trim() + '\n\n' + t('fb.page') + ': ' + document.getElementById('fbP').value + '\n' + t('fb.contact') + ': ' + (document.getElementById('fbC').value || '—') + '\nNARX · ' + S.lang + ' · ' + navigator.userAgent.slice(0, 120);
     const ok = () => { if (!m.value.trim()) { document.getElementById('fbE').textContent = t('fb.eEmpty'); m.focus(); return false; } document.getElementById('fbE').textContent = ''; return true; };

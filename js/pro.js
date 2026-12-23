@@ -217,30 +217,7 @@ ${N.noticeHtml()}</div>`;
     box.querySelector('#rCopy').addEventListener('click', () => N.copy(box.querySelector('.card').innerText));
   };
 
-  /* ---------- BUSINESS ---------- */
-  R.business = function (param) {
-    if ((param === 'join' || param === 'dashboard') && !N.team()) return N.view(`<div class="wrap stack-m" style="padding:40px 0 64px;max-width:680px"><span class="kicker">${t('nav.business')}</span><h1>${t('bz.soonT')}</h1><p class="lead muted">${t('bz.soonD')}</p><p class="row" style="gap:8px"><a class="btn pri" href="#feedback">${t('bz.contactCta')}</a><a class="btn ghost" href="#business">${t('nav.business')}</a></p></div>`);
-    if (param === 'join') return R.bizJoin();
-    if (param === 'dashboard') return R.bizDash();
-    const html = `<style>.bh{background:var(--band);color:var(--on-band);padding:clamp(44px,6vw,88px) 0;position:relative;overflow:hidden}.bh h1{color:#fff;max-width:20ch}.bh p{color:var(--on-band-mute);max-width:60ch;font-size:18px;margin-top:16px}
-.bh .btn.ghost{color:#fff;border-color:rgb(255 255 255/.3)}.bh-g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:center}@media(max-width:860px){.bh-g{grid-template-columns:minmax(0,1fr)}}
-.bh-card{background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.14);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px}.bh-k{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid rgb(255 255 255/.1);padding-bottom:12px}.bh-k b{font-size:34px;letter-spacing:-.03em;color:#fff;min-width:3.2ch}.bh-k span{color:var(--on-band-mute);font-size:14.5px}.aud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:760px){.aud{grid-template-columns:minmax(0,1fr)}}
-.aud ul{margin:10px 0 0;padding-left:18px}.aud li{margin:6px 0}.fut{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}</style>
-<section class="bh"><div class="wrap bh-g"><div><span class="kicker" style="color:var(--lime)">${t('bz.kicker')}</span><h1 style="margin-top:10px">${t('bz.h')}</h1><p>${t('bz.hsub')}</p>
-<div class="row" style="margin-top:26px">${N.team() ? `<a class="btn lime" href="#business-join">${t('bz.register')}</a><a class="btn ghost" href="#business-dashboard">${t('bz.openDash')}</a>` : `<a class="btn lime" href="#feedback">${t('bz.contactCta')}</a>`}</div></div>
-<div class="bh-card"><span class="tiny" style="color:var(--on-band-mute);font-weight:700">${t('home.rsT')}</span>${(() => { const cur = N.obs.filter(o => o.real && N.obsFresh(o) !== 'outdated'), prods = new Set(cur.map(o => o.p)); return [[N.fmt(prods.size), t('bz2.prods')], [String(new Set(cur.map(o => /^korzinka/.test(o.r) ? 'korzinka' : o.r)).size), t('bz2.chains')], [String(new Date(Math.max.apply(null, cur.map(o => o.t || 0).concat([0])) || N.TODAY).getDate()), t('bz2.when')]].map(([v, k]) => '<div class="bh-k"><b>' + v + '</b><span>' + esc(k) + '</span></div>').join(''); })()}<a class="lnk" style="color:var(--lime)" href="#methodology">${t('ab.dataMore')} →</a></div></div></section>
-<div class="wrap stack-l band">
-<div class="aud"><div class="card"><h3>${t('bz.smallT')}</h3><p class="muted small" style="margin-top:6px">${t('bz.smallD')}</p><ul class="small">${['bz.s1', 'bz.s2', 'bz.s3', 'bz.s4'].map(k => '<li>' + t(k) + '</li>').join('')}</ul></div>
-<div class="card"><h3>${t('bz.bigT')}</h3><p class="muted small" style="margin-top:6px">${t('bz.bigD')}</p><ul class="small">${['bz.b1', 'bz.b2', 'bz.b3', 'bz.b4'].map(k => '<li>' + t(k) + '</li>').join('')}</ul></div></div>
-<section><h2>${t(N.team() ? 'bz.howT' : 'bz.howSoonT')}</h2><div class="grid3" style="margin-top:16px">${[1, 2, 3].map(i => '<div class="card"><b>' + t('bz.h' + i) + '</b><p class="small muted" style="margin-top:6px">' + t('bz.h' + i + 'd') + '</p></div>').join('')}</div></section>
-<section class="card"><h3>${t('bz.rulesT')}</h3><ul class="small muted" style="margin-top:8px">${['bz.r1', 'bz.r2', 'bz.r3', 'bz.r4'].map(k => '<li style="margin:5px 0">' + t(k) + '</li>').join('')}</ul></section>
-<section><div class="row between"><h2>${t('bz.premT')}</h2><span class="chip plain">${t(N.team() ? 'bz.premNote' : 'bz.premNote2')}</span></div>
-<div class="fut" style="margin-top:16px">${[1, 2, 3, 4, 5].map(i => '<div class="card stack-s"><span class="chip plain">' + t('bz.planned') + '</span><h4>' + t('bz.p' + i) + '</h4><p class="small muted">' + t('bz.p' + i + 'd') + '</p></div>').join('')}</div>
-<div class="card row between" style="margin-top:16px"><div style="max-width:62ch"><h4>${t('bz2.notify')}</h4><p class="small muted" style="margin-top:4px">${t('bz2.notifyD')}</p></div><a class="btn dark" href="#contact">${t('bz2.write')}</a></div></section>
-${N.team() ? `<section class="card row between" style="background:var(--sunk)"><div><h3>${t('bz.already')}</h3><p class="small muted">${t('bz.alreadyD')}</p></div><a class="btn" href="#business-dashboard">${t('bz.openShort')}</a></section>` : `<section class="card stack-s" style="background:var(--sunk);padding:22px"><h3>${t('bz.soonT')}</h3><p class="small muted">${t('bz.soonD')}</p><p><a class="btn" href="#feedback">${t('bz.contactCta')}</a></p></section>`}</div>`;
-    N.view(html);
-  };
-
+  /* ---------- BUSINESS: the page itself is in inner.js, here are the sign-up form and the demo dashboard ---------- */
   const BLANK = () => ({ name: '', type: '', contact: '', phone: '', email: '', district: '', address: '', stores: 1, cats: [] });
   const J = { step: 0, d: BLANK() };
   const BTYPES = ['rg.t1', 'rg.t2', 'rg.t3', 'rg.t4', 'rg.t5'];

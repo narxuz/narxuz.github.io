@@ -54,9 +54,13 @@
   N.mountReceipts = function () {
     const box = document.getElementById('rcBox'); if (!box) return; const sec = document.getElementById('same'), P = N.chainPairs(5), cur = () => P.find(q => q.k === RC.pair) || P[0];
     const print = () => { box.classList.remove('print'); void box.offsetWidth; box.classList.add('print'); };
-    const draw = words => { const x = cur(); box.innerHTML = papers(x); if (words) document.getElementById('rcV').innerHTML = verdict(x); const a = document.getElementById('rcAll'); a.href = '#where-' + x.k; a.textContent = t('rc.all', { n: x.rows.length }); const nx = document.getElementById('rcNext'); nx.hidden = x.rows.length <= LINES; print(); };
+    // a long name goes on in the small line, so nothing is cut
+    const names = () => box.querySelectorAll('.rcp-p').forEach(c => { const a = c.querySelector('a'); N.fitName(a, c.querySelector('small'), N.P[a.getAttribute('href').slice(3)], true); });
+    const draw = words => { const x = cur(); box.innerHTML = papers(x); names(); if (words) document.getElementById('rcV').innerHTML = verdict(x); const a = document.getElementById('rcAll'); a.href = '#where-' + x.k; a.textContent = t('rc.all', { n: x.rows.length }); const nx = document.getElementById('rcNext'); nx.hidden = x.rows.length <= LINES; print(); };
     sec.querySelector('.rc-ch').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.rc === RC.pair) return; RC.pair = b.dataset.rc; RC.from = 0; sec.querySelectorAll('.rc-ch button').forEach(q => q.setAttribute('aria-pressed', String(q === b))); draw(true); });
     document.getElementById('rcNext').addEventListener('click', () => { RC.from = (RC.from + LINES) % cur().rows.length; draw(); });
+    names(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected) names(); });
+    let w0 = box.clientWidth; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (Math.abs(box.clientWidth - w0) < 1) return; w0 = box.clientWidth; names(); }); ro.observe(box); }
     // the receipts are printed once, when they first come into view
     if (window.IntersectionObserver && !document.hidden) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); if (box.getBoundingClientRect().top > 80) print(); } }, { threshold: .12 }); io.observe(box); }
   };

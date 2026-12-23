@@ -235,6 +235,9 @@
       '<g transform="translate(-16 80.5) scale(.44)">' + window.NARX_BRAND.wordmark('#F7F5EF') + '</g>' + (festive === false ? '' : bow() + sprig());
   }
 
+  // the same basket, standing empty on the Smart Basket page
+  N.basketArt = () => '<svg class="bk-art" viewBox="-200 -140 400 334" aria-hidden="true" focusable="false"><ellipse cx="0" cy="186" rx="150" ry="8" fill="#000" opacity=".14"/>' + basketBack() + basketFront(false) + '</svg>';
+
   N.intro = function () {
     if (document.getElementById('intro')) return;
     const t = N.t;

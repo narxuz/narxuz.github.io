@@ -82,11 +82,14 @@
     const L = { en: 1, ru: 2, uz: 3 }[S.lang] || 2;
     const unit = u => t(u === 'l' ? 'stx.perL' : u === '10pc' ? 'stx.per10' : 'stx.perKg');
     const month = m => { const [y, mo] = m.split('-').map(Number); return N.mon(mo - 1) + ' ' + y; };
-    return '<section class="stack-m" aria-labelledby="statT"><h2 id="statT" class="h3">' + t('stx.title', { m: esc(month(ST.month)) }) + '</h2>' +
-      '<p class="muted small" style="max-width:75ch">' + t('stx.lead') + '</p><div class="scroll"><table class="st-tab st-avg"><thead><tr><th>' + t('sb.item') + '</th><th>' + esc(month(ST.month)) + '</th><th>' + t('stx.change') + '</th></tr></thead><tbody>' +
-      ST.rows.map(r => { const ch = r[6] - r[5], pct = Math.round(ch / r[5] * 1000) / 10; return '<tr><th scope="row">' + esc(r[L]) + '</th><td><b class="num">' + uzs(Math.round(r[6])) + '</b> <span class="tiny muted">' + unit(r[4]) + '</span></td><td class="small ' + (pct > 0 ? '' : 'muted') + '">' + (pct > 0 ? '+' : '') + String(pct).replace('.', S.lang === 'en' ? '.' : ',') + '%</td></tr>'; }).join('') +
-      '</tbody></table></div><p class="tiny muted">' + t('stx.src', { s: t('stx.agency'), d: N.isoDate ? esc(N.isoDate(ST.updated)) : esc(ST.updated) }) + ' <a href="' + esc(ST.url) + '" target="_blank" rel="noopener">siat.stat.uz</a></p></section>' +
-      '<section class="card stack-s" style="padding:20px;background:var(--sunk)" aria-labelledby="bzNoteT"><h2 id="bzNoteT" class="h3">' + t('stx.bzT') + '</h2><p class="small">' + t('stx.bzD') + '</p><p><a class="btn sm" href="#collect">' + t('sb.toCollect') + '</a></p></section>';
+    const rows = ST.rows.map(r => ({ n: r[L], p: r[6], u: unit(r[4]), d: Math.round((r[6] - r[5]) / r[5] * 1000) / 10 })).sort((a, b) => b.d - a.d), top = Math.max.apply(null, rows.map(r => Math.abs(r.d)).concat([1]));
+    const pc = d => (d > 0 ? '+' : d < 0 ? '−' : '') + String(Math.abs(d)).replace('.', S.lang === 'en' ? '.' : ',') + '%', say = l => l.map(r => '<b>' + esc(r.n) + ' ' + pc(r.d) + '</b>').join(', ');
+    return '<section class="st-av" aria-labelledby="statT"><div class="sh"><h2 id="statT">' + t('stx.title', { m: esc(month(ST.month)) }) + '</h2><p>' + t('stx.lead') + '</p></div>' +
+      '<p class="st-say">' + t('stx2.up', { x: say(rows.slice(0, 3)) }) + '. ' + t('stx2.down', { x: say(rows.slice(-3).reverse()) }) + '.</p>' +
+      '<table class="st-avg"><thead><tr><th>' + t('sb.item') + '</th><th>' + esc(month(ST.month)) + '</th><th>' + t('stx.change') + '</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><th scope="row">' + esc(r.n) + '</th><td><b class="num">' + N.fmt(Math.round(r.p)) + '</b> <small>' + t('cur') + ' ' + r.u + '</small></td><td class="' + (r.d > 0 ? 'up' : 'dn') + '" style="--v:' + (Math.abs(r.d) / top).toFixed(3) + '"><i aria-hidden="true"></i><span class="num">' + pc(r.d) + '</span></td></tr>').join('') +
+      '</tbody></table><p class="st-src">' + t('stx.src', { s: t('stx.agency'), d: N.isoDate ? esc(N.isoDate(ST.updated)) : esc(ST.updated) }) + ' <a href="' + esc(ST.url) + '" target="_blank" rel="noopener">siat.stat.uz</a></p></section>' +
+      '<section class="st-bz" aria-labelledby="bzNoteT"><h2 id="bzNoteT">' + t('stx.bzT') + '</h2><div><p>' + t('stx.bzD') + '</p><p><a class="btn" href="#collect">' + t('sb.toCollect') + '</a></p></div></section>';
   };
   R.staples = function () {
     const T = N.stapleTable(), stores = T.stores.slice(0, 8), groups = SP.groups;
@@ -97,7 +100,7 @@
     const sName = s => N.rname(s.ret) + (s.branch && s.branch !== N.rname(s.ret) ? ' · ' + s.branch : '');
     let body;
     if (!stores.length) {
-      body = '<section class="card stack-m" style="padding:24px"><h2 class="h3">' + t('sb.emptyT') + '</h2><p class="muted">' + t('sb.emptyD') + '</p><p class="row" style="gap:8px"><a class="btn pri" href="#collect">' + t('sb.toCollect') + '</a></p></section>';
+      body = '<section class="st-bz"><h2>' + t('sb.emptyT') + '</h2><div><p>' + t('sb.emptyD') + '</p><p><a class="btn pri" href="#collect">' + t('sb.toCollect') + '</a></p></div></section>';
     } else {
       body = '<section class="stack-m" aria-labelledby="stSum"><h2 id="stSum" class="h3">' + t('sb.sumT') + '</h2>' +
         (common.length ? '<p class="muted">' + t('sb.sameN', { n: common.length, m: SP.items.length }) + '</p>' : '<p class="muted">' + t('sb.noCommon') + '</p>') +
@@ -112,19 +115,14 @@
             '<br><button class="btn sm ghost" data-add="' + esc(c.p.id) + '" data-store="' + esc(c.s.id) + '" aria-label="' + esc(t('c.add') + ': ' + N.pname(c.p) + ' — ' + sName(c.s)) + '">+</button></td>' : '<td class="na">—</td>').join('') + '</tr>';
         }).join('')).join('') + '</tbody></table></div></section>';
     }
-    N.view(`<div class="wrap stack-l" style="padding-top:28px;padding-bottom:56px">
-<style>.st-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.st-card{padding:16px;display:grid;gap:4px}.st-card.best{border-color:var(--green);box-shadow:0 0 0 2px var(--green-soft,rgb(26 127 82/.15))}
-.st-tot{font-size:24px;font-weight:800;letter-spacing:-.02em}.st-tab{border-collapse:collapse;min-width:640px;font-size:14px}.st-tab th,.st-tab td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
-.st-tab td.low{background:var(--green-soft,rgb(26 127 82/.08))}.st-tab td.na{color:var(--muted)}.st-tab tr.st-g th{background:var(--sunk);font-size:13px}.st-tab thead th{position:sticky;top:0;background:var(--surface)}
-.st-list{columns:2 260px;gap:24px}.st-list li{break-inside:avoid;margin-bottom:8px}</style>
-<header class="stack-m"><span class="kicker">${t('sb.kicker')}</span><h1>${t('sb.title')}</h1><p class="lead muted" style="max-width:70ch">${t('sb.lead', { n: SP.items.length })}</p></header>
-${body}
+    N.view(`<div class="wrap page-head">${N.crumbs([['', t('sb.title')]])}<h1>${t('sb.title')}</h1><p class="lst-sub">${t('sb.lead', { n: SP.items.length })}</p></div>
+<div class="wrap st">${body}
 ${stores.length ? '' : N.statHtml()}
-<section class="stack-m" aria-labelledby="stList"><h2 id="stList" class="h3">${t('sb.listT', { n: SP.items.length })}</h2><p class="muted small">${t('sb.listD')}</p>
-${groups.map(g => '<h3 class="small" style="margin-top:12px">' + esc(tx(g.name)) + '</h3><ul class="st-list">' + SP.items.filter(it => it.g === g.id).map(it => '<li><b>' + esc(tx(it.name)) + '</b> — <span class="muted small">' + esc(tx(it.spec)) + '</span>' + (it.rule === 'brand' ? ' <span class="chip plain">' + t('cl.ruleBrand') + '</span>' : '') + '</li>').join('') + '</ul>').join('')}
+<section class="st-all" aria-labelledby="stList"><div class="sh"><h2 id="stList">${t('sb.listT', { n: SP.items.length })}</h2><p>${t('sb.listD')}</p></div>
+<div class="st-g3">${groups.map(g => '<div><h3 class="fxh">' + esc(tx(g.name)) + '</h3><ul>' + SP.items.filter(it => it.g === g.id).map(it => '<li><b>' + esc(tx(it.name)) + '</b><span>' + esc(tx(it.spec)) + '</span>' + (it.rule === 'brand' ? '<span class="chip plain">' + t('cl.ruleBrand') + '</span>' : '') + '</li>').join('') + '</ul></div>').join('')}</div>
 </section>
 ${stores.length ? N.statHtml() : ''}
-<p class="small"><a href="#collect">${t('sb.teamLink')}</a></p>
+<p class="st-src"><a href="#collect">${t('sb.teamLink')}</a></p>
 </div>`);
   };
 

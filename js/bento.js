@@ -22,7 +22,7 @@
     return '<dl class="rs">' + [[N.fmt(cur.length), 'home.rs1'], [d.length ? Math.round(N.median(d)) + '%' : '—', 'home.rs2'], [d.length ? Math.max.apply(null, d) + '%' : '—', 'home.rs3']].map(([v, k]) => '<div><dt>' + t(k) + '</dt><dd class="num">' + v + '</dd></div>').join('') + '</dl>';
   }
   // how much dearer the same product usually is in the dearest chain (the middle one of all shared goods)
-  const usualGap = () => { const v = N.products.filter(p => p.real).map(p => N.stats(p.id)).filter(s => s.chains && s.chains.length > 1).map(s => (s.chains[s.chains.length - 1].price / s.chains[0].price - 1) * 100); return v.length ? Math.round(N.median(v)) : null; };
+  const usualGap = N.usualGap = () => { const v = N.products.filter(p => p.real).map(p => N.stats(p.id)).filter(s => s.chains && s.chains.length > 1).map(s => (s.chains[s.chains.length - 1].price / s.chains[0].price - 1) * 100); return v.length ? Math.round(N.median(v)) : null; };
 
   N.bentoHtml = function () {
     const tips = (N.assistant ? N.assistant.T.chips[{ en: 0, ru: 1, uz: 2 }[S.lang] || 0] : []).slice(0, 3), gap = usualGap();

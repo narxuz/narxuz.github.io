@@ -19,6 +19,7 @@
     while (pool.length && out.length < 14) { const near = new Set(out.slice(-3).map(x => x.p.cat)), names = new Set(out.map(x => N.brand(x.p) + x.p.type)); let i = pool.findIndex(x => !near.has(x.p.cat) && !names.has(N.brand(x.p) + x.p.type)); if (i < 0) i = pool.findIndex(x => !near.has(x.p.cat)); if (i < 0) i = 0; take(i); }
     return out;
   }
+  N.windowGoods = () => shelfOrder(N.sameGoods());
   // the table goes on with other goods: first those sold by three chains, then neighbours from different aisles, and at the end what already stands on the shelf
   function tableOrder(list, onShelf) {
     const rest = list.filter(x => !onShelf.includes(x)), out = rest.filter(x => x.st.chains.length > 2), pool = rest.filter(x => x.st.chains.length < 3);

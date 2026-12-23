@@ -97,6 +97,8 @@
     const ln = (L.lines || []).map(l => '<path class="lm-' + esc(l.kind) + '" d="' + pathOf(l.pts) + '"/>').join('');
     baseSvg = '<g class="lm-base">' + ds + ln + '</g>';
   }
+  // dark or white figures, whichever reads better on a chain's colour
+  const inkOn = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4))), l = .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; return 1.05 / (l + .05) >= 4.5 ? '#fff' : '#12201A'; };
   function clusterize(stores) {
     const cell = 58 / M.k, out = new Map();
     stores.forEach(s => { const [x, y] = proj(s.lat, s.lng); const k = M.k >= 9 ? s.id : Math.floor(x / cell) + ':' + Math.floor(y / cell); if (!out.has(k)) out.set(k, []); out.get(k).push(s); });
@@ -112,8 +114,8 @@
     const groups = clusterize(stores);
     const pins = groups.map(g => {
       if (g.length > 1) { const lat = g.reduce((a, s) => a + s.lat, 0) / g.length, lng = g.reduce((a, s) => a + s.lng, 0) / g.length; const [sx, sy] = toScreen.apply(null, proj(lat, lng)); const r = Math.min(24, 13 + Math.sqrt(g.length) * 1.7);
-        const cols = Array.from(new Set(g.map(s => brandOf(s).color))); const ring = cols.length === 1 ? cols[0] : 'var(--ink)';
-        return '<g class="lm-cl" data-cl="' + g.map(s => s.id).join(',') + '" transform="translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ')" role="button" tabindex="-1" aria-label="' + esc(t('loc.cluster', { n: g.length })) + '"><circle r="' + r.toFixed(1) + '" fill="var(--surface)" stroke="' + ring + '" stroke-width="3"/><text dy="4.5">' + g.length + '</text></g>'; }
+        const cols = Array.from(new Set(g.map(s => brandOf(s).color))), one = cols.length === 1;
+        return '<g class="lm-cl' + (one ? ' one" style="--c:' + cols[0] + ';--t:' + inkOn(cols[0]) : '') + '" data-cl="' + g.map(s => s.id).join(',') + '" transform="translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ')" role="button" tabindex="-1" aria-label="' + esc(t('loc.cluster', { n: g.length })) + '"><circle class="hl" r="' + (r + 6).toFixed(1) + '"/><circle class="cr" r="' + r.toFixed(1) + '"/><text dy="4.5">' + g.length + '</text></g>'; }
       const s = g[0], [sx, sy] = toScreen.apply(null, proj(s.lat, s.lng)), b = brandOf(s), on = F.sel === s.id;
       const lab = M.k >= 14 || on ? '<text class="lm-lb' + (on ? ' on' : '') + '" x="14" y="-18">' + esc(sname(s)) + '</text>' : '';
       return '<g class="lm-pin' + (on ? ' on' : '') + (s.verified ? '' : ' unv') + '" data-sid="' + esc(s.id) + '" transform="translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ')" role="button" tabindex="-1" aria-label="' + esc(sname(s) + ', ' + saddr(s)) + '">' +
@@ -229,9 +231,9 @@
     const brands = Object.keys(BRANDS).filter(k => stores.some(s => (BRANDS[s.brand] ? s.brand : 'other') === k));
     const counts = k => stores.filter(s => (BRANDS[s.brand] ? s.brand : 'other') === k).length;
     const ver = stores.filter(s => s.verified).length;
-    N.view(`<div class="wrap page-head loc-head"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / ${t('nav.stores')}</div>
-<h1 style="font-size:clamp(30px,4vw,44px)">${t('loc.title')}</h1>
-<p class="muted" style="margin-top:8px;max-width:74ch">${stores.length ? t('loc.lead', { n: N.fmt(stores.length), v: N.fmt(ver), c: esc(L.meta.area ? L.meta.area[LI()] : '') }) : t('loc.empty')}</p></div>
+    N.view(`<div class="wrap page-head loc-head">${N.crumbs([['', t('nav.stores')]])}
+<h1>${t('loc.title')}</h1>
+<p class="lst-sub">${stores.length ? t('loc.lead', { n: N.fmt(stores.length), v: N.fmt(ver), c: esc(L.meta.area ? L.meta.area[LI()] : '') }) : t('loc.empty')}</p></div>
 <div class="wrap loc" data-view="${F.view}">
 <div class="loc-tools">
   <label class="loc-search"><span class="sr">${t('loc.searchL')}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="locQ" type="search" autocomplete="off" placeholder="${esc(t('loc.searchPh'))}" value="${esc(F.q)}"></label>
@@ -255,9 +257,8 @@
   <section class="loc-card card" id="locCard" hidden aria-live="polite"></section>
 </div>
 </div>
-<div class="wrap" style="padding:28px max(4vw,16px) 0"><div class="notice"><span>${t('loc.sepNote')}</span></div></div>
-<div class="wrap stack-l" style="padding:24px max(4vw,16px) 72px">${N.realRetailersHtml ? N.realRetailersHtml() : ''}
-<section aria-labelledby="locSrcT"><h2 id="locSrcT" style="font-size:22px">${t('loc.srcT')}</h2><ul class="small" style="margin-top:8px;padding-left:18px">${(L.meta.sources || []).map(s => '<li>' + esc(s.name[LI()] || s.name[0]) + (s.url ? ' — <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>' : '') + (s.date ? ' <span class="muted">(' + esc(t('loc.collected', { d: N.isoDate(s.date) })) + ')</span>' : '') + '</li>').join('')}</ul></section></div>`, true);
+<div class="wrap loc-more"><p class="loc-sep">${t('loc.sepNote')}</p>${N.realRetailersHtml ? N.realRetailersHtml() : ''}
+<section class="loc-src" aria-labelledby="locSrcT"><h2 id="locSrcT">${t('loc.srcT')}</h2><ul>${(L.meta.sources || []).map(s => '<li>' + esc(s.name[LI()] || s.name[0]) + (s.url ? ' — <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>' : '') + (s.date ? ' <span class="muted">(' + esc(t('loc.collected', { d: N.isoDate(s.date) })) + ')</span>' : '') + '</li>').join('')}</ul></section></div>`, true);
     M.el = document.getElementById('locMap'); M.svg = document.getElementById('locSvg'); baseSvg = null;
     if (param && L.byId && L.byId.has(param)) F.sel = param;
     const r = M.el.getBoundingClientRect(); M.W = r.width || 800; M.H = r.height || 600;

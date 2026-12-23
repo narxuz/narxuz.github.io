@@ -101,7 +101,7 @@
 
   /* ------------------------------------------- shields: where snow never falls */
   // cards, tables, inputs, menus and dialogs: snow passes behind them, so numbers and product details stay clean
-  const SHIELD = 'h1,h2,.hero .sub,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
+  const SHIELD = 'h1,h2,.hero .sub,.ab-lead,.ab-tag,.bz-now,.bz-two li,.bz-how li,.bz-plan li,.ab-pl li,.trap,.ab-ask li,.ab-who li,.ab-road li,.ab-bt figure,.rcp,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
   let shields = [], shieldTimer = 0;
   function refreshShields() {
     const sy = scrollY, sx = scrollX, list = [];
@@ -118,7 +118,7 @@
     const keep = [];
     for (const b of list) if (!keep.some(o => b[0] >= o[0] - 1 && b[1] >= o[1] - 1 && b[0] + b[2] <= o[0] + o[2] + 1 && b[1] + b[3] <= o[1] + o[3] + 1)) keep.push(b);
     shields = keep;
-    darkZones = Array.from(document.querySelectorAll('#app .hero, footer.site, #intro')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
+    darkZones = Array.from(document.querySelectorAll('#app .hero, #app .nite, footer.site, #intro')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
   }
   function queueShields() { clearTimeout(shieldTimer); shieldTimer = setTimeout(() => { if (W && targetDpr() !== DPR) resize(); else refreshShields(); }, 120); }
   new MutationObserver(queueShields).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });

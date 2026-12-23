@@ -147,17 +147,15 @@ ${cross.length ? `<section class="card" aria-labelledby="xT"><h2 id="xT" class="
       let n = 0, prods = new Set(), last = 0, promos = 0;
       chans.forEach(s => N.products.forEach(p => { const l = N.byPS.get(p.id + '|' + s.id); if (!l) return; const o = l[l.length - 1]; if (o.expired) return; n++; prods.add(p.id); last = Math.max(last, o.t); if (o.discount || o.mechanic) promos++; }));
       const upN = (N.upcoming || []).filter(o => o.r === r.id).length, heldN = (N.held || []).filter(o => o.r === r.id).length;
-      const src = r.id === 'korzinka' ? 'sl.catalogue' : 'sl.online';
-      return '<article class="card scard"><div class="row between"><div><h3>' + esc(N.rname(r)) + '</h3><div class="tiny muted">' + esc(N.fname(r.format)) + '</div></div>' + (r.noData ? '<span class="chip plain">' + t('rs.noData') + '</span>' : '<span class="chip official">' + t(src) + '</span>') + '</div>' +
-        (r.noData ? '<p class="small muted">' + t('rs.mahalla') + '</p>' :
-          '<div class="small">' + t('rs.counts', { n: N.fmt(n), p: N.fmt(prods.size), d: N.fmt(promos) }) + (upN ? '<br>' + t('rs.upcoming', { n: upN }) : '') + (heldN ? '<br>' + t('rs.held', { n: heldN }) : '') + '</div>' +
-          '<div class="small">' + t('rs.channels') + ' ' + chans.map(s => '<b>' + esc(N.branch(s)) + '</b>').join(', ') + '</div>' +
-          '<div class="small">' + t('rs.collected', { d: last ? esc(N.date(last)) : '—' }) + '</div>' +
-          '<div class="row" style="gap:8px"><a class="btn sm" href="#products" data-ret="' + r.id + '">' + t('rs.see') + '</a></div>') +
-        '<div class="tiny muted" style="border-top:1px solid var(--line);padding-top:8px">' + t('rs.website') + ' ' + N.extLink(r.website) + '<br>' + t('rs.noPartner') + '</div></article>';
+      const src = r.id === 'korzinka' ? 'sl.catalogue' : 'sl.online', li = x => '<li>' + x + '</li>';
+      if (r.noData) return '<article class="ch no" style="--c:' + N.rcol(r.id) + '"><h3 class="fxh">' + esc(N.rname(r)) + '</h3><div><p>' + t('rs.mahalla') + '</p><p class="ch-w">' + t('rs.website') + ' ' + N.extLink(r.website) + '</p></div></article>';
+      return '<article class="ch" style="--c:' + N.rcol(r.id) + '"><h3 class="fxh">' + esc(N.rname(r)) + '</h3><p class="ch-n"><b class="num">' + N.fmt(prods.size) + '</b><span>' + esc(N.pl(prods.size, 'w.product').replace(/^[\d\s\u00a0\u202f,.]+/, '')) + '</span></p>' +
+        '<ul>' + li(t('rs.counts', { n: N.fmt(n), p: N.fmt(prods.size), d: N.fmt(promos) })) + (upN ? li(t('rs.upcoming', { n: upN })) : '') + (heldN ? li(t('rs.held', { n: heldN })) : '') + li(t('rs.channels') + ' ' + chans.map(s => esc(N.branch(s))).join(', ')) + li(t(src) + '. ' + t('rs.collected', { d: last ? esc(N.date(last)) : '—' })) + '</ul>' +
+        '<a class="btn" href="#products" data-ret="' + r.id + '">' + t('rs.see') + '</a><p class="ch-w">' + t('rs.website') + ' ' + N.extLink(r.website) + '</p></article>';
     };
-    return '<section aria-labelledby="rrT"><h2 id="rrT" style="font-size:24px">' + t('rs.title') + '</h2><p class="muted small" style="margin-top:6px;max-width:80ch">' + t('rs.intro') + '</p>' +
-      '<div class="sgrid" style="margin-top:14px">' + N.retailers.filter(r => r.real).map(card).join('') + '</div></section>';
+    const L = N.retailers.filter(r => r.real);
+    return '<section class="chs" aria-labelledby="rrT"><div class="sh"><h2 id="rrT">' + t('rs.title') + '</h2><p>' + t('rs.intro') + '</p></div>' +
+      '<div class="ch-g">' + L.filter(r => !r.noData).map(card).join('') + '</div>' + L.filter(r => r.noData).map(card).join('') + '<p class="ch-p">' + t('rs.noPartner') + '</p></section>';
   };
 
   /* ---------- everyday goods with the lowest unit price ---------- */
@@ -194,31 +192,33 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
   };
 
   /* ---------- methodology ---------- */
+  /* a long text page: sections on the right, their list on the left that follows the reader */
+  N.docPage = function (head, parts, foot) {
+    N.view(`${head}<div class="wrap mt"><nav class="mt-nav" aria-label="${esc(t('mt2.nav'))}"><ul>${parts.map(([h], n) => '<li><button type="button" data-goto="m' + (n + 1) + '">' + h + '</button></li>').join('')}</ul></nav>
+<div class="mt-b">${parts.map(([h, b], n) => '<section aria-labelledby="m' + (n + 1) + '"><h2 id="m' + (n + 1) + '" tabindex="-1">' + h + '</h2>' + b + '</section>').join('')}${foot || ''}</div></div>`);
+    const nav = document.querySelector('.mt-nav'), heads = Array.from(document.querySelectorAll('.mt-b h2'));
+    nav.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (!b) return; const h = document.getElementById(b.dataset.goto); window.scrollTo({ top: h.getBoundingClientRect().top + scrollY - 96, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); });
+    const mark = () => { if (!nav.isConnected) { window.removeEventListener('scroll', mark); return; } let on = 0; heads.forEach((h, n) => { if (h.getBoundingClientRect().top < innerHeight * .34) on = n; }); if (innerHeight + scrollY > document.documentElement.scrollHeight - 4) on = heads.length - 1; nav.querySelectorAll('button').forEach((b, n) => (n === on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))); };
+    window.addEventListener('scroll', mark, { passive: true }); mark();
+  };
   R.methodology = function () {
     const labels = ['catalogue', 'online', 'aggregator', 'community', 'verified', 'estimated', 'outdated', 'demo'];
     const cls = { catalogue: 'official', online: 'official', aggregator: 'aggregator', community: 'community', verified: 'verified', estimated: 'est', outdated: 'outdated', demo: 'demo' };
     const c = S.freshCfg;
     const rep = N.real ? N.real.report : null;
-    const html = `<style>.mth section{padding:clamp(24px,3.5vw,40px) 0;border-bottom:1px solid var(--line)}.mth h2{font-size:clamp(22px,2.8vw,30px)}.lbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}</style>
-<div class="wrap page-head"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#about">${t('nav.about')}</a> / ${t('mt.crumb')}</div><h1 style="max-width:24ch">${t('mt.title')}</h1><p class="muted" style="margin-top:12px;max-width:72ch;font-size:17px">${t('mt.lead')}</p></div>
-<div class="wrap mth">
-<section aria-labelledby="m1"><h2 id="m1">${t('mt.srcT')}</h2><div class="grid2" style="margin-top:14px">
-<div class="card stack-s"><h4>${t('mt.official')}</h4><ul class="small" style="margin:0;padding-left:18px"><li>${t('mt.kz', { n: RAW.korzinka.meta.count, i: RAW.korzinka.meta.issue })} ${N.extLink(RAW.korzinka.meta.url)}</li><li>${t('mt.mk', { n: RAW.makro.meta.count })} ${N.extLink(RAW.makro.meta.url)}</li>${RAW.baraka ? '<li>' + t('mt.bk', { n: RAW.baraka.meta.count }) + ' ' + N.extLink(RAW.baraka.meta.url) + '</li>' : ''}${RAW.magnit ? '<li>' + t('mt.mg', { n: N.fmt(RAW.magnit.meta.count) }) + ' ' + N.extLink(RAW.magnit.meta.url) + '</li>' : ''}<li>${t('mt.stat')} ${N.extLink('https://siat.stat.uz/data/1308/?lang=ru')}</li></ul></div>
-<div class="card stack-s"><h4>${t('mt.secondary')}</h4><ul class="small" style="margin:0;padding-left:18px"><li>${t('mt.hop')} ${N.extLink('https://hopchik.uz/akcii/')}</li><li>${t('mt.xs')} ${N.extLink('https://xalqsavati.uz/ceny-tashkent/')}</li></ul></div>
-<div class="card stack-s"><h4>${t('mt.users')}</h4><p class="small muted">${t('mt.usersD')}</p></div>
-<div class="card stack-s"><h4>${t('mt.demo')}</h4><p class="small muted">${t('mt.demoD')}</p></div></div>
-<p class="small muted" style="margin-top:12px">${t('mt.access')}</p></section>
-<section aria-labelledby="m2"><h2 id="m2">${t('mt.lblT')}</h2><div class="lbls">${labels.map(k => '<div class="card"><span class="chip ' + cls[k] + '">' + t('sl.' + k) + '</span><p class="small muted" style="margin-top:8px">' + t('sl.' + k + '.d') + '</p></div>').join('')}</div></section>
-<section aria-labelledby="m3"><h2 id="m3">${t('mt.frT')}</h2><p class="muted" style="margin-top:8px;max-width:72ch">${t('mt.frD')}</p>
-<div class="row" style="margin-top:12px;gap:8px"><span class="chip fresh">${t('fr.fresh')} · ≤ ${N.pl(c.fresh, 'w.day')}</span><span class="chip recent">${t('fr.recent')} · ≤ ${N.pl(c.recent, 'w.day')}</span><span class="chip aging">${t('fr.aging')} · ≤ ${N.pl(c.aging, 'w.day')}</span><span class="chip outdated">${t('fr.outdated')} · &gt; ${N.pl(c.aging, 'w.day')}</span></div>
-<p class="small muted" style="margin-top:10px">${t('mt.frPromo')}</p></section>
-<section aria-labelledby="m4"><h2 id="m4">${t('mt.promoT')}</h2><ul class="small" style="margin-top:10px;padding-left:18px;max-width:80ch">${['mt.p1', 'mt.p2', 'mt.p3', 'mt.p4', 'mt.p5'].map(k => '<li style="margin:6px 0">' + t(k) + '</li>').join('')}</ul></section>
-<section aria-labelledby="m5"><h2 id="m5">${t('mt.matchT')}</h2><ul class="small" style="margin-top:10px;padding-left:18px;max-width:80ch">${['mt.m1', 'mt.m2', 'mt.m3', 'mt.m4', 'mt.m5'].map(k => '<li style="margin:6px 0">' + t(k) + '</li>').join('')}</ul></section>
-<section aria-labelledby="m6"><h2 id="m6">${t('mt.unitT')}</h2><p class="muted" style="margin-top:8px;max-width:72ch">${t('mt.unitD')}</p></section>
-<section aria-labelledby="m7"><h2 id="m7">${t('mt.qaT')}</h2><p class="muted" style="margin-top:8px;max-width:72ch">${t('mt.qaD')}</p>
-${rep ? '<div class="kpi" style="margin-top:12px"><div><span>' + t('ir.discovered') + '</span><b>' + rep.discovered + '</b></div><div><span>' + t('ir.review') + '</span><b>' + rep.review + '</b></div><div><span>' + t('ir.duplicates') + '</span><b>' + rep.duplicates + '</b></div><div><span>' + t('ir.possibleMatches') + '</span><b>' + rep.possibleMatches + '</b></div></div>' : ''}</section>
-<section aria-labelledby="m8" style="border:0"><h2 id="m8">${t('mt.limitsT')}</h2><ul class="small" style="margin-top:10px;padding-left:18px;max-width:80ch">${['mt.l1', 'mt.l2', 'mt.l3', 'mt.l4', 'mt.l5'].map(k => '<li style="margin:6px 0">' + t(k) + '</li>').join('')}</ul></section>
-</div>`;
-    N.view(html);
+    const rk = k => N.rmark(N.R[k]), url = N.extLink, row = (h, b) => '<div class="mt-r"><h3>' + h + '</h3><div>' + b + '</div></div>', p1 = x => '<p>' + x + '</p>', ul = ks => '<ul class="mt-l">' + ks.map(k => '<li>' + t(k) + '</li>').join('') + '</ul>';
+    // an age line: how old a price may be before it stops counting
+    const age = [['fresh', '≤ ' + N.pl(c.fresh, 'w.day'), 2], ['recent', '≤ ' + N.pl(c.recent, 'w.day'), 3], ['aging', '≤ ' + N.pl(c.aging, 'w.day'), 6], ['outdated', '> ' + N.pl(c.aging, 'w.day'), 4]];
+    const parts = [
+      ['mt.srcT', row(t('mt.official'), '<dl class="mt-s"><div><dt>' + rk('korzinka') + '</dt><dd>' + t('mt.kz', { n: RAW.korzinka.meta.count, i: RAW.korzinka.meta.issue }) + ' ' + url(RAW.korzinka.meta.url) + '</dd></div><div><dt>' + rk('makro') + '</dt><dd>' + t('mt.mk', { n: RAW.makro.meta.count }) + ' ' + url(RAW.makro.meta.url) + '</dd></div>' +
+        (RAW.baraka ? '<div><dt>' + rk('baraka') + '</dt><dd>' + t('mt.bk', { n: RAW.baraka.meta.count }) + ' ' + url(RAW.baraka.meta.url) + '</dd></div>' : '') + (RAW.magnit ? '<div><dt>' + rk('magnit') + '</dt><dd>' + t('mt.mg', { n: N.fmt(RAW.magnit.meta.count) }) + ' ' + url(RAW.magnit.meta.url) + '</dd></div>' : '') + '</dl>' + p1(t('mt.stat') + ' ' + url('https://siat.stat.uz/data/1308/?lang=ru'))) +
+        row(t('mt.secondary'), p1(t('mt.hop') + ' ' + url('https://hopchik.uz/akcii/')) + p1(t('mt.xs') + ' ' + url('https://xalqsavati.uz/ceny-tashkent/'))) + row(t('mt.users'), p1(t('mt.usersD'))) + row(t('mt.demo'), p1(t('mt.demoD'))) + '<p class="mt-a">' + t('mt.access') + '</p>'],
+      ['mt.lblT', labels.map(k => row('<span class="chip ' + cls[k] + '">' + t('sl.' + k) + '</span>', p1(t('sl.' + k + '.d')))).join('')],
+      ['mt.frT', p1(t('mt.frD')) + '<ol class="mt-age">' + age.map(([k, v, w]) => '<li class="' + k + '" style="flex:' + w + ' 1 0"><b>' + t('fr.' + k) + '</b><span>' + v + '</span></li>').join('') + '</ol>' + p1(t('mt.frPromo'))],
+      ['mt.promoT', ul(['mt.p1', 'mt.p2', 'mt.p3', 'mt.p4', 'mt.p5'])], ['mt.matchT', ul(['mt.m1', 'mt.m2', 'mt.m3', 'mt.m4', 'mt.m5'])], ['mt.unitT', p1(t('mt.unitD'))],
+      ['mt.qaT', p1(t('mt.qaD')) + (rep ? '<dl class="mt-k">' + [['ir.discovered', rep.discovered], ['ir.review', rep.review], ['ir.duplicates', rep.duplicates], ['ir.possibleMatches', rep.possibleMatches]].map(([k, v]) => '<div><dd class="num">' + N.fmt(v) + '</dd><dt>' + t(k) + '</dt></div>').join('') + '</dl>' : '')],
+      ['mt.limitsT', ul(['mt.l1', 'mt.l2', 'mt.l3', 'mt.l4', 'mt.l5'])]
+    ];
+    N.docPage(`<div class="wrap page-head">${N.crumbs([['#about', t('nav.about')], ['', t('mt.crumb')]])}<h1 style="max-width:22ch">${t('mt.title')}</h1><p class="lst-sub">${t('mt.lead')}</p></div>`, parts.map(([k, b]) => [t(k), b]));
   };
 })();

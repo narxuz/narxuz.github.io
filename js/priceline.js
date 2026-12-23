@@ -33,9 +33,9 @@
     return c;
   }
 
-  // o.extra(chain): more lines on a tag (old price, price per kilo, last day); the line grows as tall as it needs
+  // o.extra(chain): more lines on a tag (old price, price per kilo, last day); the line grows as tall as it needs. o.span: [from, to] keeps the scale still, o.onplan(G) hears where the scale stands
   N.mountPL = function (host, st0, o0) {
-    const extra = o0 && o0.extra;
+    const extra = o0 && o0.extra; let span0 = o0 && o0.span, drawn = '';
     const box = host.querySelector('.pl-b'), svg = host.querySelector('.pl-s'), say = host.querySelector('[data-pl-t]');
     const gT = mk('g', 'pl-t'), wire = mk('line', 'pl-w'), gap = mk('line', 'pl-g'), gS = mk('g', 'pl-str'), gD = mk('g', 'pl-d');
     svg.replaceChildren(gT, wire, gap, gS, gD);
@@ -43,7 +43,7 @@
 
     function tag(r, x) {
       if (T[r]) return T[r];
-      const el = document.createElement('div'); el.className = 'pl-tag' + (r === 'usual' ? ' usual' : ''); el.innerHTML = '<span class="tg-s" style="--c:' + x.col + '">' + esc(x.name) + '</span><b class="num"></b>' + (extra ? '<div class="pl-x"></div>' : ''); box.appendChild(el);
+      const el = document.createElement('div'); el.className = 'pl-tag' + (x.x.key ? ' ' + x.x.key : ''); el.innerHTML = '<span class="tg-s" style="--c:' + x.col + '">' + esc(x.name) + '</span><b class="num"></b>' + (extra ? '<div class="pl-x"></div>' : ''); box.appendChild(el);
       const str = mk('line'), dot = mk('circle'); dot.style.setProperty('--c', x.col); gS.appendChild(str); gD.appendChild(dot);
       return (T[r] = { r, el, b: el.querySelector('b'), more: el.querySelector('.pl-x'), str, dot, x: 0, c: 0, y: 0, a: 0, o: 0, vx: 0, vc: 0, vy: 0, va: 0, live: false, shown: null });
     }
@@ -62,13 +62,14 @@
       const w = list.map(x => T[x.r].w), n = list.length, min = list[0].price, max = list[n - 1].price, e = 10;
       const a = w[0] / 2 + 4, b = W - w[n - 1] / 2 - 4, need = min * .25, span = max - min;
       // the scale is at least a quarter of the lowest price wide: a tiny difference must also look tiny
-      const f = Math.min(1, span / need), pa = n < 2 || !span ? W / 2 : a + (b - a) * (1 - f) / 2, k = Math.max(span, need) / Math.max(1, b - a);
-      const val = px => min + (px - pa) * k, X = v => pa + (v - min) / k, lo = Math.max(0, val(e)), hi = val(W - e);
+      const f = Math.min(1, span / need), mw = Math.max.apply(null, w), pa = span0 ? mw / 2 + 4 : n < 2 || !span ? W / 2 : a + (b - a) * (1 - f) / 2, k = span0 ? (span0[1] - span0[0]) / Math.max(1, W - mw - 8) : Math.max(span, need) / Math.max(1, b - a), v0 = span0 ? span0[0] : min;
+      const val = px => v0 + (px - pa) * k, X = v => pa + (v - v0) / k, lo = Math.max(0, val(e)), hi = val(W - e);
       const want = list.map(x => X(x.price)), c = dodge(want, w, small ? 6 : 10, W);
       if (extra) box.style.height = Math.ceil(Math.max.apply(null, list.map((x, i) => y0 + (i === 0 && n > 1 ? L[0] : L[1]) + T[x.r].h)) + 16) + 'px';
       return { W, y0, e, small, lo, hi, X, tk: ticks(lo, hi, Math.max(2, Math.floor(W / (small ? 92 : 118)))), to: list.map((x, i) => ({ r: x.r, price: x.price, x: want[i], c: c[i], y: y0 + (i === 0 && n > 1 ? L[0] : L[1]) })) };
     }
     function drawScale() {
+      const key = [G.W, G.y0, G.lo, G.hi].map(v => Math.round(v * 10)).join(); if (key === drawn) return; drawn = key;
       put(wire, { x1: G.e, x2: G.W - G.e, y1: G.y0, y2: G.y0 });
       const old = gT.lastElementChild, g = mk('g');
       G.tk.forEach(v => { const x = G.X(v); if (x < G.e + 4 || x > G.W - G.e - 4) return; const l = mk('line'); put(l, { x1: x, x2: x, y1: G.y0 - 6, y2: G.y0 }); const s = mk('text'); s.textContent = N.fmt(v); const half = s.textContent.length * 3.3; put(s, { x: Math.min(G.W - half - 2, Math.max(half + 2, x)), y: G.y0 - 13, 'text-anchor': 'middle' }); g.append(l, s); });
@@ -101,14 +102,14 @@
       if (busy) { paint(); raf = requestAnimationFrame(step); } else { raf = 0; snap(); }
     }
     function set(st, o) {
-      o = o || {}; const list = rows(st), move = !o.still && !calm() && !document.hidden; cur = st; on = list.map(x => x.r);
+      o = o || {}; if (o.span) span0 = o.span; const list = rows(st), move = !o.still && !calm() && !document.hidden; cur = st; on = list.map(x => x.r);
       if (say) say.textContent = N.plText(st);
-      G = plan(list); const now = performance.now();
+      G = plan(list); if (o0 && o0.onplan) o0.onplan(G); const now = performance.now();
       Object.values(T).forEach(g => { const i = G.to.findIndex(q => q.r === g.r); g.was = g.live; g.live = i >= 0; });
       G.to.forEach((q, i) => {
         const g = T[q.r];
         if (move && !g.was) { Object.assign(g, { x: q.x, c: q.c, y: G.y0 - 10, o: 0, a: i % 2 ? 9 : -9, vx: 0, vc: 0, vy: 0, va: 0, at: now + (o.delay || 0) + i * 90, from: null }); g.b.textContent = N.fmt(q.price); }
-        else if (move) { g.at = now; if (g.shown !== q.price) { g.from = g.shown; g.t0 = now; } }
+        else if (move) { g.at = now; if (o.direct === q.r) { g.x = q.x; g.vx = 0; g.from = null; g.b.textContent = N.fmt(q.price); } else if (g.shown !== q.price) { g.from = g.shown; g.t0 = now; } } // the tag under the visitor's finger follows it at once
         g.q = q; g.shown = q.price; g.el.style.width = '';
       });
       drawScale(); cancelAnimationFrame(raf); raf = 0;
