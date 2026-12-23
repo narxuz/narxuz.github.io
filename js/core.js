@@ -638,19 +638,20 @@
   const MAKRO = /^https:\/\/api\.makromarket\.uz\/media\/product_images\//;
   N.photoUrl = (url, w) => (MAKRO.test(url) ? 'https://makromarket.uz/_next/image?url=' + encodeURIComponent(url) + '&w=' + (w || 384) + '&q=75' : url);
   // p.box says where the pack is inside the photo (left, top, right, bottom in thousandths, then the ground: t transparent, w white, c a scene,
+  // g light grey (lifted to white and cut to the pack), k transparent with a thin line around the picture (cut to the pack),
   // and the photo's own width to height if it is not square). The frame is filled by the pack itself, and the pack stands on the bottom edge.
   N.photoBox = function (p) {
     const b = p.box; if (!b) return null;
-    const v = i => parseInt(b.substr(i, 2), 36) / 1000, bg = b[8], ar = b[9] === '~' ? +b.slice(10) / 100 : 1;
+    const v = i => parseInt(b.substr(i, 2), 36) / 1000, bg = b[8] === 'g' ? 'w' : b[8] === 'k' ? 't' : b[8], cut = b[8] === 'g' ? ' cut lift' : b[8] === 'k' ? ' cut' : '', ar = b[9] === '~' ? +b.slice(10) / 100 : 1;
     if (bg === 'c') return { x: 0, y: 0, w: 1, h: 1, r: ar, bg };
     const x = v(0), y = v(2), w = Math.max(.05, v(4) - x), h = Math.max(.05, v(6) - y);
-    return { x, y, w, h, r: w / h * ar, bg };
+    return { x, y, w, h, r: w / h * ar, bg, cut };
   };
   function photoHtml(p, o) {
     watch(); o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
     const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
     if (!b) return img;
-    return '<span class="phb ' + b.bg + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
+    return '<span class="phb ' + b.bg + (b.cut || '') + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
   }
   // Chain colours: a small mark beside the chain's name, everywhere the same.
   N.RCOL = { korzinka: '#E30613', 'korzinka-mahalla': '#F07A1A', makro: '#0B62B8', baraka: '#F0A000', magnit: '#0AA39A' };

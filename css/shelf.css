@@ -44,6 +44,7 @@ h3{letter-spacing:-.01em;line-height:1.2}
 .phb{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100cqw,100cqh*var(--r));aspect-ratio:var(--r)}
 .phb img.ph{inset:auto;width:calc(100%*var(--bw));height:calc(100%*var(--bh));left:calc(100%*var(--bx));top:calc(100%*var(--by));max-width:none;object-fit:fill;padding:0}
 .phb.c img.ph{border-radius:10px;object-fit:cover}
+.phb.cut img.ph{clip-path:inset(calc(-100%*var(--by)/var(--bh) - .8%) calc(100% - 100%*(1 - var(--bx))/var(--bw) - .8%) calc(100% - 100%*(1 - var(--by))/var(--bh) - .8%) calc(-100%*var(--bx)/var(--bw) - .8%))}.phb.lift img.ph{filter:brightness(1.075)}
 .pic.ph-ok.wh{mix-blend-mode:multiply}
 .pic .phb::before{content:"";position:absolute;left:-3%;right:-3%;bottom:-3.5%;height:9%;background:radial-gradient(closest-side,rgb(12 34 28/.42),rgb(12 34 28/.16) 60%,transparent);opacity:0;transition:opacity .3s}.pic.ph-ok .phb::before{opacity:1}
 @supports not (width:1cqw){.phb{inset:0;width:100%;aspect-ratio:auto;transform:none}.phb img.ph{inset:0;width:100%;height:100%;left:0;top:0;object-fit:contain;object-position:50% 100%}}
