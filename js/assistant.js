@@ -377,26 +377,32 @@
   const P = s => '<p>' + s + '</p>';
   function retLabel(o) { const r = N.R[o.r]; return N.rname(r); }
   const statusLabel = o => N.t('sl.' + N.statusKey(o));
+  // the goods stand on the same little shelf as in the basket; the picture repeats the link beside it, so screen readers skip it
+  const shelf = p => '<a class="as-pic bk-i" href="#p-' + esc(p.id) + '" tabindex="-1" aria-hidden="true">' + N.pic(p) + '</a>';
+  const packLine = p => [N.pack(p), p.brand && p.brand !== 'Unbranded' && !N.cardName(p).includes(p.brand) ? p.brand : null].filter(Boolean).join(', ');
   function offerRow(l, x, opts) {
     opts = opts || {};
-    const p = x.p, o = x.o, u = N.unitInfo(p), up = unitOf(p, x.price);
-    const disc = o.regular > o.price && o.discount != null ? ' <s>' + esc(N.uzs(o.regular)) + '</s> <span class="as-d">−' + o.discount + '%</span>' : '';
+    const p = x.p, o = x.o, u = N.unitInfo(p), up = unitOf(p, x.price), one = opts.name === false;
+    const disc = o.regular > o.price && o.discount != null ? ' <span class="as-w"><s>' + esc(N.fmt(o.regular)) + '</s> <span class="as-d">−' + o.discount + '%</span></span>' : '';
     const mech = o.mechanic && N.mechLabel ? ' <span class="as-d">' + esc(N.mechLabel(o.mechanic)) + '</span>' : '';
-    const meta = [retLabel(o) + ' · ' + N.branch(x.s), o.validUntil ? (o.validFrom ? N.isoDate(o.validFrom) + ' – ' + N.isoDate(o.validUntil) : N.t('pr.until', { d: N.isoDate(o.validUntil) })) : null, statusLabel(o), N.t('rd.collectedAt', { t: N.when(o) })].filter(Boolean);
-    return '<div class="as-p">' + (opts.name !== false ? '<a href="#p-' + esc(p.id) + '">' + esc(N.pname(p)) + '</a><span class="as-m">' + esc([N.pack(p), p.brand && p.brand !== 'Unbranded' ? p.brand : null].filter(Boolean).join(' · ')) + '</span>' : '') +
-      '<span class="as-pr"><b>' + esc(N.uzs(x.price)) + '</b>' + disc + mech + (isFinite(up) ? ' <span class="as-m">· ' + esc(N.uzs(up)) + ' / ' + esc(u.label) + '</span>' : '') + '</span><span class="as-m">' + esc(meta.join(' · ')) + '</span></div>';
+    const price = '<span class="as-pr"><b' + (opts.low ? ' class="low"' : '') + '>' + esc(N.fmt(x.price)) + '</b> <small>' + esc(N.t('cur')) + '</small>' + disc + mech + '</span>' + (isFinite(up) && Math.abs(u.div - 1) > .001 ? ' <span class="as-m">' + esc(N.fmt(up)) + ' / ' + esc(u.label) + '</span>' : '');
+    const dates = o.validUntil ? (o.validFrom ? N.isoDate(o.validFrom) + ' – ' + N.isoDate(o.validUntil) : N.t('pr.until', { d: N.isoDate(o.validUntil) })) : null;
+    const chain = '<span class="rm" style="--c:' + N.rcol(o.r) + '">' + esc(retLabel(o)) + '</span> ', about = '<span class="as-m">' + esc([N.branch(x.s), dates].filter(Boolean).join(', ')) + '</span> <span class="as-m">' + esc(statusLabel(o) + ', ' + low1(N.t('rd.collectedAt', { t: N.when(o) }))) + '</span>';
+    if (one) return '<div class="as-p one"><span class="as-pt">' + chain + about + '</span> <span class="as-pe">' + price + '</span></div>';
+    return '<div class="as-p">' + shelf(p) + '<span class="as-pt"><a href="#p-' + esc(p.id) + '">' + esc(N.cardName(p)) + '</a> <span class="as-m">' + esc(packLine(p)) + '</span> ' + price + '</span> <span class="as-src">' + chain + about + '</span></div>';
   }
+  const low1 = s => s.charAt(0).toLowerCase() + s.slice(1);
   function productBlock(l, p, retailers, refs) {
     refs.push(p.id);
     const cur = curOf(p.id, retailers), up = upcomingOf(p.id, retailers);
-    let h = '<div class="as-h">' + link('#p-' + p.id, N.pname(p)) + ' <span class="as-m">' + esc([N.pack(p), p.brand && p.brand !== 'Unbranded' ? p.brand : null].filter(Boolean).join(' · ')) + '</span></div>';
+    let h = '<div class="as-h">' + shelf(p) + '<span class="as-pt">' + link('#p-' + p.id, N.cardName(p)) + ' <span class="as-m">' + esc(packLine(p)) + '</span></span></div>';
     if (!p.real) return h + P(esc(tt(l, 'demoOnly', { name: N.pname(p) })));
     if (!cur.length && retailers && retailers.length && curOf(p.id).length) {
       h += P(esc(tt(l, 'notAt', { r: retailers.map(r => N.rname(N.R[r])).join(', ') })));
       retailers = null; return h + productBlock(l, p, null, []).replace(/^<div class="as-h">.*?<\/div>/, '');
     }
     if (cur.length) {
-      h += cur.map(x => offerRow(l, x, { name: false })).join('');
+      h += cur.map(x => offerRow(l, x, { name: false, low: cur.length > 1 && x.price === cur[0].price })).join('');
       const rs = Array.from(new Set(cur.map(x => retLabel(x.o))));
       h += P(esc(cur.length > 1 ? tt(l, 'nRetailers', { n: cur.length, p: N.uzs(cur[0].price), r: retLabel(cur[0].o) }) : tt(l, 'onlyOne', { r: rs[0] })) + ' <span class="as-m">' + esc(tt(l, cur.every(x => x.o.r === 'magnit') ? 'shopNote' : cur.some(x => x.o.r === 'magnit') ? 'mixNote' : 'chainNote')) + '</span>');
     } else {
@@ -646,7 +652,7 @@
   function compareProducts(l, prods, refs, done, out) {
     const rows = prods.map(p => { const b = best(p.id); return { p, b, up: b ? unitOf(p, b.price) : NaN, ul: N.unitInfo(p).label }; });
     if (out) { out.ctx.list = prods.map(p => p.id); out.ctx.focus = prods[0].id; }
-    let h = '<div class="as-list">' + rows.map(r => { refs.push(r.p.id); return r.b ? offerRow(l, r.b) : '<div class="as-p">' + link('#p-' + r.p.id, N.pname(r.p)) + '</div>'; }).join('') + '</div>';
+    let h = '<div class="as-list">' + rows.map(r => { refs.push(r.p.id); return r.b ? offerRow(l, r.b) : '<div class="as-p">' + shelf(r.p) + '<span class="as-pt">' + link('#p-' + r.p.id, N.pname(r.p)) + '</span></div>'; }).join('') + '</div>';
     const [a, b] = rows;
     if (a.b && b.b) {
       if (a.ul === b.ul && isFinite(a.up) && isFinite(b.up)) {

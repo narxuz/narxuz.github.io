@@ -39,6 +39,7 @@
     log.innerHTML = st.msgs.map(bubble).join('');
     const last = st.msgs[st.msgs.length - 1];
     chips(last && last.role === 'assistant' ? last.chips || [] : []);
+    panel.classList.toggle('fresh', st.msgs.length === 1 && !!st.msgs[0].welcome); // before the first question the suggestions stand as a list
     log.scrollTop = log.scrollHeight;
   }
   function chips(list) { $('asChips').innerHTML = (list || []).slice(0, 6).map(c => '<button type="button" class="as-chip">' + esc(c) + '</button>').join(''); }

@@ -25,32 +25,43 @@
     const list = opts.list || document.getElementById(input.id + '-l');
     let items = [], sel = -1;
     const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); sel = -1; };
-    const opt = (i, inner) => '<div class="opt" role="option" aria-selected="false" id="' + input.id + '-o' + i + '" data-i="' + i + '">' + inner + '</div>';
+    const opt = (i, inner, cls) => '<div class="opt' + (cls ? ' ' + cls : '') + '" role="option" aria-selected="false" id="' + input.id + '-o' + i + '" data-i="' + i + '">' + inner + '</div>';
     const render = () => {
       const q = input.value.trim(); let h = ''; items = [];
       if (!q) {
         if (opts.pickOnly) { close(); return; }
         const rec = S.history.slice(0, 5);
-        if (rec.length) { h += '<div class="h">' + t('c.recent') + '</div>'; rec.forEach(r => { items.push({ q: r }); h += opt(items.length - 1, '<span class="t">' + esc(r) + '</span>'); }); }
+        if (rec.length) { h += '<div class="h">' + t('c.recent') + '</div>'; rec.forEach(r => { items.push({ q: r }); h += opt(items.length - 1, '<span class="t">' + esc(r) + '</span>', 'q'); }); }
         h += '<div class="h">' + t('c.popular') + '</div>';
-        N.popular().forEach(r => { items.push({ q: r }); h += opt(items.length - 1, '<span class="t">' + esc(r) + '</span>'); });
+        N.popular().forEach(r => { items.push({ q: r }); h += opt(items.length - 1, '<span class="t">' + esc(r) + '</span>', 'q'); });
       } else {
-        const seen = new Set(), near = N.searchLoose(q), ps = near.list.slice(0, 20).filter(p => { const k = N.pname(p).toLowerCase() + '|' + N.pack(p); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 7);
-        const cs = opts.pickOnly ? [] : N.searchCats(q).slice(0, 2);
+        // first the kinds of goods the letters can become, then the goods themselves
+        const kinds = opts.pickOnly ? [] : N.searchKinds(q).slice(0, 3), seen = new Set(), near = N.searchLoose(q), ps = near.list.slice(0, 20).filter(p => { const k = N.pname(p).toLowerCase() + '|' + N.pack(p); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 7 - Math.min(2, kinds.length));
+        const cs = opts.pickOnly || kinds.length > 1 ? [] : N.searchCats(q).slice(0, 2);
+        kinds.forEach(k => { items.push({ q: k.label }); h += opt(items.length - 1, '<span class="sg-k">' + SEARCH_SVG + '</span><div class="t">' + esc(k.label) + '</div><div class="pr"><span class="m">' + N.pl(k.n, 'w.product') + '</span></div>', 'k'); });
         if (near.used) h += '<div class="h">' + t('cp.near', { q: esc(near.used) }) + '</div>';
         ps.forEach(p => {
           const st = N.stats(p.id); items.push({ p });
-          h += opt(items.length - 1, N.icon(p, 42) + '<div><div class="t">' + esc(N.pname(p)) + '</div><div class="m">' + esc(N.brand(p) + ' · ' + N.pack(p) + ' · ' + N.cname(p.cat)) + '</div></div>' +
-            '<div class="pr">' + (st.count ? '<span class="tiny muted">' + (p.real ? esc(N.rname(st.best.s.ret)) : t('search.from')) + '</span><br>' + N.uzs(st.min) : '<span class="tiny muted">' + t('search.noPrice') + '</span>') + '</div>' +
-            (opts.pickOnly ? '' : '<button type="button" class="opt-add" tabindex="-1" data-sadd="' + (items.length - 1) + '" aria-label="' + esc(t('c.add') + ': ' + N.pname(p)) + '" title="' + esc(t('c.add')) + '">+</button>'));
+          h += opt(items.length - 1, '<span class="bk-i sg-i">' + N.pic(p) + '</span><div><div class="t">' + esc(N.cardName(p)) + '</div><div class="m"><span>' + esc(N.pack(p)) + '</span>' + (st.count && p.real ? N.rmark(st.best.s.ret) : '') + '</div></div>' +
+            '<div class="pr">' + (st.count ? '<b class="num' + (st.chains && st.chains.length > 1 && st.diff > 0 ? ' low' : '') + '">' + N.fmt(st.min) + '</b>' : '<span class="m">' + t('search.noPrice') + '</span>') + '</div>' +
+            (opts.pickOnly ? '' : '<span class="opt-add" aria-hidden="true" data-sadd="' + (items.length - 1) + '" title="' + esc(t('c.add') + ': ' + N.pname(p)) + '">+</span>'));
         });
-        cs.forEach(c => { items.push({ c }); h += opt(items.length - 1, '<span class="pimg" style="width:42px;height:42px">' + SEARCH_SVG + '</span><div><div class="t">' + esc(N.cname(c.id)) + '</div><div class="m">' + esc(t('search.cat', { c: N.cname(c.parent) })) + '</div></div>'); });
+        cs.forEach(c => { items.push({ c }); h += opt(items.length - 1, '<span class="sg-k">' + SEARCH_SVG + '</span><div class="t">' + esc(N.cname(c.id)) + '</div><div class="pr"><span class="m">' + esc(t('search.cat', { c: N.cname(c.parent) })) + '</span></div>', 'k'); });
         const dym = !items.length && N.didYouMean(q);
         if (!items.length) h = '<div class="h">' + t('c.noResults') + (dym ? ' — ' + t('search.try', { q: esc(dym) }) : '') + '</div>';
-        else if (!opts.pickOnly) h += '<div class="h" style="padding-bottom:8px">' + t('search.enter', { q: esc(q) }) + (ps.length ? '<br><span style="font-weight:600">' + t('cart.shiftHint') + '</span>' : '') + '</div>';
+        else if (!opts.pickOnly) { items.push({ q }); h += opt(items.length - 1, '<div class="t">' + t('search.all', { q: esc(q) }) + '</div>', 'all') + (ps.length ? '<div class="h sg-h">' + t('cart.shiftHint') + '</div>' : ''); }
       }
-      list.innerHTML = h; list.hidden = false; input.setAttribute('aria-expanded', 'true'); sel = -1;
+      list.innerHTML = h; list.hidden = false; input.setAttribute('aria-expanded', 'true'); sel = -1; fit();
     };
+    // on a phone the list is as tall as the place left between the field and the keyboard (or the bottom menu)
+    const narrow = () => matchMedia('(max-width:700px)').matches;
+    function fit() {
+      if (list.hidden || !narrow()) { list.style.maxHeight = ''; return; }
+      const vv = window.visualViewport, h = vv ? vv.height : innerHeight, top = list.getBoundingClientRect().top - (vv ? vv.offsetTop : 0); list.style.maxHeight = Math.max(210, Math.round(h - top - (h > innerHeight - 110 ? 84 : 10))) + 'px';
+    }
+    // and the field moves up under the header, so there is place for it
+    const lift = () => { const f = input.closest('.sbox'); if (!f || !narrow() || list.classList.contains('stay')) return; const d = f.getBoundingClientRect().top - 72; if (d > 40) { window.scrollBy(0, d); setTimeout(fit, 60); } };
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (input.isConnected && document.activeElement === input) fit(); });
     const choose = i => {
       const it = items[i]; if (!it) return;
       close();
@@ -64,7 +75,7 @@
       N.remember(q); N.setQ(q);
       if (location.hash === '#compare') N.routes.compare(); else location.hash = 'compare';
     };
-    input.addEventListener('input', render); input.addEventListener('focus', render);
+    input.addEventListener('input', () => { render(); lift(); }); input.addEventListener('focus', render);
     input.addEventListener('keydown', e => {
       if (list.hidden && e.key === 'ArrowDown') render();
       const o2 = list.querySelectorAll('.opt');
@@ -178,9 +189,9 @@ ${per ? `<div class="kpi" style="margin:16px 0"><div><span>${t('pp.avgObs')}</sp
   };
   N.reportPrice = function (pid, sid, incorrect) {
     const p = N.P[pid], stores = N.stores.filter(s => N.usable(s));
-    const box = N.modal('<h3 id="modalTitle">' + (incorrect ? t('rp.titleWrong') : t('rp.title')) + '</h3><p class="small muted" style="margin:6px 0 16px"><b>' + esc(N.pname(p) + ', ' + N.pack(p)) + '.</b> ' + t('rp.intro') + '</p>' +
+    const box = N.modal('<h3 id="modalTitle">' + (incorrect ? t('rp.titleWrong') : t('rp.title')) + '</h3><p class="small muted" style="margin:6px 0 16px"><b>' + esc(N.cardName(p) + ', ' + N.pack(p)) + '.</b> ' + t('rp.intro') + '</p>' +
       '<form id="repF" class="stack-m" novalidate>' + (incorrect ? '<label class="f"><span>' + t('rp.what') + '</span><select id="rReason"><option value="price">' + t('rp.r1') + '</option><option value="stock">' + t('rp.r2') + '</option><option value="wrong">' + t('rp.r3') + '</option><option value="closed">' + t('rp.r4') + '</option></select></label>' : '') +
-      '<label class="f"><span>' + t('c.store') + '</span><select id="rStore">' + stores.map(s => '<option value="' + s.id + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(N.sname(s) + ' — ' + N.dn(s.district)) + '</option>').join('') + '</select></label>' +
+      '<label class="f"><span>' + t('c.store') + '</span><select id="rStore">' + stores.map(s => '<option value="' + s.id + '"' + (s.id === sid ? ' selected' : '') + '>' + esc(N.sname(s) + (s.district ? ' — ' + N.dn(s.district) : '')) + '</option>').join('') + '</select></label>' +
       '<label class="f" id="rPriceL"><span>' + t('rp.price') + '</span><input id="rPrice" type="number" inputmode="numeric" min="1" step="100" placeholder="14500"></label><div class="err" id="rErr" role="alert"></div>' +
       '<label class="f"><span>' + t('rp.note') + '</span><textarea id="rNote" placeholder="' + esc(t('rp.notePh')) + '" maxlength="500"></textarea></label>' +
       '<div class="row end"><button type="button" class="btn" data-close>' + t('c.cancel') + '</button><button class="btn pri">' + t('rp.submit') + '</button></div></form>');

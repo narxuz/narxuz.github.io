@@ -104,24 +104,26 @@
   const X_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const BIN_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4.8c0-.4.4-.8.8-.8h4.4c.4 0 .8.4.8.8V7M6.5 7l.9 12.2c.1.9.8 1.6 1.7 1.6h5.8c.9 0 1.6-.7 1.7-1.6L17.5 7"/></svg>';
   const CART_SVG = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9h18l-2.2 10.2a1.5 1.5 0 0 1-1.5 1.2H6.7a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M8 9l3-5M16 9l-3-5"/></svg>';
+  // an ordinary published price says its source in words; a label appears only when a price needs attention (ageing, estimated, demo)
+  const ordinary = o => o.real && /^official/.test(o.src) && !/aging|outdated/.test(N.obsFresh(o));
   function lineHtml(it) {
-    const p = N.P[it.p], l = N.cartLine(it), name = N.pname(p), hl = C.hl === p.id;
+    const p = N.P[it.p], l = N.cartLine(it), name = N.pname(p), hl = C.hl === p.id, many = l.cur.length > 1;
     let src;
     if (l.x) {
-      const why = l.pinned ? t('cart.yourPick') : l.cur.length > 1 ? t('cart.lowestOf', { n: l.cur.length }) : t('cart.onlyOffer');
-      src = '<div class="ci-src"><span class="ci-store"><b>' + esc(N.rname(l.x.s.ret)) + '</b> · ' + esc(N.branch(l.x.s)) + '</span><span class="chips">' + N.statusChip(l.x.o) + N.freshChip(l.x.o.t, l.x.o) + '</span>' +
-        '<span class="ci-why">' + esc(why) + '</span>' + (l.lost ? '<span class="ci-warn">' + esc(t('cart.lost')) + '</span>' : '') + '</div>' +
-        (l.cur.length > 1 ? '<label class="ci-pick"><span class="sr">' + esc(t('cart.srcLabel', { x: name })) + '</span><select data-src="' + esc(p.id) + '" data-k="src:' + esc(p.id) + '"><option value="">' + esc(t('cart.srcAuto')) + '</option>' +
+      const why = l.pinned ? t('cart.yourPick') : many ? t('cart.lowestOf', { n: l.cur.length }) : t('cart.onlyOffer');
+      src = '<div class="ci-src"><span class="ci-store rm" style="--c:' + N.rcol(l.x.s.r) + '"><b>' + esc(N.rname(l.x.s.ret)) + '</b></span><b class="ci-p num' + (many && l.x.price === l.cur[0].price ? ' low' : '') + '">' + N.fmt(l.x.price) + '</b></div>' +
+        '<p class="ci-br">' + esc(N.branch(l.x.s)) + '</p>' + (ordinary(l.x.o) ? '' : '<p class="chips">' + N.statusChip(l.x.o) + N.freshChip(l.x.o.t, l.x.o) + '</p>') +
+        '<p class="ci-why' + (many && !l.pinned ? ' sr' : '') + '">' + esc(why) + '</p>' + (l.lost ? '<p class="ci-warn">' + esc(t('cart.lost')) + '</p>' : '') +
+        (many ? '<label class="ci-pick"><span class="sr">' + esc(t('cart.srcLabel', { x: name })) + '</span><select data-src="' + esc(p.id) + '" data-k="src:' + esc(p.id) + '"><option value="">' + esc(t('cart.srcAuto')) + '</option>' +
           l.cur.map(z => '<option value="' + esc(z.s.id) + '"' + (l.pinned && z.s.id === l.x.s.id ? ' selected' : '') + '>' + esc(N.rname(z.s.ret) + ' · ' + N.branch(z.s) + ' — ' + N.uzs(z.price)) + '</option>').join('') + '</select></label>' : '');
-    } else src = '<div class="ci-src"><span class="ci-na">' + esc(t('cart.unavailable')) + '</span><span class="ci-why">' + esc(t('cart.unavailD')) + '</span></div>';
+    } else src = '<p class="ci-na">' + esc(t('cart.unavailable')) + '</p><p class="ci-br">' + esc(t('cart.unavailD')) + '</p>';
     return '<li class="ci' + (hl ? ' hl' : '') + '" data-line="' + esc(p.id) + '">' +
-      '<a class="ci-img" href="#p-' + esc(p.id) + '" tabindex="-1" aria-hidden="true">' + N.icon(p, 56) + '</a>' +
-      '<div class="ci-main">' + (hl ? '<span class="ci-new">' + esc(t('cart.justAdded')) + '</span>' : '') + '<a class="ci-name" href="#p-' + esc(p.id) + '">' + esc(name) + '</a><div class="ci-meta">' + esc(N.brand(p)) + ' · <b>' + esc(N.pack(p)) + '</b></div>' + src + '</div>' +
+      '<a class="ci-img bk-i" href="#p-' + esc(p.id) + '" tabindex="-1" aria-hidden="true">' + N.pic(p) + '</a>' +
+      '<div class="ci-main">' + (hl ? '<span class="ci-new">' + esc(t('cart.justAdded')) + '</span>' : '') + '<a class="ci-name" href="#p-' + esc(p.id) + '">' + esc(N.cardName(p)) + '</a><span class="ci-meta">' + esc(N.pack(p)) + '</span>' + src + '</div>' +
       '<button type="button" class="ci-rm" data-rm-line="' + esc(p.id) + '" data-k="rm:' + esc(p.id) + '" aria-label="' + esc(t('cart.remove', { x: name })) + '" title="' + esc(t('bk.remove')) + '">' + BIN_SVG + '</button>' +
-      '<div class="ci-foot"><span class="ci-unit">' + (l.x ? esc(t('cart.each', { p: N.uzs(l.x.price) })) : '') + '</span>' +
-      '<span class="ci-qty" role="group" aria-label="' + esc(t('bk.qty', { p: name })) + '"><button type="button" data-dec-line="' + esc(p.id) + '" data-k="dec:' + esc(p.id) + '" aria-label="' + esc(t('bk.dec') + ': ' + name) + '"' + (it.q <= 1 ? ' disabled' : '') + '>−</button>' +
+      '<div class="ci-foot"><span class="ci-qty" role="group" aria-label="' + esc(t('bk.qty', { p: name })) + '"><button type="button" data-dec-line="' + esc(p.id) + '" data-k="dec:' + esc(p.id) + '" aria-label="' + esc(t('bk.dec') + ': ' + name) + '"' + (it.q <= 1 ? ' disabled' : '') + '>−</button>' +
       '<output class="num" aria-live="polite">' + it.q + '</output><button type="button" data-inc-line="' + esc(p.id) + '" data-k="inc:' + esc(p.id) + '" aria-label="' + esc(t('bk.inc') + ': ' + name) + '"' + (it.q >= MAXQ ? ' disabled' : '') + '>+</button></span>' +
-      '<span class="ci-sub"><span class="tiny muted">' + esc(t('cart.subtotal')) + '</span><b class="num">' + (l.x ? N.uzs(l.x.price * it.q) : '—') + '</b></span></div></li>';
+      '<span class="ci-sub"><span class="sr">' + esc(t('cart.subtotal')) + '</span><b class="num">' + (l.x ? N.fmt(l.x.price * it.q) : '—') + '</b>' + (l.x ? '<small class="num">' + (it.q > 1 ? it.q + ' × ' + N.fmt(l.x.price) : t('cur')) + '</small>' : '') + '</span></div></li>';
   }
   const syncLine = () => { const st = N.sync ? N.sync.state : 'local'; return '<span class="cart-sync ' + st + '" data-sync>' + esc(t({ on: 'sync.on', busy: 'sync.busy', err: 'sync.err' }[st] || 'sync.local')) + '</span>'; };
   function bodyHtml() {
@@ -134,7 +136,7 @@
     const undo = C.undo ? '<div class="cart-undo" role="status"><span>' + esc(C.undo.label) + '</span><button type="button" class="lnk" id="cartUndo" data-k="undo">' + esc(t('cart.undo')) + '</button></div>' : '';
     let main;
     if (!items.length) {
-      main = '<div class="cart-empty">' + CART_SVG + '<h3>' + esc(t('cart.empty')) + '</h3><p class="small muted">' + esc(t('cart.emptyD', { b: N.bname(b) })) + '</p>' +
+      main = '<div class="cart-empty">' + (N.basketArt ? N.basketArt() : CART_SVG) + '<h3>' + esc(t('cart.empty')) + '</h3><p class="small muted">' + esc(t('cart.emptyD', { b: N.bname(b) })) + '</p>' +
         '<div class="row" style="justify-content:center;gap:8px"><a class="btn sm pri" href="#products" data-k="browse">' + esc(t('cart.browse')) + '</a>' + (N.realExampleBasket && N.realExampleBasket().length ? '<button type="button" class="btn sm" id="cartExample" data-k="ex">' + esc(t('bk.loadReal')) + '</button>' : '') + '</div></div>';
     } else {
       const ordered = items.slice();
@@ -142,14 +144,12 @@
         '<div class="cart-tools"><button type="button" class="lnk danger" id="cartClear" data-k="clear">' + esc(t('cart.clear')) + '</button>' + syncLine() + '</div>';
     }
     const fr = sm.oldest ? (N.date(sm.oldest) === N.date(sm.newest) ? N.date(sm.oldest) : N.date(sm.oldest) + ' – ' + N.date(sm.newest)) : '—';
-    const foot = '<div class="cart-f">' + (items.length ? '<dl class="cart-sum">' +
-      '<div class="opt"><dt>' + esc(t('cart.sumProducts')) + '</dt><dd class="num">' + sm.products + '</dd></div><div class="opt"><dt>' + esc(t('cart.sumUnits')) + '</dt><dd class="num">' + sm.units + '</dd></div>' +
-      (sm.missing ? '<div class="warn"><dt>' + esc(t('cart.missing')) + '</dt><dd><b class="num">' + sm.missing + '</b> <span class="tiny">' + esc(t('cart.missingNote')) + '</span></dd></div>' : '') +
-      '<div class="opt"><dt>' + esc(t('cart.fresh')) + '</dt><dd class="small">' + esc(fr) + '</dd></div>' +
-      '<div class="tot"><dt>' + esc(t('cart.total')) + '</dt><dd class="num">' + (sm.priced ? N.uzs(sm.total) : '—') + '</dd></div></dl>' +
-      (sm.priced ? '<p class="cart-note">' + esc(sm.stores > 1 ? t('cart.totalMulti', { n: sm.stores, r: sm.rets.join(', ') }) : t('cart.totalOne', { r: sm.rets[0] || '' })) + (sm.demo ? ' ' + esc(t('cart.demoN', { n: sm.demo })) : '') + (S.opt.area ? ' ' + esc(t('cart.areaN', { d: N.dn(S.opt.area) })) : '') + '</p>' : '') : '') +
-      '<div class="cart-acts">' + (items.length ? '<a class="btn pri" href="#basket" id="cartCompare" data-k="cmp">' + esc(t('cart.compare')) + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>' : '') +
-      '<button type="button" class="btn ghost" data-cart-close data-k="cont">' + esc(t('cart.continue')) + '</button></div></div>';
+    const foot = '<div class="cart-f' + (items.length ? ' nite' : '') + '">' + (items.length ? '<dl class="cart-sum">' +
+      (sm.missing ? '<div class="warn"><dt>' + esc(t('cart.missing')) + '</dt><dd><b class="num">' + sm.missing + '</b> <span>' + esc(t('cart.missingNote')) + '</span></dd></div>' : '') +
+      '<div class="tot"><dt>' + esc(t('cart.total')) + '</dt><dd class="num">' + (sm.priced ? N.fmt(sm.total) + ' <small>' + t('cur') + '</small>' : '—') + '</dd></div></dl>' +
+      (sm.priced ? '<p class="cart-note">' + esc(sm.stores > 1 ? t('cart.totalMulti', { n: sm.stores, r: sm.rets.join(', ') }) : t('cart.totalOne', { r: sm.rets[0] || '' })) + (sm.demo ? ' ' + esc(t('cart.demoN', { n: sm.demo })) : '') + (S.opt.area ? ' ' + esc(t('cart.areaN', { d: N.dn(S.opt.area) })) : '') + ' ' + esc(t('cart.fresh') + ' ' + fr) + '.</p>' : '') : '') +
+      '<div class="cart-acts">' + (items.length ? '<a class="btn lime" href="#basket" id="cartCompare" data-k="cmp">' + esc(t('cart.compare')) + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>' : '') +
+      '<button type="button" class="btn' + (items.length ? '' : ' ghost') + '" data-cart-close data-k="cont">' + esc(t('cart.continue')) + '</button></div></div>';
     return head + '<div class="cart-b" id="cartB">' + undo + main + '</div>' + foot;
   }
 

@@ -366,12 +366,14 @@
     a = new Float32Array(VOCAB.length); const qf = fold(q); for (let i = 0; i < VOCAB.length; i++) a[i] = wordScore(q, VOCAB[i], qf, i);
     if (scoreCache.size > 60) scoreCache.clear(); scoreCache.set(k, a); return a;
   }
+  // "хагг" is not finished yet, but it can only become "хаггис"
+  const begunSpelling = q => { const a = scores(q); if (q.length < 3 || a.some(v => v > 0)) return a; for (const [k, v] of QMAP) if (v && k.startsWith(q)) return scores(v); return a; };
   const bestOf = (sc, ids) => { let b = 0; for (let i = 0; i < ids.length; i++) { const v = sc[ids[i]]; if (v > b) b = v; } return b; };
   const collate = new Intl.Collator('ru');
   N.searchScored = function (q) { // [{p, score, name}] — score counts only the query tokens (name match ×3, type ×2.4, category ×1.2)
     const qt = qtoks(q); if (!qt.length) return [];
     ensureIndex();
-    const sc = qt.map(scores), out = [];
+    const sc = qt.map(begunSpelling), out = [];
     for (const x of IDX) {
       let total = 0, ok = true, name = 0, type = 0, strong = 0, exact = 0;
       for (const s of sc) {
@@ -386,12 +388,54 @@
   };
   // "молоко" means milk first, then wafers with milk: the kind of product named in the query comes higher, pet food comes last.
   let MEANT = null;
-  function kindBonus(qt) {
+  function kindBonus(qt, half) {
     if (!MEANT) { MEANT = new Map(); Object.keys(MEANS).forEach(k => toks(k).forEach(w => MEANT.set(w, MEANS[k].split(' ')))); }
-    const memo = new Map(), Q = new Set(qt), TY = L.TY || {}, meant = qt.filter(w => !/^(\d.*|g|kg|l|ml|sht)$/.test(w)).length < 3 ? qt.map(w => MEANT.get(w)).filter(Boolean) : [], first = qt.length ? scores(qt[0]) : null;
+    const memo = new Map(), Q = new Set(qt), TY = L.TY || {}, meant = !half && qt.filter(w => !/^(\d.*|g|kg|l|ml|sht)$/.test(w)).length < 3 ? qt.map(w => MEANT.get(w)).filter(Boolean) : [], first = qt.length ? scores(qt[0]) : null;
     const kind = p => Math.max(0, ...(TY[p.type] || []).concat(p.typeEn || '').map(lb => { const w = toks(lb); return w.length && w.every(x => Q.has(x)) ? 1.5 + w.length : 0; }), ...meant.map(m => { const i = m.indexOf(p.type); return i < 0 ? 0 : 2.6 - i * .2; }));
     return x => { const p = x.p; if (!p.real || !p.type) return 0; if (!memo.has(p.type)) memo.set(p.type, kind(p)); const k = memo.get(p.type); return k + (x.h.some(i => first[i] > 0 && VOCAB[i].length - qt[0].length <= 2) ? 2 : 0) - (p.cat === 'pet' && !k ? 5 : 0); };
   }
+  /* Half-typed words. "мол" is the beginning of "молоко", although "mol" is a whole word in Uzbek names (beef): the kinds of goods whose name begins with
+     the typed letters come first. The letters say which language is meant: Cyrillic is read as Russian, Latin as Uzbek, or as English on the English page.
+     A finished word is left to the rules above. */
+  const CYR = /[а-яўқғҳ]/, UZ_WORDS = /^(yog|moy|kukun|gazli|qogoz|sosiska)$/, rawWords = x => String(x).toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-яўқғҳ0-9‘’ʻʼ']+/).filter(Boolean);
+  let KINDS = null, KKEY = '';
+  function kinds() {
+    const key = S.lang + '|' + N.products.length + '|' + N.obs.length; if (KKEY === key) return KINDS; KKEY = key; const m = new Map(), TY = L.TY || {};
+    N.products.forEach(p => {
+      if (!p.real || !p.type) return; let k = m.get(p.type);
+      if (!k) { const ty = TY[p.type] || [], en = p.typeEn || p.type; m.set(p.type, k = { type: p.type, label: N.ptype(p), raw: rawWords(ty[0] || en), w: { ru: toks(ty[0] || en), uz: toks(ty[1] || en), en: toks(en) }, more: toks(KIND_WORDS[p.type] || ''), n: 0, min: Infinity }); }
+      const st = N.stats(p.id); if (st.count) { k.n++; k.min = Math.min(k.min, st.min); }
+    });
+    return KINDS = [...m.values()];
+  }
+  function half(q) { // the word being typed and the language it is in
+    const qt = qtoks(q), w = qt[qt.length - 1], raw = rawWords(q).pop() || ''; if (!w || w.length < 2 || /^\d/.test(w)) return null;
+    return { w, raw, l: CYR.test(raw) ? 'ru' : S.lang === 'ru' ? 'uz' : S.lang, rest: qt.slice(0, -1) };
+  }
+  const called = (k, h) => (h.l === 'uz' ? k.more : k.more.filter(x => !UZ_WORDS.test(x)));
+  // 5: the name of the kind begins with the word, 3: a later word of it does, 3.5: people call it so ("памперсы")
+  function at(k, h) {
+    const i = h.l === 'ru' ? k.raw.findIndex(x => x.startsWith(h.raw)) : k.w[h.l].findIndex(x => x.startsWith(h.w)); // letter by letter in Russian: "мас" is not "машина"
+    return i === 0 ? 5 : i > 0 ? 3 : called(k, h).some(x => x.startsWith(h.w)) ? 3.5 : 0;
+  }
+  const whole = (k, h) => k.w[h.l].includes(h.w) || (h.l === 'uz' && k.more.includes(h.w));
+  function begun(q) {
+    const h = half(q); if (!h) return null; const m = new Map();
+    for (const k of kinds()) { if (whole(k, h)) return null; const v = at(k, h); if (v) m.set(k.type, v + (POP.includes(k.type) ? .6 : 0)); }
+    const known = WID.has(h.w); // a brand typed in full, or a word of another language: names are not looked through
+    if (known && !m.size) return null;
+    return p => (m.get(p.type) || 0) + (known ? 0 : begins(p, h));
+  }
+  function begins(p, h) { // "гов": beef first, not porous chocolate ("g‘ovak" in Uzbek)
+    if (!p.real) return 0; const i = h.l === 'ru' ? rawWords(p.nameRu || p.name).findIndex(x => x.startsWith(h.raw)) : toks(h.l === 'uz' ? p.nameUz || p.name : p.nameEn || p.name).findIndex(x => x.startsWith(h.w));
+    return i === 0 ? 2.5 : i > 0 ? 1.2 : 0;
+  }
+  // kinds of goods for the search box: "Молоко, 22 товара, от 8 990"
+  N.searchKinds = function (q) {
+    const h = half(q); if (!h) return [];
+    const v = k => at(k, h) + (k.w[h.l].length === 1 && whole(k, h) ? 4 : 0) + (POP.includes(k.type) ? 1 : 0);
+    return kinds().filter(k => k.n && at(k, h) && h.rest.every(r => k.w[h.l].some(x => x.startsWith(r)))).sort((a, b) => v(b) - v(a) || b.n - a.n);
+  };
   // Is anything that the query names among the products? ("рис": rice flour and rice noodles are not rice)
   N.hasKind = function (q) { const k = kindBonus(qtoks(q)); return N.searchScored(q).some(x => x.p.real && k(x) > 0 && N.stats(x.p.id).count); };
   N.kindOf = q => kindBonus(qtoks(q));
@@ -410,7 +454,7 @@
   };
   N.search = function (q, limit) {
     const size = askedSize(String(q)), fits = p => (!size || p.unit !== size.unit ? 0 : p.qty === size.qty ? 4 : -1.5);
-    const kind = kindBonus(qtoks(q)), out = N.searchScored(q).map((x, i) => { const st = N.stats(x.p.id); return { x, i, v: x.score + kind(x) + fits(x.p) + Math.min(2, Math.max(0, st.chains.length - 1)) * .9 - (x.p.real && !st.count ? 4 : 0) }; });
+    ensureIndex(); const start = begun(q), kind = kindBonus(qtoks(q), !!start), out = N.searchScored(q).map((x, i) => { const st = N.stats(x.p.id); return { x, i, v: x.score + kind(x) + (start ? start(x.p) : 0) + fits(x.p) + Math.min(2, Math.max(0, st.chains.length - 1)) * .9 - (x.p.real && !st.count ? 4 : 0) }; });
     out.sort((a, b) => b.v - a.v || a.i - b.i);
     return (limit ? out.slice(0, limit) : out).map(o => o.x.p);
   };
