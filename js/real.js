@@ -122,6 +122,7 @@
     // moderator-approved cross-retailer matches: merge product b into a
     const alias = {}, link = {}; Object.keys(matches).forEach(k => { const m = matches[k]; if (m && m.state === 'approved') alias[m.b] = m.a; });
     const pidOf = pid => { let x = pid, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
+    const has = (name, brand) => String(name || '').toLowerCase().includes(String(brand).toLowerCase());
     const products = new Map(), recs = [], RU = window.NARX_NAMES_RU || {}, EN = Object.assign({}, window.NARX_NAMES_EN, window.NARX_NAMES_EN_DAY), UZ = window.NARX_NAMES_UZ || {}, UZC = window.NARX_NAMES_UZC || {};
     const uzq = v => v && v.replace(/([oOgG])['`´ʻʼ’‘](?=[a-zA-Z\s,.»)]|$)/g, '$1‘').replace(/([a-zA-Z])['`´ʻʼ](?=[a-zA-Z])/g, '$1’'); // one kind of apostrophe in Uzbek names
     const latin = v => !!v && /[a-z]{3}/i.test(v);
@@ -135,7 +136,7 @@
       const pid = pidOf(it.pid);
       // product record (first, approved item defines the product)
       if (!products.has(pid)) {
-        const z = x.size.size, ru = RU[pid] || P.clean(c.titleRu), uzOwn = c.titleUz && c.titleUz !== c.titleRu && latin(c.titleUz);
+        const ru = RU[pid] || P.clean(c.titleRu), z = x.size.size || (RU[pid] && !x.size.conflict && P.parseSize(ru)) || null, uzOwn = c.titleUz && c.titleUz !== c.titleRu && latin(c.titleUz);
         products.set(pid, {
           id: pid, real: true, rawTitleUz: uzOwn ? P.clean(c.titleUz) : null, nameRu: ru, nameUz: uzq(UZC[pid] || (UZ[pid] && !uzOwn ? UZ[pid] : P.clean(c.titleUz || c.titleRu))), nameEn: EN[pid] || c.titleEn || null, name: ru, rawTitle: c.titleRu,
           brand: x.brand, cat: x.type ? x.type.cat : 'unsorted', type: x.type ? x.type.type : null, typeEn: x.type ? x.type.en : null, fam: x.type ? x.type.fam : 'box',
@@ -152,7 +153,7 @@
       // a product found in several chains takes what the first one lacks: a photo, a barcode, a brand, an Uzbek or English name
       if (!p.image && c.image) p.image = c.image;
       if (!p.barcode && c.barcode) p.barcode = c.barcode;
-      if (!p.brand && x.brand) p.brand = x.brand;
+      if (x.brand && x.brand !== p.brand && (!p.brand || (!has(p.nameRu, p.brand) && has(p.nameRu, x.brand)))) p.brand = x.brand; // "Сок ERMAK" in one chain, "Asil" on the pack and in the other
       if (!p.nameEn && c.titleEn) p.nameEn = c.titleEn;
       if (!latin(p.nameUz) && latin(c.titleUz)) { p.nameUz = uzq(P.clean(c.titleUz)); }
       const edited = st.edit || null;

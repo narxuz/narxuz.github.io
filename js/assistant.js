@@ -240,7 +240,7 @@
   function nameIndex() {
     if (NAMES && NAMES_OF === N.products) return NAMES; NAMES = new Map(); NAMES_OF = N.products;
     ['ru', 'uz', 'en'].forEach(l => withLang(l, () => N.products.forEach(p => {
-      if (!p.real) return; const k = N.norm(N.cardName(p)), n = k.split(' ').length, b = p.brand ? N.norm(p.brand) : '';
+      if (!p.real) return; const k = N.norm(lowOf(N.cardName(p))), n = k.split(' ').length, b = p.brand ? N.norm(lowOf(p.brand)) : ''; // read like the question: "свёкла" and "свекла" are the same
       if (n < 2 || !(n >= 4 || (b && (' ' + k + ' ').includes(' ' + b + ' ')))) return; // "white sugar" is a kind of goods, not a name
       const a = NAMES.get(k); if (!a) NAMES.set(k, [p]); else if (!a.includes(p)) a.push(p);
     })));
