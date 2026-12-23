@@ -569,7 +569,11 @@
   // who published a product photo, from its address (for the credit line on product pages)
   // the NARX Telegram bot (answers with the same prices as the site, from data/prices.json)
   N.BOT_URL = 'https://t.me/narxuzb_bot';
-  N.photoBy = url => /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
+  // open photos kept on NARX itself (free licences, the background cut away): photos/<barcode>.webp from Open Food Facts, b<barcode> from Open Beauty Facts,
+  // p<barcode> from Open Products Facts, w-<name> from Wikimedia Commons (example photos of fruit and vegetables sold by weight)
+  const OPEN = /^photos\/(?:([bp]?)(\d+)|w-([a-z0-9]+))\.webp$/, FACTS = { '': 'Food', b: 'Beauty', p: 'Products' };
+  N.photoOpen = url => { const m = OPEN.exec(url || ''); return !m ? null : m[3] ? { w: m[3], by: 'Wikimedia Commons' } : { by: 'Open ' + FACTS[m[1]] + ' Facts', url: 'https://world.open' + FACTS[m[1]].toLowerCase() + 'facts.org/product/' + m[2] }; };
+  N.photoBy = url => N.photoOpen(url) ? N.photoOpen(url).by : /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // A photo comes onto an empty shelf, and one that was already seen in this visit is there at once. The drawing is made only when it is needed:
   // when the photo cannot be loaded, or when it is on the screen and still has not come after a second and a half.
   const frame = el => el.closest('.pic,.pimg'), seen = new Set();
@@ -625,8 +629,10 @@
     if (!hasPhoto(p)) return '<span class="pic">' + window.NARX_ART.svg(p, 100) + '</span>';
     return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
   };
+  // how a photo looks in a shop window: 3 – cut out in a studio, 2 – studio on white, 1 – an open photo taken by hand, 0 – none or a whole scene
+  N.photoRank = p => { const o = N.photoOpen(p.image), b = p.image && N.photoBox(p); return !b || b.bg === 'c' ? 0 : o && !o.w ? 1 : b.bg === 't' ? 3 : 2; };
   N.onWhite = p => hasPhoto(p) && (N.photoBox(p) || {}).bg === 'w'; // photographed on white: on a coloured wall the white is let through
-  function hasPhoto(p) { return !!(p.real && p.image && /^https:\/\//.test(p.image)); }
+  function hasPhoto(p) { return !!(p.real && p.image && /^(?:https:\/\/|photos\/)/.test(p.image)); }
   // Makro keeps its photos as files of 1–2 MB; its own site shows a light copy of the same picture (about 15 KB), and so does NARX
   const MAKRO = /^https:\/\/api\.makromarket\.uz\/media\/product_images\//;
   N.photoUrl = (url, w) => (MAKRO.test(url) ? 'https://makromarket.uz/_next/image?url=' + encodeURIComponent(url) + '&w=' + (w || 384) + '&q=75' : url);

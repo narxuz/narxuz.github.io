@@ -19,6 +19,7 @@
   R.STORES = [
     { id: 'kz-cat', r: 'korzinka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'korzinka' },
     { id: 'kzgo-cat', r: 'korzinka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'korzinka' },
+    { id: 'kz-day', r: 'korzinka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'korzinka' }, // everyday prices, Tashkent
     { id: 'mk-net', r: 'makro', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'makro' },
     { id: 'mk-tash', r: 'makro', branch: 'channel', district: '', scope: 'region', real: true, verifiedLocation: false, source: 'makro' },
     { id: 'bk-net', r: 'baraka', branch: 'channel', district: '', scope: 'chain', real: true, verifiedLocation: false, source: 'baraka' },
@@ -35,10 +36,10 @@
   // Source rows (js/real-rows.js) are loaded only for the team's tools; visitors get the finished catalogue (js/catalog.js), built from
   // the same rows by the same pipeline (tools/build-catalog.js).
   const rowsOf = k => (RAW[k] && RAW[k].rows) || [], countOf = k => RAW[k] ? RAW[k].meta.count || rowsOf(k).length : 0;
-  const BATCH = { korzinka: 'kz-993', makro: 'mk-20261217', baraka: 'bk-20261217', magnit: 'mg-20261222' };
-  const LABEL = { korzinka: 'Korzinka catalogue issue 993', makro: 'Makro website promotions', baraka: 'Baraka Market discount catalogue', magnit: 'Magnit website, Tashkent City shop' };
-  const FROM = { korzinka: 'fromKorzinka', makro: 'fromMakro', baraka: 'fromBaraka', magnit: 'fromMagnit' }, SRC = Object.keys(BATCH).filter(k => RAW[k]);
-  R.BATCHES = SRC.map(k => ({ id: BATCH[k], retailer: k, source: k, sourceType: k === 'korzinka' ? 'official_catalogue' : 'official_online', url: RAW[k].meta.url, collectedAt: RAW[k].meta.collectedAt, rows: countOf(k), label: LABEL[k], base: true }));
+  const BATCH = { korzinka: 'kz-993', kzday: 'kz-day-20261223', makro: 'mk-20261217', baraka: 'bk-20261217', magnit: 'mg-20261222' };
+  const LABEL = { korzinka: 'Korzinka catalogue issue 993', kzday: 'Korzinka everyday prices, Tashkent', makro: 'Makro website promotions', baraka: 'Baraka Market discount catalogue', magnit: 'Magnit website, Tashkent City shop' };
+  const FROM = { korzinka: 'fromKorzinka', kzday: 'fromKorzinkaDay', makro: 'fromMakro', baraka: 'fromBaraka', magnit: 'fromMagnit' }, SRC = Object.keys(BATCH).filter(k => RAW[k]);
+  R.BATCHES = SRC.map(k => ({ id: BATCH[k], retailer: RAW[k].meta.retailer, source: k, sourceType: RAW[k].meta.retailer === 'korzinka' ? 'official_catalogue' : 'official_online', url: RAW[k].meta.url, collectedAt: RAW[k].meta.collectedAt, rows: countOf(k), label: LABEL[k], base: true }));
   R.hasRows = () => rowsOf('korzinka').length > 0;
   R.candidates = function (which) {
     const out = [];
@@ -74,7 +75,9 @@
       o.expired = o.promoStatus === 'expired';
       if (o.state === 'rejected' || o.state === 'review') held.push(o); else if (o.promoStatus === 'upcoming') upcoming.push(o); else obs.push(o);
     });
-    return { products: prodList, obs, upcoming, held };
+    // One shop, one price: while a chain's dated offer for a product runs, its everyday price for the same product steps back, and returns when the offer ends.
+    const deal = new Set(); obs.forEach(o => { if (o.s === 'kz-cat' && !o.expired) deal.add(o.p); });
+    return { products: prodList, obs: obs.filter(o => o.s !== 'kz-day' || !deal.has(o.p)), upcoming, held };
   }
   const own = o => !!o && (Array.isArray(o) ? o.length : Object.keys(o).length) > 0;
   // moderator work saved in this browser (approvals, imports, manual prices) needs the full pipeline
@@ -119,7 +122,7 @@
     // moderator-approved cross-retailer matches: merge product b into a
     const alias = {}, link = {}; Object.keys(matches).forEach(k => { const m = matches[k]; if (m && m.state === 'approved') alias[m.b] = m.a; });
     const pidOf = pid => { let x = pid, n = 0; while (alias[x] && n++ < 5) x = alias[x]; return x; };
-    const products = new Map(), recs = [], RU = window.NARX_NAMES_RU || {}, EN = window.NARX_NAMES_EN || {}, UZ = window.NARX_NAMES_UZ || {}, UZC = window.NARX_NAMES_UZC || {};
+    const products = new Map(), recs = [], RU = window.NARX_NAMES_RU || {}, EN = Object.assign({}, window.NARX_NAMES_EN, window.NARX_NAMES_EN_DAY), UZ = window.NARX_NAMES_UZ || {}, UZC = window.NARX_NAMES_UZC || {};
     const uzq = v => v && v.replace(/([oOgG])['`´ʻʼ’‘](?=[a-zA-Z\s,.»)]|$)/g, '$1‘').replace(/([a-zA-Z])['`´ʻʼ](?=[a-zA-Z])/g, '$1’'); // one kind of apostrophe in Uzbek names
     const latin = v => !!v && /[a-z]{3}/i.test(v);
     // brand names in capitals read as ordinary words ("BORJOMI" → "Borjomi"), quotes follow each language
@@ -146,9 +149,10 @@
       if (!p.sources.includes(c.src)) p.sources.push(c.src);
       if (!p.retailers.includes(c.retailer)) p.retailers.push(c.retailer);
       if (it.pid !== pid || it.matchedBy === 'reviewed_match') { const own0 = (c.src === 'makro' ? 'mk-' : c.src === 'korzinka' ? 'kz-' : c.src === 'baraka' ? 'bk-' : 'mg-') + c.srcId; if (own0 !== pid) link[own0] = pid; }
-      // a product found in several chains takes what the first one lacks: a photo, a barcode, an Uzbek or English name
+      // a product found in several chains takes what the first one lacks: a photo, a barcode, a brand, an Uzbek or English name
       if (!p.image && c.image) p.image = c.image;
       if (!p.barcode && c.barcode) p.barcode = c.barcode;
+      if (!p.brand && x.brand) p.brand = x.brand;
       if (!p.nameEn && c.titleEn) p.nameEn = c.titleEn;
       if (!latin(p.nameUz) && latin(c.titleUz)) { p.nameUz = uzq(P.clean(c.titleUz)); }
       const edited = st.edit || null;
@@ -170,6 +174,7 @@
     }
     // products that only have held / upcoming records are still listed (so they can be searched), without a live price
     const prodList = Array.from(products.values());
+    prodList.forEach(p => { if (p.retailers.length > 1 && P.PRIVATE_LABELS[p.brand]) p.brand = null; }); // the same fruit in two chains is not one chain's own brand
     prodList.forEach(p => { p.nameRu = calm(p.nameRu); p.name = p.nameRu; p.nameUz = calm(quo(p.nameUz, '«', '»')); p.nameEn = calm(quo(p.nameEn, '“', '”')); });
     prodList.forEach(p => { p.a = [p.nameRu, p.nameUz, p.rawTitle === p.nameRu ? '' : p.rawTitle, p.brand, p.typeEn].filter(Boolean).join(' '); });
     // aggregator cross-checks: exact title match within the same retailer only

@@ -17,7 +17,7 @@
       (N.stats(p.id).cur || []).forEach(x => { const k = [x.s.id, p.type, bare(p), u.label].join('|'); (by[k] = by[k] || []).push({ p, u, x, price: x.price, up: N.unitPrice(p, x.price) }); });
     });
     Object.values(by).forEach(l => l.forEach(a => l.forEach(b => { if (a.p.qty < b.p.qty && a.price < b.price && a.up > b.up * 1.1 && b.p.qty / a.p.qty < 8) out.push({ a, b, gap: Math.round((a.up / b.up - 1) * 100) }); })));
-    const pic = z => (z.p.image && N.photoBox(z.p) && N.photoBox(z.p).bg !== 'c' ? 1 : 0), eat = z => (/^(juice|water|soft-drinks|tea|coffee|dairy|sweets|canned|sauces|pasta|grains|snacks|biscuits)$/.test(z.p.cat) ? 1 : 0);
+    const pic = z => Math.min(2, N.photoRank(z.p)), eat = z => (/^(juice|water|soft-drinks|tea|coffee|dairy|sweets|canned|sauces|pasta|grains|snacks|biscuits)$/.test(z.p.cat) ? 1 : 0);
     const seen = new Set();
     return out.sort((x, y) => pic(y.a) + pic(y.b) - pic(x.a) - pic(x.b) || eat(y.a) - eat(x.a) || y.gap - x.gap || (x.a.p.id < y.a.p.id ? -1 : 1)).filter(q => { const k = q.a.p.type; if (seen.has(k)) return false; seen.add(k); return true; });
   };

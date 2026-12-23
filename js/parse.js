@@ -187,7 +187,7 @@
   /* ---------- product type → NARX category (first match wins; order matters) ---------- */
   // [type, regex on lowercase RU+UZ title, category, art family, English label]
   const TYPES = [
-    ['nappies', /подгуз|трусики|taglik|trusik/, 'diapers', 'nappy', 'Nappies'],
+    ['nappies', /подгуз|трусики|taglik|trusik|huggies\s*№/, 'diapers', 'nappy', 'Nappies'],
     ['laundry', /капсулы для стирк/, 'laundry', 'laundry', 'Laundry', true],
     ['dishwasher', /ополаскиватель (?:для посуд|finish)/, 'cleaning', 'dish', 'Dishwasher products', true],
     ['wipes', /влажн[а-я]* (?:салфет|полотен)|салфетки влажн/, 'hygiene', 'pads', 'Wet wipes', true],
@@ -198,6 +198,10 @@
     ['chips', /^ (?:картофельн[а-я]* )?(?:чипсы|стиксы)/, 'snacks', 'chips', 'Crisps', true],
     ['marmalade', /^ (?:жевательн[а-я]* )?мармелад/, 'sweets', 'sweets', 'Jelly sweets', true],
     ['canned', /вишня коктейльн|(?:груша|персики|абрикосы|ананас[а-я]*) (?:консерв|в сироп|mikado|lorado)|томаты[^|]*в (?:томатном|соусе)/, 'canned', 'jar', 'Canned food', true],
+    ['cleaner', /бальзам для мытья посуд/, 'cleaning', 'dish', 'Cleaning', true],
+    ['meat', /(?:грудинка|корейка|ребра|шея|фарш|вырезка) говяж/, 'meat', 'beef', 'Meat', true],
+    ['baking', /тесто слоен/, 'frozen', 'box', 'Baking', true],
+    ['ice-cream', /фруктовый лед/, 'frozen', 'icecream', 'Ice cream', true],
     ['cleaner', /крем чистящ|(?:крем|кр)[ .]*(?:унив|чист)[^|]*sanita|sanita[^|]*крем|антиналет|блок[а-я]* для (?:унит|туал)/, 'cleaning', 'dish', 'Cleaning', true],
     ['margarine', /маргарин|^ спред/, 'dairy', 'butter', 'Margarine and spreads', true],
     ['frozen-veg', /(?:овощи|смесь овощн)[^|]*заморож/, 'frozen', 'box', 'Frozen vegetables', true],
@@ -321,7 +325,7 @@
     ['chocolate', /шоколад|шок\.|шок |плитк|ritter|lindt|lind |merci|alpen gold/, 'sweets', 'chocolate', 'Chocolate'],
     ['sweets', /сумалак|суфле|kinder (?:happy|bueno|maxi|choco|шок)|зефир|пастила|халва|щербет|козинак|чурчхел|рахат-лукум|конфет|конф\.|под\.?\s?конф|под\.кон\.|под\.набор|подарочн[а-я.]* (?:конф|наб)|новогодний подарок|kinder surpri|паста ореховая|ирис|батончик|toffee|albeni/, 'sweets', 'sweets', 'Sweets'],
     ['cocoa', /какао|kakao/, 'coffee', 'coffee', 'Cocoa'],
-    ['mayonnaise', /майонез|mayonez/, 'sauces', 'sauce', 'Mayonnaise'],
+    ['mayonnaise', /майонез|mayonez|прован(?:с|\.)|с переп[^ ]* ?яйц/, 'sauces', 'sauce', 'Mayonnaise'],
     ['ketchup', /кетчуп|томатная паста|tomat pasta/, 'sauces', 'sauce', 'Ketchup and tomato paste'],
     ['sauce', /соус|паста васаби|паста из|бальзамическ|песто|горчиц|аджика|sous/, 'sauces', 'sauce', 'Sauces'],
     ['stock', /бульон|основа для супа|суп-пюре|(?<![а-яё])суп(?![а-яё])/, 'sauces', 'sauce', 'Stock cubes'],
@@ -406,15 +410,32 @@
       raw: row
     };
   };
+  // Korzinka's two everyday lists for Tashkent: ordinary shelf prices the chain keeps low for months ("Отвечаем за низкие цены!" with its price
+  // guarantee and "Ежедневные покупки по ценам ещё ниже!"). Rows: [id, ru, uz, list, section, price, old, 'w'|'p', per unit, weight, photo].
+  // Some goods of the lists carry a discount too; the page does not say when it ends.
+  P.fromKorzinkaDay = function (row, meta) {
+    const [id, ru, uz, li, sec, actual, old, typeFlag, perUnit, param, img] = row, list = meta.lists[li];
+    const per100 = typeFlag === 'w' && /^100\s*(г|гр|g)\.?$/i.test(String(perUnit || '').trim());
+    return {
+      src: 'korzinka', srcId: 'd' + id, retailer: 'korzinka', store: 'kz-day',
+      titleRu: ru, titleUz: uz === 0 ? ru : uz, section: sec, typeFlag, param: param || null,
+      typeText: (typeof window !== 'undefined' && window.NARX_NAMES_RU || {})['kz-d' + id] || null, // the stock-list title is abbreviated; the clean name tells the section
+      price: per100 ? actual * 10 : actual, old: old ? (per100 ? old * 10 : old) : null, stated: null, mechanic: null, perUnit: perUnit || null,
+      validity: old ? { from: null, until: null, basis: 'not_published' } : { from: null, until: null, basis: 'regular' },
+      image: img ? meta.imageBase + img : null, sourceUrl: list.url, sourceType: 'official_catalogue',
+      observedAt: meta.collectedAt, region: meta.region, conditions: (list.limited ? ['limited_qty'] : []).concat(per100 ? ['per100g'] : []), loyalty: 'none_stated',
+      raw: row
+    };
+  };
   P.fromBaraka = function (row, meta) {
-    const [id, ru, uz, regular, price, , img] = row;
+    const [id, ru, uz, regular, price, , img, issue] = row, is = meta.issues && meta.issues[issue || 0]; // the chain gives the dates of the whole booklet
     return {
       src: 'baraka', srcId: String(id), srcRef: String(id), retailer: 'baraka', store: 'bk-net',
       titleRu: ru, titleUz: uz === 0 ? ru : uz, section: null, typeFlag: null, param: null,
       price, old: regular, stated: null, mechanic: null,
-      validity: { from: meta.validFrom, until: meta.validUntil, basis: 'not_published' },
+      validity: is ? { from: is.from, until: is.until, basis: 'issue' } : { from: null, until: null, basis: 'not_published' },
       image: img ? meta.imageBase + img : null, sourceUrl: meta.url, sourceType: 'official_online',
-      observedAt: meta.collectedAt, observedDateOnly: false, region: meta.region, conditions: [], loyalty: 'none_stated', barcode: null,
+      observedAt: is && is.collectedAt || meta.collectedAt, observedDateOnly: false, region: meta.region, conditions: [], loyalty: 'none_stated', barcode: null,
       raw: row
     };
   };
@@ -504,7 +525,7 @@
       n++;
       let x;
       try {
-        const size = P.resolveSize(c), brand = P.brandOf(c.titleRu, c.titleUz) || (c.brandGiven ? String(c.brandGiven).trim() : null), type = P.typeOf(c.titleRu, c.titleUz);
+        const size = P.resolveSize(c), brand = P.brandOf(c.titleRu, c.titleUz) || (c.brandGiven ? String(c.brandGiven).trim() : null), type = c.typeText ? P.typeOf(c.typeText, '') : P.typeOf(c.titleRu, c.titleUz);
         const promo = c.old > 0 && c.price > 0 && c.old > c.price, z = size.size;
         // "12 × 250 г" of coffee, tea or pet food in a chain's title is the shipping case: the price is for one pack
         if (z && z.count >= 5 && z.each >= 50 && z.unit === 'g' && !/bundle/.test(z.kind) && type && /^(coffee|tea|pet-food)$/.test(type.type)) { size.size = { qty: z.each, unit: 'g', kind: 'single' }; size.notes = (size.notes || []).concat('case_pack'); }

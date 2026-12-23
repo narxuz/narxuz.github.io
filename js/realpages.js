@@ -9,6 +9,21 @@
   N.extLink = (url, label) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="xlink">' + esc(label || url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')).replace(/\/(?=.)/g, '/<wbr>') + ' ' + ext + '<span class="sr">' + t('c.newTab') + '</span></a>' : '—';
   const mechLabel = m => { const x = RAW.korzinka.meta.mechanics[m] || RAW.korzinka.meta.badges[m]; return x ? x[S.lang] || x.en : m; };
   N.mechLabel = mechLabel;
+  // Whose photo it is. An open photo names its source, its licence and what was changed, as the licences ask; WM – the example photos of loose fruit: author, licence, file.
+  const IL = 'Ivar Leidus', SA = 'by-sa/4.0', WM = {
+    avocado: [IL, SA, 'Avocado Hass - single and halved.jpg'], grapefruit: [IL, SA, 'Grapefruits - whole-halved-segments.jpg'], mandarin: [IL, SA, 'Mandarins - whole and halved.jpg'], orange: [IL, SA, 'Oranges - whole-halved-segment.jpg'],
+    lemon: [IL, SA, 'Lemon - whole and split.jpg'], lime: [IL, SA, 'Lime - whole and halved.jpg'], pineapple: [IL, SA, "Pineapple 'Victoria' with slice.jpg"], passion: [IL, SA, 'Passion fruits - whole and halved.jpg'],
+    mangosteen: [IL, SA, 'Mangosteens - whole and opened.jpg'], raspberry: [IL, SA, 'Raspberry - whole (Rubus idaeus).jpg'], gala: [IL, SA, 'Royal Gala apples - whole and halved.jpg'], pinklady: ['Fructibus', 'zero/1.0', 'Pink Lady apples 2017 A.jpg'],
+    simirenko: ['Nickispeaki', SA, 'Яблуко Ренет Симиренка IMG 0484 04.JPG'], aport: ['Olga Zavyalova, Kopiersperre', 'by-sa/3.0', 'Aport.png'], apple: ['Abhijit Tembhekar', 'by/2.0', 'Red Apple.jpg'], watermelon: ['Tim Reckmann', 'by/2.0', 'Wassermelone (14443912943).jpg'],
+    pear: ['Rhododendrites', SA, 'Four pears.jpg'], tomato: ['Fructibus', 'zero/1.0', 'Rosa de Barbastro tomatoes 2017 A2.jpg'], ginger: ['Frank C. Müller', 'by-sa/3.0', 'Ingwer 2 (fcm).jpg']
+  };
+  const cc = l => ['https://creativecommons.org/' + (l === 'zero/1.0' ? 'publicdomain/' : 'licenses/') + l + '/deed.' + (S.lang === 'uz' ? 'en' : S.lang), l === 'zero/1.0' ? 'CC0' : 'CC ' + l.toUpperCase().replace('/', ' ')];
+  const openUrl = p => { const o = N.photoOpen(p.image); return o.w ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(WM[o.w][2].replace(/ /g, '_')) : o.url; };
+  const credit = p => {
+    const o = N.photoOpen(p.image), w = o && o.w && WM[o.w], a = ([u, x]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(x) + '</a>';
+    return (o ? t(w ? 'rd.photoLike' : 'rd.photoOpen', { a: a([openUrl(p), w ? w[0] + ', ' + o.by : o.by]), l: a(cc(w ? w[1] : 'by-sa/3.0')) }) : t('rd.photoBy', { r: esc(N.photoBy(p.image)) })) +
+      (p.ps ? '. ' + t('rd.photoSize', { s: esc(N.pack({ real: true, qty: p.ps[0], unit: p.ps[1] })) }) : ''); // the same product in another pack size
+  };
   // aggregator ranges are published as "03.12.2026-16.12.2026" or "-16.12.2026" (end date only)
   const fmtRange = r => { const d = s => { const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }; const [a, b] = String(r || '').split('-').map(d); return a && b ? esc(N.period(a, b)) : b ? esc(t('pr.until', { d: N.isoDate(b) })) : a ? esc(N.isoDate(a)) : '—'; };
   // the delivery-only catalogue section is described by its condition (cond.go_only) instead of its title
@@ -97,7 +112,7 @@
     const fact = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
     const html = `<div class="wrap pp" data-p="${esc(p.id)}"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#products">${t('nav.products')}</a> / <a href="#cat-${esc(p.cat)}">${esc(N.cname(p.cat))}</a></div>
 <div class="pp-top"><div class="pp-l"><div class="vit pp-win"><div class="vit-room">${N.LAMP}<div class="pp-pic hero-wrap">${N.pic(p, { w: 640, eager: true })}</div>${top && top.o.discount ? '<span class="pc-off num">−' + top.o.discount + '%</span>' : ''}</div><div class="vit-ledge" aria-hidden="true"></div></div>
-<p class="tiny muted pp-cr">${p.image && N.photoBy(p.image) ? '<span class="ph-yes">' + t('rd.photoBy', { r: esc(N.photoBy(p.image)) }) + '</span><span class="ph-no">' + t('rd.drawn') + '</span>' : t('rd.drawn')}</p></div>
+<p class="tiny muted pp-cr">${p.image && N.photoBy(p.image) ? '<span class="ph-yes">' + credit(p) + '</span><span class="ph-no">' + t('rd.drawn') + '</span>' : t('rd.drawn')}</p></div>
 <div class="pp-r"><h1>${esc(N.cardName(p))}</h1>
 <p class="pp-m">${[p.brand ? esc(p.brand) : '', p.real && !p.qty && !p.perKg ? '' : esc(N.pack(p)), p.typeEn ? esc(N.ptype(p)) : ''].filter(Boolean).map(x => '<span>' + x + '</span>').join('')}</p>
 ${chains.length ? `<div class="rail${line ? '' : ' one'}" data-nosnow><h2 class="rail-t">${t('pp.onShelf')}</h2>${line ? '<div id="ppPl">' + N.plHtml(line, 'rich') + '</div>' : '<div class="tgs">' + bigTag(top) + '</div>'}
@@ -115,7 +130,7 @@ ${held.length ? '<div class="notice warn"><span>' + t('rd.heldNote', { n: held.l
 
 ${comparable.length ? `<section aria-labelledby="cmpT"><div class="sh"><h2 id="cmpT">${t('pp.similar')}</h2><p>${t('rd.cmpD', { u: esc(u.label) }).replace('..', '.')}</p></div><div class="pgrid">${comparable.map(z => { const d = st.count && isFinite(st.minUnit) ? (z.s.minUnit / st.minUnit - 1) * 100 : null; return N.productCard(z.x, { note: d == null ? '' : '<span class="pc-gap' + (d < 0 ? '' : ' up') + '">' + N.pct(d) + ' / ' + esc(u.label) + '</span>' }); }).join('')}</div></section>` : ''}
 
-<section class="pp-2"><div><h2>${t('pp.about')}</h2><dl class="facts">${fact(t('pp.brand'), esc(N.brand(p)))}${fact(t('pp.category'), '<a href="#cat-' + esc(p.cat) + '">' + esc(N.cname(p.cat)) + '</a>')}${p.typeEn ? fact(t('rd.type'), esc(N.ptype(p))) : ''}${fact(t('pp.package'), esc(N.pack(p)) + sizeNote)}${fact(t('c.unitPrice'), u.unknown ? t('c.unitNA') : t('rd.perU', { u: esc(u.label) }))}${fact(t('pp.barcode'), '<span id="ppBar">' + (p.barcode ? esc(p.barcode) : t('rd.notPublished')) + '</span>')}${p.image ? fact(t('rd.photo'), N.extLink(p.image, t('rd.onRetailer'))) : ''}
+<section class="pp-2"><div><h2>${t('pp.about')}</h2><dl class="facts">${fact(t('pp.brand'), esc(N.brand(p)))}${fact(t('pp.category'), '<a href="#cat-' + esc(p.cat) + '">' + esc(N.cname(p.cat)) + '</a>')}${p.typeEn ? fact(t('rd.type'), esc(N.ptype(p))) : ''}${fact(t('pp.package'), esc(N.pack(p)) + sizeNote)}${fact(t('c.unitPrice'), u.unknown ? t('c.unitNA') : t('rd.perU', { u: esc(u.label) }))}${fact(t('pp.barcode'), '<span id="ppBar">' + (p.barcode ? esc(p.barcode) : t('rd.notPublished')) + '</span>')}${p.image ? fact(t('rd.photo'), N.photoOpen(p.image) ? N.extLink(openUrl(p), N.photoBy(p.image)) : N.extLink(p.image, t('rd.onRetailer'))) : ''}
 ${aka.length ? fact(t('rd.akaT'), aka.map(([r, n]) => esc(r) + ': <span lang="ru">' + esc(n) + '</span>').join('<br>')) : ''}${S.lang === 'uz' && p.rawTitleUz && p.rawTitleUz !== p.nameUz ? fact(t('rd.names'), '<span lang="uz">' + esc(p.rawTitleUz) + '</span>') : ''}</dl>
 ${S.lang === 'en' && p.nameEn && !/^mg-/.test(p.id) ? '<p class="tiny muted" style="margin-top:10px">' + t('rd.nameEnNote') + '</p>' : ''}${S.lang === 'uz' && !p.rawTitleUz && p.nameUz && p.nameUz !== p.nameRu ? '<p class="tiny muted" style="margin-top:10px">' + t('rd.nameUzNote') + '</p>' : ''}</div>
 <div aria-labelledby="histT"><h2 id="histT">${t('pp.histT')}</h2><p class="small muted" style="margin:8px 0 12px">${t('rd.histD', { d: hist.length ? esc(N.date(hist[hist.length - 1].t)) : '—' })}</p>
@@ -214,13 +229,15 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
     const rk = k => N.rmark(N.R[k]), url = N.extLink, row = (h, b) => '<div class="mt-r"><h3>' + h + '</h3><div>' + b + '</div></div>', p1 = x => '<p>' + x + '</p>', ul = ks => '<ul class="mt-l">' + ks.map(k => '<li>' + t(k) + '</li>').join('') + '</ul>';
     // an age line: how old a price may be before it stops counting
     const age = [['fresh', '≤ ' + N.pl(c.fresh, 'w.day'), 2], ['recent', '≤ ' + N.pl(c.recent, 'w.day'), 3], ['aging', '≤ ' + N.pl(c.aging, 'w.day'), 6], ['outdated', '> ' + N.pl(c.aging, 'w.day'), 4]];
+    const open = N.products.map(p => N.photoOpen(p.image)).filter(Boolean), nWm = open.filter(o => o.w).length, nOpen = open.length - nWm;
     const parts = [
-      ['mt.srcT', row(t('mt.official'), '<dl class="mt-s"><div><dt>' + rk('korzinka') + '</dt><dd>' + t('mt.kz', { n: RAW.korzinka.meta.count, i: RAW.korzinka.meta.issue }) + ' ' + url(RAW.korzinka.meta.url) + '</dd></div><div><dt>' + rk('makro') + '</dt><dd>' + t('mt.mk', { n: RAW.makro.meta.count }) + ' ' + url(RAW.makro.meta.url) + '</dd></div>' +
+      ['mt.srcT', row(t('mt.official'), '<dl class="mt-s"><div><dt>' + rk('korzinka') + '</dt><dd>' + t('mt.kz', { n: RAW.korzinka.meta.count, i: RAW.korzinka.meta.issue }) + ' ' + url(RAW.korzinka.meta.url) + (RAW.kzday ? '<br>' + t('mt.kzDay', { n: RAW.kzday.meta.count }) + ' ' + RAW.kzday.meta.lists.map(x => url(x.url, x[S.lang] || x.ru)).join(', ') : '') + '</dd></div><div><dt>' + rk('makro') + '</dt><dd>' + t('mt.mk', { n: RAW.makro.meta.count }) + ' ' + url(RAW.makro.meta.url) + '</dd></div>' +
         (RAW.baraka ? '<div><dt>' + rk('baraka') + '</dt><dd>' + t('mt.bk', { n: RAW.baraka.meta.count }) + ' ' + url(RAW.baraka.meta.url) + '</dd></div>' : '') + (RAW.magnit ? '<div><dt>' + rk('magnit') + '</dt><dd>' + t('mt.mg', { n: N.fmt(RAW.magnit.meta.count) }) + ' ' + url(RAW.magnit.meta.url) + '</dd></div>' : '') + '</dl>' + p1(t('mt.stat') + ' ' + url('https://siat.stat.uz/data/1308/?lang=ru'))) +
         row(t('mt.secondary'), p1(t('mt.hop') + ' ' + url('https://hopchik.uz/akcii/')) + p1(t('mt.xs') + ' ' + url('https://xalqsavati.uz/ceny-tashkent/'))) + row(t('mt.users'), p1(t('mt.usersD'))) + row(t('mt.demo'), p1(t('mt.demoD'))) + '<p class="mt-a">' + t('mt.access') + '</p>'],
       ['mt.lblT', labels.map(k => row('<span class="chip ' + cls[k] + '">' + t('sl.' + k) + '</span>', p1(t('sl.' + k + '.d')))).join('')],
       ['mt.frT', p1(t('mt.frD')) + '<ol class="mt-age">' + age.map(([k, v, w]) => '<li class="' + k + '" style="flex:' + w + ' 1 0"><b>' + t('fr.' + k) + '</b><span>' + v + '</span></li>').join('') + '</ol>' + p1(t('mt.frPromo'))],
       ['mt.promoT', ul(['mt.p1', 'mt.p2', 'mt.p3', 'mt.p4', 'mt.p5'])], ['mt.matchT', ul(['mt.m1', 'mt.m2', 'mt.m3', 'mt.m4', 'mt.m5'])], ['mt.unitT', p1(t('mt.unitD'))],
+      ['mt.phT', p1(t('mt.ph1')) + (nOpen ? p1(t('mt.ph2', { n: N.fmt(nOpen), a: ['Food', 'Products', 'Beauty'].map(x => url('https://world.open' + x.toLowerCase() + 'facts.org', 'Open ' + x + ' Facts')).join(', '), l: url('https://creativecommons.org/licenses/by-sa/3.0/deed.' + (S.lang === 'uz' ? 'en' : S.lang), 'CC BY-SA 3.0') })) : '') + (nWm ? p1(t('mt.ph4', { n: nWm, a: url('https://commons.wikimedia.org', 'Wikimedia Commons') })) : '') + p1(t('mt.ph3'))],
       ['mt.qaT', p1(t('mt.qaD')) + (rep ? '<dl class="mt-k">' + [['ir.discovered', rep.discovered], ['ir.review', rep.review], ['ir.duplicates', rep.duplicates], ['ir.possibleMatches', rep.possibleMatches]].map(([k, v]) => '<div><dd class="num">' + N.fmt(v) + '</dd><dt>' + t(k) + '</dt></div>').join('') + '</dl>' : '')],
       ['mt.limitsT', ul(['mt.l1', 'mt.l2', 'mt.l3', 'mt.l4', 'mt.l5'])]
     ];

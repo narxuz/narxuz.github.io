@@ -23,7 +23,8 @@
   const onSale = st => st.cur.some(x => x.o.discount || x.o.mechanic);
 
   const SORT = {
-    best: (a, b) => b.st.chains.length - a.st.chains.length || (b.st.diffPct || 0) - (a.st.diffPct || 0) || off(b) - off(a) || a.st.min - b.st.min,
+    // several chains first, then goods that can be shown with a real photo, then the bigger discount
+    best: (a, b) => b.st.chains.length - a.st.chains.length || (b.st.diffPct || 0) - (a.st.diffPct || 0) || !!b.p.image - !!a.p.image || off(b) - off(a) || a.st.min - b.st.min,
     price: (a, b) => a.st.min - b.st.min, unit: (a, b) => uv(a) - uv(b), discount: (a, b) => off(b) - off(a) || a.st.min - b.st.min,
     gap: (a, b) => (b.st.diff || 0) - (a.st.diff || 0) || a.st.min - b.st.min, name: (a, b) => N.pname(a.p).localeCompare(N.pname(b.p))
   };
@@ -47,7 +48,7 @@
     if (f.multi) rows = rows.filter(r => N.stats(r.p.id).chains.length > 1);
     if (f.promo === 'active') rows = rows.filter(r => r.st.count && onSale(r.st)); else if (f.promo === 'upcoming') rows = rows.filter(r => up.has(r.p.id)); else if (f.promo === 'ended') rows = rows.filter(r => r.st.all.some(x => x.inactive === 'expired'));
     const mode = f.sort || (q ? 'rel' : f.type ? 'unit' : 'best');
-    if (mode !== 'rel') { const have = rows.filter(r => r.st.count), none = rows.filter(r => !r.st.count); have.sort(SORT[mode] || SORT.best); const top = Math.max(0, ...tally(have, r => r.p.type).values()) / (have.length || 1); rows = (mode === 'best' && !f.type && top < .6 ? spread(have, STEP) : have).concat(none); }
+    if (mode !== 'rel') { const have = rows.filter(r => r.st.count), none = rows.filter(r => !r.st.count); have.sort(SORT[mode] || SORT.best); const top = Math.max(0, ...tally(have, r => r.p.type).values()) / (have.length || 1); const ph = have.filter(r => r.p.image), dr = have.filter(r => !r.p.image); rows = (mode === 'best' && !f.type && top < .6 ? spread(ph, STEP).concat(spread(dr, STEP)) : have).concat(none); }
     return { base, cats, types, chains, multi, sale, soon, rows, mode, used: found ? found.used : '' };
   }
 
@@ -142,7 +143,7 @@
   N.crumbs = crumbs;
   // three goods of the aisle standing beside its name
   function sample(id) {
-    const seen = new Set(), out = [], cut = p => p.image && (N.photoBox(p) || {}).bg === 't', src = N.products.filter(p => p.real && inCat(p, id) && priced(p)).sort((a, b) => !!cut(b) - !!cut(a)); // goods cut out of their background come first
+    const seen = new Set(), out = [], src = N.products.filter(p => p.real && inCat(p, id) && priced(p)).sort((a, b) => N.photoRank(b) - N.photoRank(a)); // goods cut out of their background come first
     for (const want of [1, 0]) for (const p of src) { if (out.length > 2) break; if (seen.has(p.type) && want) continue; if (out.includes(p)) continue; seen.add(p.type); out.push(p); }
     return out.length > 2 ? '<div class="lst-shelf" aria-hidden="true">' + out.map(p => '<span>' + N.pic(p) + '</span>').join('') + '</div>' : '';
   }
@@ -190,7 +191,7 @@
   function face(cat) {
     if (FACES[cat] && FACES[cat].of === N.products) return FACES[cat].p;
     const sign = SIGN[cat] && SIGN[cat][0], list = N.products.filter(p => p.real && p.cat === cat && p.image && priced(p)).map(p => ({ p, b: N.photoBox(p) })).filter(x => x.b && x.b.bg !== 'c' && x.b.r > .2 && x.b.r < 1.8);
-    list.sort((a, b) => (b.b.bg === 't') - (a.b.bg === 't') || (b.p.type === sign) - (a.p.type === sign) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length || Math.abs(a.b.r - .8) - Math.abs(b.b.r - .8));
+    list.sort((a, b) => N.photoRank(b.p) - N.photoRank(a.p) || (b.p.type === sign) - (a.p.type === sign) || N.stats(b.p.id).chains.length - N.stats(a.p.id).chains.length || Math.abs(a.b.r - .8) - Math.abs(b.b.r - .8));
     FACES[cat] = { of: N.products, p: list.length ? list[0].p : null }; return FACES[cat].p;
   }
   N.aisle = function (cat) {
