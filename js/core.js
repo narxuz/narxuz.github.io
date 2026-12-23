@@ -13,14 +13,8 @@
   const KEY = 'narx.v1';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
-  // the first visit opens in the language of the phone or computer; the choice made in the menu is remembered
-  function deviceLang() {
-    for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) {
-      const c = String(l).toLowerCase(), k = c.slice(0, 2);
-      if (k === 'uz') return /cyrl/.test(c) ? 'uzc' : 'uz'; if (k === 'ru' || k === 'en') return k; if (/^(kk|ky|tg|be|uk|az|hy|tk|tt)$/.test(k)) return 'ru';
-    }
-    return 'en';
-  }
+  // the first visit opens in the language of the phone or computer (js/i18n-intro.js); the choice made in the menu is remembered
+  const deviceLang = window.NARX_DEVICE_LANG;
   const first = saved.lang ? '' : deviceLang();
   const S = N.S = Object.assign({
     lang: first === 'uzc' ? 'uz' : first || 'en', district: '', baskets: null, active: null, history: [],
@@ -180,7 +174,7 @@
     N.R = {}; N.retailers.forEach(r => { N.R[r.id] = r; });
     N.stores = realS.concat(SH.stores).concat(DEMO ? D.STORES : []).concat(S.extraStores).map(s => Object.assign({}, s, { ret: N.R[s.r] })).filter(s => s.ret);
     N.ST = {}; N.stores.forEach(s => { N.ST[s.id] = s; });
-    N.products = (REAL ? REAL.products : []).concat(SH.products).concat(DEMO ? D.PRODUCTS : []).map(p => Object.assign({}, p, S.productEdits[p.id] || {})).concat(S.extraProducts).filter(p => !S.merged[p.id]);
+    N.products = (REAL ? REAL.products : []).concat(SH.products).concat(DEMO ? D.PRODUCTS : []).map(p => { const e = S.productEdits[p.id]; return e ? { ...p, ...e } : { ...p }; }).concat(S.extraProducts).filter(p => !S.merged[p.id]);
     N.P = {}; N.products.forEach(p => { N.P[p.id] = p; });
     N.obs = (REAL ? REAL.obs : []).concat(SH.obs).concat(DEMO ? seedObs : []).concat(S.extraObs).map(o => {
       const st = S.obsState[o.id]; const x = st ? Object.assign({}, o, st) : o;
@@ -552,10 +546,9 @@
     size = size || 56;
     if (S.images[p.id]) return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy" width="' + size + '" height="' + size + '"></span>';
     // Real products: the retailer's own product photo, shown from the retailer's server (not copied) and credited on the product page.
-    // If the photo cannot load (offline, blocked by a page's security policy, removed by the retailer) the illustration underneath stays.
-    const art = window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
-    if (hasPhoto(p)) return '<span class="pimg has-ph" style="width:' + size + 'px;height:' + size + 'px">' + art + '<span class="pim-in">' + photoHtml(p, { alt: N.pname(p) }) + '</span></span>';
-    return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + art + '</span>';
+    // If the photo cannot load (offline, blocked by a page's security policy, removed by the retailer) the NARX drawing takes its place.
+    if (hasPhoto(p)) return '<span class="pimg has-ph' + shown(p) + '" data-art="' + N.esc(p.id) + '" style="width:' + size + 'px;height:' + size + 'px"><span class="pim-in">' + photoHtml(p, { alt: N.pname(p) }) + '</span></span>';
+    return '<span class="pimg" style="width:' + size + 'px;height:' + size + 'px" role="img" aria-label="' + N.esc(N.t('c.illus', { n: N.pname(p) })) + '">' + small(p, size) + '</span>';
   };
   /* A long name stands in two sizes: its head fills one line, the rest goes into the small line with the pack.
      It is divided where a reader would pause: after the brand, a comma or a closing quote, before "for" and "with"; otherwise after the last word that fits. */
@@ -577,9 +570,23 @@
   // the NARX Telegram bot (answers with the same prices as the site, from data/prices.json)
   N.BOT_URL = 'https://t.me/narxuzb_bot';
   N.photoBy = url => /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
-  // a photo that fails to load is removed, so the illustration under it shows
-  const frame = el => el.closest('.pic,.pimg');
-  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); sharper(el); } }, true);
+  // A photo comes onto an empty shelf, and one that was already seen in this visit is there at once. The drawing is made only when it is needed:
+  // when the photo cannot be loaded, or when it is on the screen and still has not come after a second and a half.
+  const frame = el => el.closest('.pic,.pimg'), seen = new Set();
+  const small = (p, size) => window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
+  const shown = p => (seen.has(N.photoUrl(p.image)) ? ' ph-ok ph-now' : '');
+  const drawIn = w => { const p = w && w.dataset.art && N.P[w.dataset.art]; if (p && !w.querySelector(':scope>svg')) w.insertAdjacentHTML('afterbegin', w.classList.contains('pimg') ? small(p, parseInt(w.style.width, 10) || 56) : window.NARX_ART.svg(p, 100)); };
+  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); seen.add(el.getAttribute('src')); sharper(el); } }, true);
+  let lateT = 0; const since = new WeakMap(), watch = () => { if (!lateT) lateT = setTimeout(() => requestAnimationFrame(() => setTimeout(late, 0)), 500); }; // right after a frame, when the page is laid out anyway
+  function late() { // photos that keep the shelf empty for too long
+    lateT = 0; const now = performance.now(), H = innerHeight; let more = false;
+    document.querySelectorAll('.has-ph:not(.ph-ok):not(.ph-late)').forEach(w => {
+      const r = w.getBoundingClientRect(); if (!r.width || r.bottom < -100 || r.top > H + 100) return;
+      const t = since.get(w); if (!t) since.set(w, now); if (t && now - t > 1000) { w.classList.add('ph-late'); drawIn(w); } else more = true;
+    });
+    if (more) watch();
+  }
+  addEventListener('scroll', watch, { passive: true });
   // a large picture starts with the light copy that is already in the browser's memory, then changes to a sharper one without a blink
   function sharper(el) {
     const u = el.dataset.big; if (!u) return; delete el.dataset.big;
@@ -594,7 +601,7 @@
     const n = +(el.dataset.n || 0), first = el.dataset.s || (el.dataset.s = el.getAttribute('src'));
     if ((LIVE || phOk) && n < 2) { el.dataset.n = n + 1; setTimeout(() => { if (el.isConnected) el.src = (n && el.dataset.full) || first; }, (n ? 4200 : 1300) + Math.random() * 900); return; }
     if (el.dataset.full && el.getAttribute('src') !== el.dataset.full) { el.src = el.dataset.full; return; } // the light copy is not there: ask for the original
-    const w = frame(el); (el.closest('.phb') || el).remove(); if (w) w.classList.remove('has-ph'); phErr++; photoNote();
+    const w = frame(el); (el.closest('.phb') || el).remove(); if (w) { w.classList.remove('has-ph', 'ph-ok', 'ph-now'); drawIn(w); } phErr++; photoNote();
   }, true);
   // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
   // can show, so say so once and point to the public site, where the same pages show the photos.
@@ -610,11 +617,11 @@
     // it should inform, not sit on top of buttons: fade away by itself after a while
     setTimeout(() => { if (!bar.isConnected) return; bar.classList.add('out'); setTimeout(() => { mo.disconnect(); bar.remove(); }, 450); }, 14000);
   }
-  // A picture that fills its frame: the NARX pack drawing, covered by the chain's own photo as soon as that loads.
+  // A picture that fills its frame: the chain's own photo, or the NARX drawing of the pack where there is none.
   N.pic = function (p, o) {
     if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
-    const ph = hasPhoto(p);
-    return '<span class="pic' + (ph ? ' has-ph' : '') + '">' + window.NARX_ART.svg(p, 100) + (ph ? photoHtml(p, o) : '') + '</span>';
+    if (!hasPhoto(p)) return '<span class="pic">' + window.NARX_ART.svg(p, 100) + '</span>';
+    return '<span class="pic has-ph' + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
   };
   function hasPhoto(p) { return !!(p.real && p.image && /^https:\/\//.test(p.image)); }
   // Makro keeps its photos as files of 1–2 MB; its own site shows a light copy of the same picture (about 15 KB), and so does NARX
@@ -630,8 +637,8 @@
     return { x, y, w, h, r: w / h * ar, bg };
   };
   function photoHtml(p, o) {
-    o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
-    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
+    watch(); o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
+    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
     if (!b) return img;
     return '<span class="phb ' + b.bg + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
   }

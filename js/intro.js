@@ -1,466 +1,234 @@
-/* NARX signature intro: empty basket → drag to fill → basket carries the curtain away to reveal the homepage.
-   The groceries are original, realistically shaded vector drawings (no photos). In the winter season (html.winter) the basket wears a ribbon bow, a fir
-   sprig with baubles, and a string of lights hangs over the screen.
-   Pure SVG + requestAnimationFrame, no libraries. Shown once per browser session, only when landing on Home. */
+/* NARX opening screen: "What does your basket cost?"
+   A winter evening in front of four lit shops. Groceries hang on a garland, each with its real lowest price; the basket slides under them, they drop in,
+   and the sum is counted. At the end the same goods at the highest prices show the difference, and the full basket flies into the cart of the site.
+   The file is loaded before the site itself and needs only its own small neighbours (i18n-intro, intro-data, brand, snow): it stands at once and stays smooth,
+   while js/boot.js brings in the rest between its frames. The pictures are original 3D renders (brand/intro), the prices come from the catalogue
+   (js/intro-data.js); a price that is out of date is not shown. Shown once per browser session, only when landing on Home. */
 (function () {
   'use strict';
-  const N = window.NARX, ART = window.NARX_ART;
-  const KEY = 'narx.intro';
-  N.introSeen = () => { try { return sessionStorage.getItem(KEY) === 'done'; } catch (e) { return false; } };
+  const D = document, R = D.documentElement, KEY = 'narx.intro', T = window.NARX_I18N_INTRO, DATA = window.NARX_INTRO || { goods: [] };
+  const O = window.NARX_OPEN = { active: false, busy: () => false, ready() { site = true; if (O.active && O.still) O.still(true); if (O.arrive) O.arrive(); }, show() { build(); }, seen() { try { return sessionStorage.getItem(KEY) === 'done'; } catch (e) { return false; } }, onopen: [], onclose: [] };
+  let site = false; O.t = (k, v) => t(k, v);
   const mark = () => { try { sessionStorage.setItem(KEY, 'done'); } catch (e) { } };
+  /* pictures: size and the point it stands on, in units of the 3D scene (1 unit = 10 cm), and the place in the basket: x, y from the middle of the rim, turn, depth */
+  const ART = /*art*/{ milk: { w: 0.9829, h: 1.7621, ax: 0.5, ay: 0.9343 }, juice: { w: 0.911, h: 1.8603, ax: 0.5, ay: 0.9509 }, tea: { w: 1.2132, h: 1.2936, ax: 0.5, ay: 0.9128 }, coffee: { w: 0.9633, h: 1.4939, ax: 0.5, ay: 0.9526 }, flour: { w: 1.0549, h: 1.3797, ax: 0.4983, ay: 0.9272 }, oil: { w: 0.6194, h: 1.8306, ax: 0.5, ay: 0.9663 }, lemonade: { w: 0.5815, h: 1.6881, ax: 0.5, ay: 0.9657 }, choc: { w: 0.9488, h: 1.3879, ax: 0.5, ay: 0.9633 }, cookies: { w: 1.3256, h: 1.036, ax: 0.5, ay: 0.9051 }, mandarins: { w: 1.4233, h: 1.0012, ax: 0.4505, ay: 0.97 }, pasta: { w: 1.072, h: 1.56, ax: 0.5112, ay: 0.9519 }, basket: { w: 3.755, h: 3.565, ax: 0.4993, ay: 0.9266 }, front: { w: 3.755, h: 1.825, ax: 0.4993, ay: 0.8567 }, 'front-w': { w: 4.36, h: 2.46, ax: 0.5688, ay: 0.8937 }, snow: { w: 17, h: 3.05, ax: 0.5, ay: 0.238 }, wood: { w: 17, h: 2.71, ax: 0.5, ay: 0.1424 }, fir1: { w: 2.5913, h: 0.7952, ax: 0.4675, ay: 0.4915 }, fir2: { w: 2.6053, h: 0.7624, ax: 0.465, ay: 0.5126 } }/*art*/;
+  const SLOT = { pasta: [-1.02, .40, -10, 1], flour: [-.05, .26, -2, 1], juice: [-.46, .36, -5, 3], milk: [.58, .30, 4, 4], oil: [1.22, .40, 10, 2], lemonade: [.08, .20, 1, 2], coffee: [1.08, .50, 13, 5], tea: [-.80, .44, -8, 6], choc: [.46, .50, -5, 7], cookies: [.40, .52, 4, 8], mandarins: [-.20, .33, 0, 9] };
+  const LINE = ['pasta', 'flour', 'mandarins', 'juice', 'tea', 'lemonade', 'cookies', 'choc', 'milk', 'coffee', 'oil']; // from left to right on the garland
+  const SHOP = { korzinka: ['Korzinka', '#E30613', .118], makro: ['Makro', '#0B62B8', .373], baraka: ['Baraka Market', '#F0A000', .627], magnit: ['Magnit', '#0AA39A', .882] }; // name, colour, where its window is in the background
+  const RIM = 1.383, SRC = 'brand/intro/', V = '';
+  const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, lerp = (a, b, k) => a + (b - a) * k, fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // Stage geometry (viewBox 0 0 900 470). Basket rim centre travels from BX0 to BX1 as progress goes 0 → 1.
-  const BX0 = 260, BX1 = 600, RIMY = 292;
-  const bx = p => BX0 + (BX1 - BX0) * p;
-  // Items: drawing, slot relative to rim centre (x, bottom y), size, final rotation. Array order = drawing order (back → front).
-  const ITEMS = [
-    { k: 'oil', a: () => REAL.oil(), x: -96, y: 32, s: 172, r: -6, o: 2 },
-    { k: 'milk', a: () => REAL.milk(), x: -36, y: 30, s: 172, r: 0, o: 0 },
-    { k: 'rice', a: () => REAL.rice(), x: 34, y: 34, s: 160, r: 4, o: 1 },
-    { k: 'bread', a: () => REAL.bread(), x: 104, y: 26, s: 150, r: -14, o: 3 },
-    { k: 'eggs', a: () => REAL.eggs(), x: -106, y: 44, s: 136, r: 0, o: 4 },
-    { k: 'apple', a: () => REAL.apple(), x: -44, y: 44, s: 112, r: -8, o: 5 },
-    { k: 'tomato', a: () => REAL.tomato(), x: 14, y: 46, s: 102, r: 0, o: 6 },
-    { k: 'carrot', a: () => REAL.carrot(), x: 70, y: 40, s: 130, r: 24, o: 7 },
-    { k: 'banana', a: () => REAL.banana(), x: 126, y: 38, s: 122, r: -12, o: 8 }
-  ];
-  const COUNT = ITEMS.length;
-  // Each item: appears (pop) during [d-0.12, d], drops during [d, d+0.17]; d spaced so the last lands at p≈0.97.
-  const drop = o => 0.14 + o * (0.68 / (COUNT - 1));
-  const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
-  const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-  /* ---------------------------------------------------------- realistic product art
-     Original vector drawings (no photos): each fits a 100×100 box and stands on y≈95, like NARX_ART.
-     Shading uses the shared gradients in realDefs(): irCyl (round bodies), irSph (round fruit), irV (top light). */
-  const rnd = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  function realDefs() {
-    const st = (o, c, a) => '<stop offset="' + o + '" stop-color="' + c + '"' + (a != null ? ' stop-opacity="' + a + '"' : '') + '/>';
-    return '<linearGradient id="irCyl" x1="0" x2="1">' + st(0, '#000', .34) + st(.14, '#000', .08) + st(.27, '#fff', .42) + st(.38, '#fff', 0) + st(.76, '#000', .03) + st(1, '#000', .36) + '</linearGradient>' +
-      '<radialGradient id="irSph" cx=".36" cy=".3" r=".8">' + st(0, '#fff', .6) + st(.2, '#fff', 0) + st(.66, '#000', 0) + st(1, '#000', .42) + '</radialGradient>' +
-      '<linearGradient id="irV" x1="0" y1="0" x2="0" y2="1">' + st(0, '#fff', .28) + st(.5, '#fff', 0) + st(1, '#000', .2) + '</linearGradient>' +
-      '<radialGradient id="irGs">' + st(0, '#000', .34) + st(1, '#000', 0) + '</radialGradient>' +
-      '<linearGradient id="irOil" x1="0" y1="0" x2="0" y2="1">' + st(0, '#FCD85E') + st(.5, '#F0AE17') + st(1, '#C77F06') + '</linearGradient>' +
-      '<linearGradient id="irCarrot" x1="0" x2="1">' + st(0, '#C9560A') + st(.35, '#F9973E') + st(.6, '#EE7A1C') + st(1, '#B54C08') + '</linearGradient>' +
-      '<radialGradient id="irApple" cx=".42" cy=".38" r=".7">' + st(0, '#F2563F') + st(.55, '#C61F2A') + st(1, '#8A101D') + '</radialGradient>' +
-      '<radialGradient id="irBlush" cx=".5" cy=".5" r=".5">' + st(0, '#F6C04A', .75) + st(1, '#F6C04A', 0) + '</radialGradient>' +
-      '<radialGradient id="irTom" cx=".4" cy=".36" r=".72">' + st(0, '#FF6E4A') + st(.5, '#E1352A') + st(1, '#A21812') + '</radialGradient>' +
-      '<radialGradient id="irEgg" cx=".38" cy=".3" r=".78">' + st(0, '#FFF6E8') + st(.55, '#F0D3AE') + st(1, '#C99B6A') + '</radialGradient>' +
-      '<radialGradient id="irNon" cx=".5" cy=".46" r=".55">' + st(0, '#F7D58E') + st(.55, '#E4A452') + st(.85, '#C47A30') + st(1, '#9C5A1E') + '</radialGradient>' +
-      '<linearGradient id="irBan" x1="0" y1="0" x2="0" y2="1">' + st(0, '#FCE277') + st(.55, '#F2C431') + st(1, '#C99A12') + '</linearGradient>' +
-      '<linearGradient id="irLeaf" x1="0" y1="0" x2="1" y2="1">' + st(0, '#6CBF4E') + st(1, '#2E7A2C') + '</linearGradient>' +
-      '<clipPath id="irRiceB"><path d="M27 24C26 40 25 70 26 88C26.5 92 29 94.5 33 94.5H67C71 94.5 73.5 92 74 88C75 70 74 40 73 24Z"/></clipPath>' +
-      '<clipPath id="irRiceW"><rect x="34" y="31" width="32" height="31" rx="9"/></clipPath>';
+  /* ---------- language: the site's own once it is there, before that the saved choice or the language of the device ---------- */
+  let lang = '';
+  function language() {
+    if (window.NARX && window.NARX.S) return window.NARX.S.lang; if (lang) return lang; let l = ''; try { l = (JSON.parse(localStorage.getItem('narx.v1') || '{}') || {}).lang || ''; } catch (e) { }
+    l = l || window.NARX_DEVICE_LANG(); return (lang = l === 'uzc' ? 'uz' : /^(en|ru|uz)$/.test(l) ? l : 'en');
   }
-  const gs = rx => '<ellipse cx="50" cy="95" rx="' + rx + '" ry="4.5" fill="url(#irGs)"/>';
-  const REAL = {
-    oil() {
-      const B = 'M45.5 15.5C45.5 22 34 25 34 35V47C34 51 36.2 52.5 36.2 56V86C36.2 91.5 40 95 45.5 95H54.5C60 95 63.8 91.5 63.8 86V56C63.8 52.5 66 51 66 47V35C66 25 54.5 22 54.5 15.5Z';
-      let petals = '';
-      for (let i = 0; i < 12; i++) petals += '<ellipse cx="50" cy="61.2" rx="1.5" ry="3.3" transform="rotate(' + i * 30 + ' 50 65.4)"/>';
-      return gs(22) +
-        '<path d="' + B + '" fill="url(#irOil)"/><path d="M45.5 15.5C45.5 19 44 21 41.2 22.6H58.8C56 21 54.5 19 54.5 15.5Z" fill="#FFF3C6" opacity=".6"/>' +
-        '<path d="M34.6 48.5Q50 51.5 65.4 48.5M35.4 52.8Q50 55.6 64.6 52.8" stroke="#A86C04" stroke-width="1" fill="none" opacity=".45"/>' +
-        '<rect x="36.2" y="58" width="27.6" height="25" fill="#FFFDF6"/><rect x="36.2" y="74.5" width="27.6" height="8.5" fill="#2F7D4A"/>' +
-        '<g fill="#F4BE18">' + petals + '</g><circle cx="50" cy="65.4" r="3" fill="#6B3E12"/><circle cx="49" cy="64.5" r=".9" fill="#9A6127"/>' +
-        '<rect x="41" y="77.4" width="18" height="1.6" rx=".8" fill="#fff" opacity=".9"/><rect x="44" y="80.2" width="12" height="1.1" rx=".5" fill="#fff" opacity=".6"/>' +
-        '<path d="' + B + '" fill="url(#irCyl)"/>' +
-        '<path d="M39.6 29C38.6 35 38.6 43 39.3 49" stroke="#fff" stroke-width="2.2" opacity=".65" stroke-linecap="round" fill="none"/><path d="M40 86V89" stroke="#fff" stroke-width="2" opacity=".45" stroke-linecap="round"/>' +
-        '<rect x="41.5" y="12.2" width="17" height="3.6" rx="1.3" fill="#18573A"/><rect x="42.5" y="3" width="15" height="10" rx="2.4" fill="#1F6E47"/>' +
-        '<path d="M45 4.5v7M47.5 4.5v7M50 4.5v7M52.5 4.5v7M55 4.5v7" stroke="#134B31" stroke-width=".9"/><rect x="42.5" y="3" width="15" height="10" rx="2.4" fill="url(#irCyl)"/>';
-    },
-    milk() {
-      return gs(26) +
-        '<path d="M62 34L74 27V88L62 94Z" fill="#D9E0E8"/><path d="M62 58.5L74 52.5V88L62 94Z" fill="#2763AA"/><path d="M62 63L74 57V61.5L62 67.5Z" fill="#7FB0E3"/>' +
-        '<path d="M62 34L74 27V88L62 94Z" fill="#000" opacity=".1"/>' +
-        '<path d="M62 34L46 21L58 14L74 27Z" fill="#CBD3DC"/><path d="M46 21L58 14V10.6L46 17.6Z" fill="#E8ECF1"/><path d="M46 17.6L58 10.6" stroke="#B9C3CE" stroke-width=".8"/>' +
-        '<path d="M30 34L46 21L62 34Z" fill="#F4F7FA"/><path d="M46 21L62 34" stroke="#C5CED8" stroke-width=".8"/>' +
-        '<rect x="30" y="34" width="32" height="60" fill="#FBFCFD"/>' +
-        '<path d="M30 60C38 56 49 64 62 58.5V94H30Z" fill="#2F74C8"/><path d="M30 64.5C40 59.5 50 67.5 62 62.5V67C50 72 40 64 30 69Z" fill="#8DBBEA"/>' +
-        '<circle cx="46" cy="45.5" r="7.2" fill="#2F74C8"/><path d="M46 40.2c2.8 3.6 4.2 5.6 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-1.6 1.4-3.6 4.2-7.2z" fill="#fff"/>' +
-        '<rect x="36" y="75" width="20" height="2.4" rx="1.2" fill="#fff" opacity=".92"/><rect x="39" y="80" width="14" height="1.6" rx=".8" fill="#fff" opacity=".7"/><rect x="41" y="84" width="10" height="1.4" rx=".7" fill="#fff" opacity=".55"/>' +
-        '<rect x="30" y="34" width="32" height="60" fill="url(#irV)"/><path d="M62 34V94" stroke="#BCC6D1" stroke-width=".8"/>' +
-        '<rect x="32.3" y="37" width="2.2" height="20" rx="1.1" fill="#fff" opacity=".8"/><rect x="32.3" y="70" width="2" height="18" rx="1" fill="#fff" opacity=".3"/>';
-    },
-    rice() {
-      const r = rnd(5); let grains = '';
-      for (let i = 0; i < 70; i++) {
-        const x = 33 + r() * 34, y = 30 + r() * 33, a = (r() * 180).toFixed(0);
-        grains += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.25" ry="2.7" transform="rotate(' + a + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
-      }
-      let crimp = ''; for (let x = 28; x < 73; x += 2.2) crimp += 'M' + x.toFixed(1) + ' 15.5V22.5';
-      return gs(28) +
-        '<g clip-path="url(#irRiceB)"><rect x="20" y="20" width="60" height="80" fill="#F4EEE1"/>' +
-        '<rect x="34" y="31" width="32" height="31" rx="9" fill="#EDE3CE"/><g clip-path="url(#irRiceW)" fill="#FFFDF7" stroke="#D8CCB0" stroke-width=".35">' + grains + '</g>' +
-        '<rect x="34" y="31" width="32" height="31" rx="9" fill="none" stroke="#D9CDB4" stroke-width="1.2"/>' +
-        '<path d="M20 68Q50 64 80 68V86Q50 82 20 86Z" fill="#C8322E"/><path d="M20 68Q50 64 80 68V70Q50 66 20 70Z" fill="#E6B54A"/>' +
-        '<ellipse cx="50" cy="76.5" rx="11" ry="5.2" fill="#fff"/><g fill="#E6B54A"><ellipse cx="46" cy="76.5" rx="1.1" ry="2.4" transform="rotate(-25 46 76.5)"/><ellipse cx="50" cy="75.8" rx="1.1" ry="2.4"/><ellipse cx="54" cy="76.5" rx="1.1" ry="2.4" transform="rotate(25 54 76.5)"/></g>' +
-        '<rect x="20" y="20" width="60" height="80" fill="url(#irCyl)" opacity=".85"/>' +
-        '<path d="M31 30C30 44 30 58 31 66" stroke="#fff" stroke-width="2.4" opacity=".55" fill="none" stroke-linecap="round"/><path d="M66 27C64 36 67 44 65 52" stroke="#000" stroke-width="1" opacity=".08" fill="none"/></g>' +
-        '<path d="M26.5 14.5H73.5V24C60 25.4 40 25.4 26.5 24Z" fill="#E7DCC6"/><path d="' + crimp + '" stroke="#C8B994" stroke-width=".7"/>' +
-        '<path d="M26.5 14.5H73.5V24C60 25.4 40 25.4 26.5 24Z" fill="url(#irCyl)" opacity=".7"/>';
-    },
-    bread() {
-      const r = rnd(9); let seeds = '', dots = '';
-      for (let i = 0; i < 46; i++) {
-        const a = r() * Math.PI * 2, k = .64 + r() * .3, x = 50 + Math.cos(a) * 42 * k, y = 69 + Math.sin(a) * 18.5 * k;
-        seeds += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="1.25" ry=".7" transform="rotate(' + (a * 57 + 90).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + (i % 3 ? '#FFF6DE' : '#2A1E14') + '"/>';
-      }
-      for (const [rx, n] of [[0, 1], [6.5, 8], [13, 14], [19, 20]]) for (let i = 0; i < n; i++) {
-        const a = i / n * Math.PI * 2; dots += '<circle cx="' + (50 + Math.cos(a) * rx).toFixed(1) + '" cy="' + (69 + Math.sin(a) * rx * .42).toFixed(1) + '" r=".95"/>';
-      }
-      return gs(42) +
-        '<ellipse cx="50" cy="75" rx="44" ry="19" fill="#87491A"/><ellipse cx="50" cy="73" rx="44" ry="19" fill="#A9632A"/>' +
-        '<ellipse cx="50" cy="69" rx="44" ry="19.5" fill="url(#irNon)"/>' +
-        '<g fill="#8E4F1B" opacity=".28"><ellipse cx="22" cy="66" rx="5" ry="2.4"/><ellipse cx="74" cy="77" rx="6" ry="2.6"/><ellipse cx="66" cy="58" rx="4" ry="1.8"/><ellipse cx="30" cy="79" rx="5" ry="2"/></g>' +
-        '<ellipse cx="50" cy="69" rx="23.5" ry="10.2" fill="#F1D29A"/><ellipse cx="50" cy="69.6" rx="23.5" ry="10.2" fill="none" stroke="#C98C42" stroke-width="1.6" opacity=".7"/>' +
-        '<g fill="#B97A35" opacity=".85">' + dots + '</g>' + seeds +
-        '<path d="M12 64C18 55 32 51 50 50.5" stroke="#fff" stroke-width="2.6" opacity=".38" fill="none" stroke-linecap="round"/>';
-    },
-    eggs() {
-      const egg = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0-16C7-16 12-6 12 3C12 11 6.6 16 0 16S-12 11-12 3C-12-6-7-16 0-16Z" fill="url(#irEgg)"/>' +
-        '<ellipse cx="-4.5" cy="-7" rx="2.4" ry="4.2" fill="#fff" opacity=".7" transform="rotate(18 -4.5 -7)"/></g>';
-      let cups = '';
-      for (const x of [22, 40, 60, 78]) cups += '<path d="M' + (x - 9) + ' 66Q' + x + ' 80 ' + (x + 9) + ' 66" fill="#BBB09B"/>';
-      return gs(40) + egg(31, 54, 1) + egg(69, 54, .98) + egg(50, 49, 1.05) +
-        '<path d="M10 62H90L84 91C83.5 93.5 82 95 79.5 95H20.5C18 95 16.5 93.5 16 91Z" fill="#CFC6B4"/>' +
-        '<path d="M8 60.5Q14 57 20 60.5T32 60.5T44 60.5T56 60.5T68 60.5T80 60.5T92 60.5V66H8Z" fill="#DDD5C5"/>' + cups +
-        '<g fill="#B6AB95"><ellipse cx="31" cy="82" rx="5" ry="6"/><ellipse cx="50" cy="82" rx="5" ry="6"/><ellipse cx="69" cy="82" rx="5" ry="6"/></g>' +
-        '<path d="M10 62H90L84 91C83.5 93.5 82 95 79.5 95H20.5C18 95 16.5 93.5 16 91Z" fill="url(#irV)"/>';
-    },
-    apple() {
-      const B = 'M50 38c-6-5-24-5-26 14-2 16 10 33 19 33 3 0 5-2 7-2s4 2 7 2c9 0 21-17 19-33-2-19-20-19-26-14z';
-      return gs(24) + '<g transform="translate(0 9)"><path d="' + B + '" fill="url(#irApple)"/>' +
-        '<ellipse cx="62" cy="48" rx="12" ry="10" fill="url(#irBlush)"/>' +
-        '<path d="M40 46C37 56 38 68 43 78M58 45C62 55 62 68 58 78M48 42C47 54 48 68 50 80" stroke="#F79A5A" stroke-width=".8" opacity=".35" fill="none"/>' +
-        '<path d="' + B + '" fill="url(#irSph)"/><ellipse cx="50" cy="39.5" rx="6" ry="2.4" fill="#6E0C16" opacity=".55"/>' +
-        '<path d="M50 39c-1-6 1-11 4-14" stroke="#5B3A1E" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
-        '<path d="M54 30c4-8 13-9 18-5-4 7-12 9-18 5z" fill="url(#irLeaf)"/><path d="M55 29.5C60 27.5 65 26.5 70 26" stroke="#2A6A27" stroke-width=".8" fill="none"/>' +
-        '<ellipse cx="36" cy="52" rx="3.2" ry="7" fill="#fff" opacity=".55" transform="rotate(14 36 52)"/></g>';
-    },
-    tomato() {
-      const B = 'M50 41C65 38.5 81 47 81 64C81 82 67 92 50 92C33 92 19 82 19 64C19 47 35 38.5 50 41Z';
-      // sepals: five narrow pointed leaves around the stem, seen slightly from above
-      let sep = '';
-      for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + .35 + i * 2 * Math.PI / 5, L = 15 + (i % 2) * 3, cx = 50, cy = 43;
-        const tx = cx + Math.cos(a) * L, ty = cy + Math.sin(a) * L * .5 + 1.5, mx = cx + Math.cos(a) * L * .5, my = cy + Math.sin(a) * L * .25;
-        const px = -Math.sin(a) * 3.2, py = Math.cos(a) * 3.2 * .5;
-        sep += '<path d="M' + cx + ' ' + cy + 'Q' + (mx + px).toFixed(1) + ' ' + (my + py).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + 'Q' + (mx - px).toFixed(1) + ' ' + (my - py).toFixed(1) + ' ' + cx + ' ' + cy + 'Z"/>';
-      }
-      return gs(30) + '<path d="' + B + '" fill="url(#irTom)"/>' +
-        '<path d="M50 44C46 56 46 78 50 91M38 46C31 58 31 78 38 89M62 46C69 58 69 78 62 89" stroke="#9C1610" stroke-width="1" opacity=".3" fill="none"/>' +
-        '<path d="' + B + '" fill="url(#irSph)"/>' +
-        '<g fill="url(#irLeaf)" stroke="#2A6A27" stroke-width=".5">' + sep + '</g><ellipse cx="50" cy="43" rx="3.2" ry="1.8" fill="#3B7D2E"/><path d="M50 43.5V36.5Q50 34.5 52 33.8" stroke="#3B7D2E" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="35" cy="56" rx="4" ry="7.5" fill="#fff" opacity=".6" transform="rotate(24 35 56)"/><circle cx="40" cy="50" r="1.6" fill="#fff" opacity=".8"/>';
-    },
-    carrot() {
-      const B = 'M37 33C43 31 57 31 63 33C62 50 56.5 73 51.2 93C50.8 94.6 49.2 94.6 48.8 93C43.5 73 38 50 37 33Z';
-      const r = rnd(3); let fr = '';
-      for (const [ex, ey, w] of [[30, 4, 1], [40, 1, 1], [50, 0, 1.1], [60, 2, 1], [70, 6, .9], [36, 12, .8], [64, 13, .8]]) {
-        const cx = 50 + (ex - 50) * .4, cy = 22;
-        fr += '<path d="M50 33Q' + cx + ' ' + cy + ' ' + ex + ' ' + ey + '" stroke="#3F8F38" stroke-width="' + (1.5 * w).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
-        for (let k = 1; k < 6; k++) {
-          const u = k / 6, x = (1 - u) * (1 - u) * 50 + 2 * (1 - u) * u * cx + u * u * ex, y = (1 - u) * (1 - u) * 33 + 2 * (1 - u) * u * cy + u * u * ey;
-          for (const s of [-1, 1]) fr += '<ellipse cx="' + (x + s * 2.4).toFixed(1) + '" cy="' + (y + .6).toFixed(1) + '" rx="2.6" ry="1.1" transform="rotate(' + (s * 35 + (ex - 50)).toFixed(0) + ' ' + (x + s * 2.4).toFixed(1) + ' ' + (y + .6).toFixed(1) + ')" fill="' + (r() < .5 ? '#56AD44' : '#3E8E36') + '"/>';
-        }
-      }
-      let ridges = ''; for (const [y, w] of [[42, 9], [50, 8], [58, 7], [66, 5.5], [74, 4.2], [82, 3]]) ridges += 'M' + (50 - w - (r() * 2)).toFixed(1) + ' ' + y + 'q' + w + ' 2 ' + (w * 1.3).toFixed(1) + ' -.4';
-      return gs(16) + fr + '<path d="' + B + '" fill="url(#irCarrot)"/><path d="' + ridges + '" stroke="#A9480A" stroke-width="1" fill="none" opacity=".55" stroke-linecap="round"/>' +
-        '<path d="M44 46L40 47M57 60l3 1M46 70l-3 1" stroke="#C9670F" stroke-width=".7" opacity=".6"/>' +
-        '<ellipse cx="50" cy="33" rx="13" ry="2.6" fill="#8A6B2C" opacity=".85"/><path d="M42 38C43 52 45 62 47 72" stroke="#fff" stroke-width="1.8" opacity=".45" fill="none" stroke-linecap="round"/>';
-    },
-    banana() {
-      const one = (dx, dy, rot, sh) => '<g transform="translate(' + dx + ' ' + dy + ') rotate(' + rot + ' 18 46)">' +
-        '<path d="M16 44C20 70 50 84 82 72L86.5 70.5L87.5 74C55 94 14 82 10 48Z" fill="url(#irBan)"/>' +
-        '<path d="M13 47C17 74 50 88 86 73" stroke="#B48710" stroke-width="1" opacity=".55" fill="none"/>' +
-        '<path d="M18 50C24 68 46 78 74 72" stroke="#FFF6C8" stroke-width="1.6" opacity="' + (sh * .6).toFixed(2) + '" fill="none" stroke-linecap="round"/>' +
-        '<path d="M86.5 70.5L89 69.4L90 73.2L87.5 74Z" fill="#4A3618"/></g>';
-      return gs(36) + one(0, 6, 8, .55) + one(0, -2, 0, .6) + one(0, -9, -8, .7) +
-        '<path d="M9.5 34C11 31.5 15.5 31.5 17 34.5L18 47C15 49 12 49 10.5 47Z" fill="#9C8A34"/><path d="M11.5 35.5L12.5 46" stroke="#6B5D1E" stroke-width=".8"/><path d="M8.5 31.2C10 28.6 15.8 28.6 17.6 31.4L17 34.5C15.5 32.6 11 32.6 9.5 34Z" fill="#5A4A16"/>';
+  const t = (k, v) => { const e = T[k], i = { en: 0, ru: 1, uz: 2 }[language()] || 0; let s = e ? e[i] || e[0] : k; if (v) s = s.replace(/\{(\w+)\}/g, (m, x) => (v[x] != null ? v[x] : m)); return s; };
+  const plural = (n, forms) => { const f = forms.split('|'), a = n % 100, b = a % 10; return f.length < 3 ? f[n === 1 ? 0 : f.length - 1] : a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2]; };
+  const day = iso => { const [y, m, d] = iso.split('-').map(Number); return d + '\u00a0' + t('intro.mon').split('|')[m - 1] + '\u00a0' + y; };
+
+  /* ---------- the goods: the first eight whose prices are valid today; fewer than six – the goods hang without prices ---------- */
+  function pick() {
+    const now = new Date(), iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const age = (Date.parse(iso) - Date.parse(DATA.day || iso)) / 864e5, good = [], seen = {};
+    for (const g of DATA.goods) if (!seen[g.m] && ART[g.m] && age <= 14 && (!g.u || g.u >= iso) && g.x > g.p) { seen[g.m] = 1; good.push(g); }
+    const money = good.length >= 6, list = money ? good.slice(0, 8) : ['mandarins', 'milk', 'tea', 'coffee', 'juice', 'choc', 'lemonade', 'pasta'].filter(m => ART[m]).map(m => ({ m }));
+    return { money, list: list.sort((a, b) => LINE.indexOf(a.m) - LINE.indexOf(b.m)) };
+  }
+
+  function build() {
+    if (D.getElementById('intro')) return;
+    const winter = R.classList.contains('winter'), { money, list } = pick(), G = list.map(g => Object.assign({ st: 0, art: ART[g.m], slot: SLOT[g.m] }, g)), n = G.length;
+    const el = D.createElement('div'); el.id = 'intro'; el.tabIndex = -1; el.className = money ? 'money' : 'plain';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'inT'); el.setAttribute('aria-describedby', 'inK');
+    const pic = (name, cls, extra) => '<img src="' + SRC + name + '.webp" alt="" draggable="false" decoding="async"' + (cls ? ' class="' + cls + '"' : '') + (extra || '') + '>';
+    const B = window.NARX_BRAND, ny = winter ? daysLeft() : 0;
+    el.innerHTML = '<div class="in-sky">' + pic('bg', 'in-bg') + '</div><div class="in-veil"></div>' + pic(winter ? 'snow' : 'wood', 'in-ground') +
+      '<div class="in-stage" aria-hidden="true"><div class="in-shadow"></div><div class="in-rig">' + pic('basket', '', ' fetchpriority="high"') + '<div class="in-in"></div>' + pic(winter ? 'front-w' : 'front', '', ' fetchpriority="high" style="z-index:30"') + '</div>' +
+      (winter ? '<canvas class="in-snow"></canvas>' : '') + '<div class="in-goods">' + G.map(g => '<div class="in-g"><div class="in-dr"><div class="in-sw"><i class="in-str"></i>' + pic(g.m) + (money ? '<b class="in-tag">' + fmt(g.p) + '</b>' : '') + '</div></div></div>').join('') + '</div>' +
+      (money ? '<div class="in-off"><div><i></i><i></i><p class="in-diff"></p></div></div>' : '') + '<div class="in-gar"></div></div><div class="in-foot"></div>' +
+      '<div class="in-top"><span class="in-logo"><svg viewBox="0 0 252 64" role="img" aria-label="NARX">' + B.symbol({ fg: '#F7F5EF', cutColor: '#0F3D2E' }) + '<g transform="translate(76 12) scale(1.1)">' + B.wordmark('#F7F5EF') + '</g></svg></span>' +
+      '<div><div class="in-lang" role="group">' + ['en', 'ru', 'uz'].map(l => '<button type="button" data-il="' + l + '">' + l.toUpperCase() + '</button>').join('') + '</div><button type="button" class="in-skip" id="inSkip"></button></div></div>' +
+      '<div class="in-say"><h1 class="in-h" id="inT"></h1><div class="in-sum" aria-hidden="true"><p class="in-last"></p><p class="in-num"></p></div></div>' +
+      '<div class="in-pull"><div class="in-slider" id="inTrack"><div class="in-fill"></div><span class="in-label"><span></span></span><button type="button" class="in-handle" id="inHandle" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-describedby="inK"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
+      '<p class="in-src"></p></div><p class="sr" id="inK" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p><p class="sr" id="inLive" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>';
+    R.classList.add('intro-on'); D.body.classList.add('intro-on'); D.body.appendChild(el); O.active = true;
+    const $ = s => el.querySelector(s), rig = $('.in-rig'), back = rig.children[0], inn = rig.children[1], front = rig.children[2], shadow = $('.in-shadow'), gar = $('.in-gar'), bg = $('.in-bg'), ground = $('.in-ground'), track = $('#inTrack'), handle = $('#inHandle'), fill = $('.in-fill'), say = $('.in-say'), last = $('.in-last'), num = $('.in-num');
+    Array.from(el.querySelectorAll('.in-g')).forEach((e, i) => { const g = G[i]; g.el = e; g.sw = e.querySelector('.in-sw'); g.img = e.querySelector('img'); g.str = e.querySelector('.in-str'); g.tag = e.querySelector('.in-tag'); });
+    const page = ['header.top', '#app', 'footer.site', '.tabbar', '.demo-strip', '.as-root'], still = v => page.forEach(s => { const x = D.querySelector(s); if (x) { if (v) x.setAttribute('inert', ''); else x.removeAttribute('inert'); } });
+    O.still = still; still(true); if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => { if (O.active) still(true); });
+
+    /* ---------- words ---------- */
+    const cols = []; for (let i = 0; i < 7; i++) { const d = D.createElement('span'); d.className = 'in-d no' + (i === 3 ? ' sp' : ''); if (i !== 3) d.innerHTML = '<span>' + '0123456789'.split('').map(x => '<i>' + x + '</i>').join('') + '</span>'; num.appendChild(d); cols.push(d); }
+    const cur = D.createElement('small'); num.appendChild(cur);
+    const digits = v => { const s = String(v).padStart(6, ' '); cols.forEach((c, i) => { if (i === 3) { c.classList.toggle('no', v < 1000); return; } const x = s[i > 3 ? i - 1 : i]; c.classList.toggle('no', x === ' ' && i < 6); c.firstChild.style.transform = 'translateY(' + -(x === ' ' ? 0 : +x) + 'em)'; c.firstChild.style.transitionDelay = (6 - i) * 24 + 'ms'; }); };
+    const line = html => { const a = last.lastElementChild; if (a) { a.classList.add('go'); setTimeout(() => a.remove(), 300); } const s = D.createElement('span'); s.className = 'come'; s.innerHTML = html; last.appendChild(s); const k = s.clientWidth / s.scrollWidth; if (k < 1) s.style.fontSize = Math.max(11.5, parseFloat(getComputedStyle(s).fontSize) * k * .985) + 'px'; s.classList.remove('come'); };
+    const goodLine = g => (money ? '<i style="--c:' + SHOP[g.c][1] + '"></i><b>' + SHOP[g.c][0] + '</b>&ensp;' + esc(g.n[language()]) : t('intro.count', { n: G.filter(x => x.st).length, m: n }));
+    let sum = 0, top = 0, said = null; const full = G.reduce((a, g) => a + (g.p || 0), 0), most = G.reduce((a, g) => a + (g.x || 0), 0);
+    function words() {
+      const l = language(); el.lang = l === 'uz' ? 'uz-Latn' : l; $('#inT').textContent = t('intro.title'); $('#inSkip').textContent = t('intro.skip'); $('#inK').textContent = t('intro.kbd'); $('.in-lang').setAttribute('aria-label', t('intro.lang'));
+      const lb = $('.in-label'); lb.firstElementChild.textContent = t(done ? 'intro.full' : 'intro.swipe'); lb.dataset.t = done ? '' : t('intro.swipe'); handle.setAttribute('aria-label', t('intro.handle')); cur.textContent = money ? t('intro.cur') : '';
+      $('.in-src').textContent = money ? t('intro.src', { d: day(DATA.day) }) : ''; el.querySelectorAll('[data-il]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.il === l)));
+      const ball = $('.in-ball'); if (ball) ball.querySelector('small').textContent = plural(ny, t('intro.days')); const df = $('.in-diff'); if (df) { const q = t('intro.diff', { d: fmt(most - full) }).split('|'); df.innerHTML = '<small>' + q[0] + '</small><b>' + q[1] + '</b>'; }
+      if (said) line(said()); fitTitle();
     }
-  };
-  // New Year greeting: days left to 1 January in December, a happy-new-year wish in January (local date)
-  N.nyCount = function (now) {
-    const d = now || new Date(), y = d.getFullYear(), m = d.getMonth();
-    if (m === 0 && d.getDate() <= 20) return { y };
-    if (m !== 11) return null;
-    const n = Math.round((new Date(y + 1, 0, 1) - new Date(y, m, d.getDate())) / 864e5), f = N.t('win.dayForms').split('|'), k = n % 10, h = n % 100;
-    return { n, w: f.length < 3 ? (f[n === 1 ? 0 : f.length - 1]) : (k === 1 && h !== 11 ? f[0] : k >= 2 && k <= 4 && (h < 12 || h > 14) ? f[1] : f[2]) };
-  };
-  N.nyGreet = function (now) {
-    const c = N.nyCount(now); if (!c) return '';
-    return c.y ? N.t('win.nyHappy', { y: c.y }) : c.n <= 1 ? N.t('win.nyTomorrow') : N.t('win.nyDays', c);
-  };
-  // festive dressing for the basket (shown only in the winter season, see .w-only in winter.css)
-  function bow() {
-    return '<g class="w-only" transform="translate(-150 -8) rotate(-12)">' +
-      '<path d="M-2 2L-14 30L-7 25L-3 32Z" fill="#A61E2B"/><path d="M2 2L12 31L5 26L1 33Z" fill="#B8232F"/>' +
-      '<path d="M0 0C-8-16-31-17-29-1C-27 11-9 7 0 0Z" fill="#D63440"/><path d="M0 0C8-16 31-17 29-1C27 11 9 7 0 0Z" fill="#C92A36"/>' +
-      '<path d="M-4-2C-10-10-22-12-23-3" fill="none" stroke="#F27C84" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>' +
-      '<path d="M4-2C10-10 22-12 23-3" fill="none" stroke="#E8626C" stroke-width="2" stroke-linecap="round" opacity=".55"/>' +
-      '<ellipse cx="0" cy="1" rx="6.5" ry="7" fill="#B8232F"/><ellipse cx="-1.5" cy="-1" rx="2.4" ry="2" fill="#F48A92" opacity=".7"/></g>';
-  }
-  function sprig() {
-    let needles = '';
-    const tw = [[0, 0, 62, -22], [16, -6, 36, -40], [34, -12, 58, -2]];
-    for (const [x0, y0, x1, y1] of tw) for (let i = 0; i <= 12; i++) {
-      const u = i / 12, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, a = Math.atan2(y1 - y0, x1 - x0), l = 11 * (1 - u * .45);
-      for (const sd of [-1, 1]) { const b = a + sd * .9; needles += '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l' + (Math.cos(b) * l).toFixed(1) + ' ' + (Math.sin(b) * l).toFixed(1) + '" stroke="' + (sd < 0 ? '#2E7352' : '#1D553B') + '"/>'; }
+
+    /* ---------- the scene for this window ---------- */
+    let flakes = null, hush = null, W = 0, H = 0, P = false, u = 90, yB = 0, x0 = 0, x1 = 0, pan = 0, gpan = 0, gx = 0, yG = 0, sag = 0;
+    const wire = x => { const k = clamp(x / W); return yG + sag * 4 * k * (1 - k); };
+    function put(img, a, z) { img.style.width = a.w * z + 'px'; img.style.height = a.h * z + 'px'; img.style.left = -a.ax * a.w * z + 'px'; img.style.top = -a.ay * a.h * z + 'px'; }
+    function fitTitle() {
+      const h = $('.in-h'), low = H < 480 && !P, zone = P ? yG - (H < 600 ? 50 : 62) : yG - (low ? 64 : 74), two = P ? 2 : 1; let s = P ? Math.min(W * .118, zone / 2.15) : Math.min(W * .062, zone * (low ? .72 : .62), 88); el.style.setProperty('--h', s + 'px');
+      const w = D.createRange(); w.selectNodeContents(h); for (let i = 0; i < 6; i++) { const r = w.getBoundingClientRect(); if (r.width <= W * .94 && h.offsetHeight <= s * two * 1.02 + 2) break; s *= .93; el.style.setProperty('--h', s + 'px'); }
+      const nsz = Math.min(P ? W * .252 : W * .13, zone * (P ? .66 : .74), 150); el.style.setProperty('--n', nsz + 'px');
+      const top = P ? (H < 600 ? 46 : 58) : low ? 54 : 66; say.style.top = top + 'px'; say.style.height = zone + 'px'; const half = Math.max(h.offsetWidth, nsz * 3.4) / 2; hush = P ? [0, 0, W, top + zone - 14] : [W / 2 - half, top, W / 2 + half, top + zone - 20]; if (flakes) flakes.say({ hush });
     }
-    const ball = (x, y, r, c, c2) => '<g transform="translate(' + x + ' ' + y + ')"><rect x="-3.5" y="' + (-r - 4) + '" width="7" height="5" rx="1.5" fill="#D9B45A"/>' +
-      '<circle r="' + r + '" fill="' + c + '"/><circle r="' + r + '" fill="url(#inBallSh)"/><ellipse cx="' + (-r * .38) + '" cy="' + (-r * .4) + '" rx="' + (r * .3) + '" ry="' + (r * .2) + '" fill="#fff" opacity=".7" transform="rotate(-30 ' + (-r * .38) + ' ' + (-r * .4) + ')"/>' +
-      '<path d="M' + (-r * .9) + ' 0Q0 ' + (r * .35) + ' ' + (r * .9) + ' 0" fill="none" stroke="' + c2 + '" stroke-width="2" opacity=".75"/></g>';
-    return '<g class="w-only" transform="translate(92 -6)"><g fill="none" stroke-width="1.6" stroke-linecap="round">' + needles + '</g>' +
-      '<path d="M0 0L62 -22M16 -6L36 -40M34 -12L58 -2" stroke="#5A3D27" stroke-width="2" fill="none" stroke-linecap="round"/>' +
-      ball(22, 10, 11, '#D63440', '#F7D27A') + ball(48, 6, 9, '#E9B949', '#FFF3C8') + '<circle cx="36" cy="18" r="3.6" fill="#C62A36"/><circle cx="41" cy="20" r="3.2" fill="#D63440"/></g>';
-  }
-  function basketBack() {
-    return '<path d="M-150 4C-150-170 150-170 150 4" fill="none" stroke="#B98F52" stroke-width="16" stroke-linecap="round"/>' +
-      '<path d="M-150 4C-150-170 150-170 150 4" fill="none" stroke="#E2C48B" stroke-width="7" stroke-linecap="round"/>' +
-      '<ellipse cx="0" cy="0" rx="172" ry="30" fill="#6E4C28"/><ellipse cx="0" cy="4" rx="160" ry="22" fill="#5C3E1F"/>' +
-      '<path d="M-172 0A172 30 0 0 1 172 0" fill="none" stroke="#CFAE74" stroke-width="12"/>';
-  }
-  function basketFront(festive) {
-    const body = 'M-172 0A172 30 0 0 0 172 0L136 168Q132 182 116 182H-116Q-132 182-136 168Z';
-    let weave = '';
-    for (let y = 46; y < 182; y += 34) weave += '<path d="M-190 ' + y + ' Q0 ' + (y + 22) + ' 190 ' + y + '" stroke="#B98F52" stroke-width="5" fill="none" opacity=".75"/>';
-    for (let x = -150; x <= 150; x += 30) weave += '<path d="M' + x + ' 20 L' + (x * 0.8) + ' 190" stroke="#C99F60" stroke-width="3" opacity=".55"/>';
-    return '<defs><clipPath id="ibClip"><path d="' + body + '"/></clipPath></defs>' +
-      '<path d="' + body + '" fill="#D8B477"/><g clip-path="url(#ibClip)">' + weave + '<path d="M-180 120 Q0 200 180 120 V200 H-180Z" fill="#000" opacity=".08"/></g>' +
-      '<path d="M-172 0A172 30 0 0 0 172 0" fill="none" stroke="#EBCB90" stroke-width="15" stroke-linecap="round"/>' +
-      '<path d="M-150 9A160 24 0 0 0 150 9" fill="none" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>' +
-      '<rect x="-62" y="68" width="124" height="42" rx="13" fill="#0F3D2E"/><g transform="translate(-55 72) scale(.53)">' + window.NARX_BRAND.symbol({ fg: '#F7F5EF', cutColor: '#0F3D2E' }) + '</g>' +
-      '<g transform="translate(-16 80.5) scale(.44)">' + window.NARX_BRAND.wordmark('#F7F5EF') + '</g>' + (festive === false ? '' : bow() + sprig());
-  }
-
-  // the same basket, standing empty on the Smart Basket page
-  N.basketArt = () => '<svg class="bk-art" viewBox="-200 -140 400 334" aria-hidden="true" focusable="false"><ellipse cx="0" cy="186" rx="150" ry="8" fill="#000" opacity=".14"/>' + basketBack() + basketFront(false) + '</svg>';
-
-  N.intro = function () {
-    if (document.getElementById('intro')) return;
-    const t = N.t;
-    const el = document.createElement('div');
-    el.id = 'intro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'introT');
-    el.innerHTML =
-      '<div class="in-top"><span class="in-logo">' + N.logo(28, 'dark') + '</span><div class="row" style="gap:8px">' +
-      '<div class="seg in-lang" role="group" aria-label="' + t('hdr.lang') + '">' + ['en', 'ru', 'uz'].map(l => '<button type="button" data-il="' + l + '" aria-pressed="' + (N.S.lang === l) + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
-      '<button type="button" class="in-skip" id="inSkip">' + t('intro.skip') + '</button></div></div>' +
-      '<div class="in-lights w-only" aria-hidden="true"></div>' +
-      '<div class="in-main"><p class="in-ny w-only" id="inNy">' + N.esc(N.nyGreet()) + '</p><h1 id="introT" class="in-h">' + t('intro.title') + '</h1>' +
-      '<svg class="in-stage" viewBox="0 0 900 470" aria-hidden="true">' +
-      '<ellipse class="in-shadow" cx="' + BX0 + '" cy="' + (RIMY + 186) + '" rx="190" ry="14" fill="#000" opacity=".18"/>' +
-      '<g class="in-back" transform="translate(' + BX0 + ' ' + RIMY + ')">' + basketBack() + '</g>' +
-      '<defs><radialGradient id="inBallSh" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>' + realDefs() + '</defs>' +
-      '<g class="in-items">' + ITEMS.map((it, i) => '<g class="in-it" data-i="' + i + '" opacity="0"><g>' + it.a() + '</g></g>').join('') + '</g>' +
-      '<g class="in-front" transform="translate(' + BX0 + ' ' + RIMY + ')">' + basketFront() + '</g>' +
-      '<g class="in-fx"></g></svg>' +
-      '<p class="in-count" id="inCount">' + t('intro.empty') + '</p>' +
-      '<div class="in-slider" id="inTrack"><div class="in-fill" id="inFill"></div><span class="in-label" id="inLabel">' + t('intro.swipe') + '</span>' +
-      '<button type="button" class="in-handle" id="inHandle" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="' + t('intro.swipe') + '" aria-describedby="inKbd">' +
-      '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
-      '<p class="in-kbd" id="inKbd">' + t('intro.kbd') + '</p>' +
-      '<button type="button" class="btn lime in-start" id="inStart">' + t('intro.start') + '</button>' +
-      '<p class="sr" aria-live="polite" id="inLive"></p></div>';
-    document.body.appendChild(el);
-    document.body.classList.add('intro-on');
-    ['header.top', '#app', 'footer.site', '.tabbar', '.demo-strip'].forEach(s => { const x = document.querySelector(s); if (x) x.setAttribute('inert', ''); });
-
-    const stage = el.querySelector('.in-stage'), back = el.querySelector('.in-back'), front = el.querySelector('.in-front'), shadow = el.querySelector('.in-shadow');
-    const its = Array.from(el.querySelectorAll('.in-it')), fx = el.querySelector('.in-fx');
-    // Performance: the detailed drawings (hundreds of shapes, gradients) are turned into bitmaps once, so that moving
-    // them while the basket fills costs a few image draws per frame instead of re-drawing every shape.
-    // Until a bitmap is ready (or if the browser refuses), the vector drawing stays in place — it looks the same.
-    const IV = [-12, -12, 124, 124], BV = [-205, -150, 410, 200], FV = [-205, -60, 410, 265];
-    let L = null, CT = null;   // HTML layers once the bitmaps are ready; cached stage → screen mapping (reset on resize)
-    (function bake() {
-      const defs = '<radialGradient id="inBallSh" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>' + realDefs();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const raster = (markup, vb, w, h) => new Promise(res => {
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.join(' ') + '" width="' + w + '" height="' + h + '"><defs>' + defs + '</defs>' + markup + '</svg>';
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-            cv.getContext('2d').drawImage(img, 0, 0, w, h);
-            cv.toBlob(b => res(b ? URL.createObjectURL(b) : null), 'image/png');
-          } catch (e) { res(null); }
-        };
-        img.onerror = () => res(null);
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    function layout() {
+      W = el.clientWidth; H = el.clientHeight; P = W < 700 || W / H < .82; const low = H < 480;
+      u = P ? Math.min(W / 7, H / 13.4) : Math.min(W / 13, H / 9.6); u = Math.max(30, Math.min(128, u));
+      const pull = $('.in-pull'), foot = H - pull.offsetTop; yB = pull.offsetTop - (low ? 6 : P ? 16 : 28);
+      yG = P ? Math.max(low ? 90 : 184, H * .262) : Math.max(low ? 114 : 150, H * .255); sag = (P ? .5 : .52) * u;
+      const side = 2.02 * u + (P ? 8 : 0), reach = P ? W : Math.min(W, u * 13.6); x0 = W / 2 - reach / 2 + side; x1 = W / 2 + reach / 2 - side * (P ? .98 : 1);
+      $('.in-foot').style.height = foot + u * .7 + 'px';
+      // background: the pavement of the shops lies on the edge of the snow; on a phone the street moves past while the basket is pulled
+      const gu = Math.max(u, W * 1.1 / 17), edge = yB - .56 * gu, bw = Math.max(P ? W * 2.5 : W * 1.1, (edge - yG * .72) / .62 / .8), bh = bw * .55;
+      bg.style.width = bw + 'px'; bg.style.height = bh + 'px'; bg.style.top = edge - bw * .435 + 'px'; pan = Math.min(bw - W, P ? W * 1.45 : W * .1); bg.style.left = -(bw - W - pan) / 2 + 'px';
+      const gA = ART[winter ? 'snow' : 'wood']; ground.style.width = gA.w * gu + 'px'; ground.style.height = gA.h * gu + 'px'; ground.style.top = yB - gA.ay * gA.h * gu + 'px'; gpan = Math.min((gA.w * gu - W) * .7, W * .22); gx = -(gA.w * gu - W - gpan) / 2; ground.style.left = gx + 'px';
+      put(back, ART.basket, u); put(front, ART[winter ? 'front-w' : 'front'], u); shadow.style.width = 3.5 * u + 'px'; shadow.style.height = .62 * u + 'px'; shadow.style.left = -1.75 * u + 'px'; shadow.style.top = -.36 * u + 'px';
+      // goods: evenly along the garland, long and short threads in turn (on a phone they make two rows)
+      const span = P ? W - Math.max(64, u * 1.28) : reach - u * 2.1, TH = P ? [.18, 1.86, .30, 1.74, .16, 1.92, .26, 1.80] : [.40, 1.10, .28, 1.24, .46, 1.16, .30, 1.02], tag = P ? Math.max(13, u * .3) : Math.max(15, u * .235); el.style.setProperty('--tag', tag + 'px');
+      G.forEach((g, i) => {
+        g.hx = W / 2 - span / 2 + span * (n > 1 ? i / (n - 1) : .5); g.hy = wire(g.hx); g.len = TH[i % 8] * u; const a = g.art; g.el.style.transform = 'translate(' + g.hx.toFixed(1) + 'px,' + g.hy.toFixed(1) + 'px)';
+        g.str.style.height = g.len + a.h * u * .06 + 'px'; if (!g.st) { g.img.style.width = a.w * u + 'px'; g.img.style.height = a.h * u + 'px'; g.img.style.left = -a.w * u / 2 + 'px'; g.img.style.top = g.len + 'px'; } else { put(g.img, a, u); if (g.st === 2) rest(g); }
+        if (g.tag) { g.tag.style.left = '0'; g.tag.style.top = g.len + a.h * u - tag * 1.02 + 'px'; g.tag.style.transform = 'translateX(-50%) rotate(' + [-4, 3, -2, 4, -3, 2, -4, 3][i % 8] + 'deg)'; }
+        g.el.style.zIndex = P && i % 2 === 0 ? 2 : 1; g.sw.style.setProperty('--t', (4.6 + (i * 37 % 19) / 10).toFixed(1) + 's'); g.sw.style.setProperty('--dl', (-i * 1.3).toFixed(1) + 's'); g.el.style.setProperty('--in', (.12 + i * .055).toFixed(3) + 's');
       });
-      setTimeout(() => {
-        const festive = document.documentElement.classList.contains('winter');
-        Promise.all(ITEMS.map(it => raster(it.a(), IV, Math.round(124 * 2.2 * dpr), Math.round(124 * 2.2 * dpr)))
-          .concat([raster(basketBack(), BV, Math.round(410 * 1.25 * dpr), Math.round(200 * 1.25 * dpr)), raster(basketFront(festive), FV, Math.round(410 * 1.25 * dpr), Math.round(265 * 1.25 * dpr))]))
-          .then(urls => {
-            if (urls.some(u => !u) || !el.isConnected || done) return;   // keep the vector version
-            // the pictures become plain images on their own compositor layers: moving them is a GPU transform, no redraw
-            const lay = document.createElement('div'); lay.className = 'in-layers'; lay.setAttribute('aria-hidden', 'true');
-            const img = (u, w, h) => '<img src="' + u + '" width="' + w + '" height="' + h + '" alt="" draggable="false">';
-            lay.innerHTML = '<div class="in-l-shadow"></div>' + img(urls[COUNT], BV[2], BV[3]) + urls.slice(0, COUNT).map(u => img(u, IV[2], IV[3])).join('') + img(urls[COUNT + 1], FV[2], FV[3]);
-            el.appendChild(lay);
-            const ch = lay.children;
-            L = { shadow: ch[0], back: ch[1], items: Array.from(ch).slice(2, 2 + COUNT), front: ch[2 + COUNT] };
-            [back, front, shadow].concat(its).forEach(g => g.setAttribute('display', 'none'));
-            render();
-          });
-      }, 0);
-    })();
-    // string of lights across the top (winter only, soft glow, no flashing)
-    (() => {
-      const box = el.querySelector('.in-lights'), n = innerWidth < 640 ? 9 : 21, cols = ['#FF6B6B', '#FFD36E', '#7FE0A0', '#8EC5FF', '#FFB86B'];
-      let b = '';
-      for (let i = 0; i < n; i++) {
-        const u = (i + .5) / n, seg = (u * 3) % 1, y = 3 + 16 * 4 * seg * (1 - seg);
-        b += '<i style="left:' + (u * 100).toFixed(2) + '%;top:' + y.toFixed(1) + 'px;--c:' + cols[i % cols.length] + ';animation-delay:' + (-i * .61 % 4).toFixed(2) + 's"></i>';
-      }
-      box.innerHTML = '<svg viewBox="0 0 1200 34" preserveAspectRatio="none"><path d="M0 4Q200 38 400 4Q600 38 800 4Q1000 38 1200 4" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>' + b;
-    })();
-    if (!N.nyGreet()) el.querySelector('#inNy').remove();
-    const track = el.querySelector('#inTrack'), handle = el.querySelector('#inHandle'), fill = el.querySelector('#inFill'), label = el.querySelector('#inLabel'), count = el.querySelector('#inCount');
-    let target = 0, shown = 0, extra = 0, raf = 0, done = false, landed = new Array(COUNT).fill(false), lastCount = -1, dragging = false, startX = 0, startP = 0;
+      const off = $('.in-off'); if (off) { off.style.left = W / 2 + 'px'; off.style.top = wire(W / 2) + 'px'; el.style.setProperty('--d', Math.max(27, Math.min(58, u * (P ? .56 : .5))) + 'px'); el.style.setProperty('--s', u * (P ? .42 : .55) + 'px'); }
+      garland(); fitTitle(); draw();
+    }
+    function garland() {
+      const lampN = P ? 9 : Math.max(13, Math.round(W / 92)), L = [[], [], []]; let h = '', d = ''; const step = W / 40;
+      for (let x = -20; x <= W + 20.1; x += step) d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + (wire(x) + (x < 0 || x > W ? -6 : 0)).toFixed(1);
+      h += '<svg width="' + W + '" height="10"><path d="' + d + '" fill="none" stroke="' + (winter ? '#16382A' : '#0A1F1E') + '" stroke-width="' + (winter ? 3 : 2.4) + '"/></svg>';
+      if (winter) { const a = ART.fir1, z = P ? u * .86 : u * .8, w = a.w * z, m = Math.ceil((W + w * .5) / (w * .68)); for (let i = 0; i < m; i++) { const x = (i + .5) * (W + w * .3) / m - w * .15, k = (wire(x + 20) - wire(x - 20)) / 40; h += '<img src="' + SRC + 'fir' + (i % 2 + 1) + '.webp" alt="" style="width:' + w.toFixed(1) + 'px;transform:translate(' + (x - w / 2).toFixed(1) + 'px,' + (wire(x) - ART['fir' + (i % 2 + 1)].h * z / 2).toFixed(1) + 'px) rotate(' + (Math.atan(k) * 57.3).toFixed(1) + 'deg)' + (i % 3 === 1 ? ' scaleY(-1)' : '') + '">'; } }
+      for (let i = 0; i < lampN; i++) { const x = (i + .5) * W / lampN; L[i % 3].push('<i style="left:' + x.toFixed(1) + 'px;top:' + (wire(x) + (winter ? 3 + (i % 2) * 7 : 1)).toFixed(1) + 'px"></i>'); }
+      h += L.map(x => '<div class="in-lamps">' + x.join('') + '</div>').join('');
+      if (ny > 0) { const b = P ? Math.max(38, u * .8) : u * .86, x = P ? W - b * .62 - 6 : Math.min(W - b, W / 2 + (Math.min(W, u * 13.6)) / 2 - u * .1), len = P ? b * .34 : u * .62; h += '<div class="in-ball" style="--b:' + b.toFixed(1) + 'px;width:' + b.toFixed(1) + 'px;height:' + (b + len).toFixed(1) + 'px;left:' + (x - b / 2).toFixed(1) + 'px;top:' + wire(x).toFixed(1) + 'px"><i></i><b>' + ny + '<small>' + esc(plural(ny, t('intro.days'))) + '</small></b></div>'; }
+      gar.innerHTML = h;
+    }
 
-    function render() {
-      const p = shown, x = bx(p) + extra;
-      // stage → screen mapping (uniform scale k, offset ox/oy) for the HTML layers
-      let k = 1, ox = 0, oy = 0;
-      // re-read at most twice a second (fonts arriving or the window changing can move the stage)
-      if (L) { const now = performance.now(); if (!CT || now - CT[3] > 500) { const m = stage.getScreenCTM(); if (m) CT = [m.a, m.e, m.f, now]; } if (CT) { k = CT[0]; ox = CT[1]; oy = CT[2]; } }
-      const px = (ux, uy) => 'translate(' + (ox + k * ux).toFixed(2) + 'px,' + (oy + k * uy).toFixed(2) + 'px)';
-      if (L) {
-        L.back.style.transform = px(x, RIMY) + ' scale(' + k.toFixed(4) + ') translate(' + BV[0] + 'px,' + BV[1] + 'px)';
-        L.front.style.transform = px(x, RIMY) + ' scale(' + k.toFixed(4) + ') translate(' + FV[0] + 'px,' + FV[1] + 'px)';
-        L.shadow.style.transform = px(x, RIMY + 186) + ' scale(' + k.toFixed(4) + ') translate(-190px,-14px)';
-      } else {
-        back.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
-        front.setAttribute('transform', 'translate(' + x + ' ' + RIMY + ')');
-        shadow.setAttribute('cx', x);
+    /* ---------- movement ---------- */
+    let target = 0, p = 0, raf = 0, was = 0, drag = false, moved = 0, done = false, over = false, auto = 0, bob = 0, bv = 0, tilt = 0, shown = 0, freed = 0, gone = false;
+    const maxX = () => track.clientWidth - handle.offsetWidth - 8, at = i => .05 + i * .86 / Math.max(1, n - 1), X = () => lerp(x0, x1, p);
+    const rest = g => { const [sx, sy, r] = g.slot; g.img.style.transform = 'translate(' + (sx * u).toFixed(1) + 'px,' + ((sy - RIM) * u).toFixed(1) + 'px) rotate(' + r + 'deg)'; };
+    function draw() {
+      const x = X(); rig.style.transform = 'translate(' + x.toFixed(2) + 'px,' + (yB + bob * u).toFixed(2) + 'px) rotate(' + tilt.toFixed(3) + 'deg) scale(' + (1 + bob * .10).toFixed(4) + ',' + (1 - bob * .28).toFixed(4) + ')';
+      shadow.style.transform = 'translate(' + x.toFixed(2) + 'px,' + yB.toFixed(1) + 'px)'; bg.style.transform = 'translateX(' + (-pan * p).toFixed(2) + 'px)'; if (ground.classList.contains('on')) ground.style.transform = 'translateX(' + (-gpan * p).toFixed(2) + 'px)';
+      const m = maxX(), hw = handle.offsetWidth; handle.style.transform = 'translateX(' + (target * m).toFixed(1) + 'px)'; fill.style.setProperty('--f', (-100 + 100 * (target * m + hw) / (m + hw)).toFixed(2) + '%');
+      $('.in-label').style.opacity = done ? 1 : Math.max(0, 1 - target * 2.6); const v = Math.round(target * 100); if (v !== shown) { shown = v; handle.setAttribute('aria-valuenow', v); }
+    }
+    // a good comes off its thread: it leaves the garland and from now on belongs to the basket, falling between its walls
+    function release(g, now) {
+      const m = getComputedStyle(g.sw).transform, q = m && m !== 'none' ? new DOMMatrixReadOnly(m) : null, a = q ? Math.atan2(q.b, q.a) : 0, A = g.art, down = g.len + A.ay * A.h * u, off = (A.ax - .5) * A.w * u;
+      g.st = 1; g.t0 = now; g.a0 = a * 57.3; g.sx = g.hx + off - Math.sin(a) * down; g.sy = g.hy + Math.cos(a) * down; g.el.classList.add('off'); inn.appendChild(g.img); g.img.style.zIndex = g.slot[3]; g.img.style.transformOrigin = A.ax * 100 + '% ' + A.ay * 100 + '%'; put(g.img, A, u);
+      el.classList.add('count'); said = () => goodLine(g); line(said());
+      if (g.tag) { // its price flies to the sum
+        const r = g.tag.getBoundingClientRect(), z = num.getBoundingClientRect(), c = g.tag; g.tag = null; c.className = 'in-tag in-fly'; c.style.cssText = 'left:0;top:0'; el.appendChild(c);
+        const fx = r.left, fy = r.top, tx = z.left + z.width / 2 - r.width / 2, ty = z.top + z.height * .4; const k = []; for (let i = 0; i <= 10; i++) { const s = i / 10; k.push({ transform: 'translate(' + lerp(fx, tx, s * s * (3 - 2 * s)).toFixed(1) + 'px,' + (lerp(fy, ty, s) - Math.sin(s * Math.PI) * 26).toFixed(1) + 'px) scale(' + (1 + .25 * Math.sin(s * Math.PI) - .35 * s).toFixed(3) + ')', opacity: s < .72 ? 1 : Math.max(0, 1 - (s - .72) / .28) }); }
+        c.animate(k, { duration: 520, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'both' }).onfinish = () => c.remove();
+        glow(g.c);
       }
-      let n = 0;
-      ITEMS.forEach((it, i) => {
-        const d = drop(it.o), g = its[i];
-        const app = clamp((p - (d - 0.12)) / 0.12), q = clamp((p - d) / 0.17);
-        if (app <= 0) { if (L) L.items[i].style.opacity = '0'; else g.setAttribute('opacity', '0'); return; }
-        // shelf position: hovering above the point the basket will reach when this item lands
-        const sx = bx(Math.min(1, d + 0.17)) + it.x * 0.55, sy = 60 + it.s * 0.62 + (it.o % 3) * 14;
-        const tx = x + it.x, ty = RIMY + it.y;
-        const e = easeInOut(q);
-        const cx = sx + (tx - sx) * e, by = sy + (ty - sy) * e - 70 * Math.sin(Math.PI * e) * (1 - e * 0.4);
-        const sc = (0.55 + 0.45 * easeOut(app)) * (it.s / 100) * (1 - 0.12 * Math.sin(Math.PI * q));
-        const rot = -18 * (1 - e) + it.r * e;
-        if (L) {
-          const im = L.items[i];
-          im.style.opacity = String(Math.min(1, app * 1.4));
-          im.style.transform = px(cx, by) + ' rotate(' + rot.toFixed(1) + 'deg) scale(' + (k * sc).toFixed(4) + ') translate(' + (IV[0] - 50) + 'px,' + (IV[1] - 95) + 'px)';
-        } else {
-          g.setAttribute('opacity', String(Math.min(1, app * 1.4)));
-          g.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + by.toFixed(1) + ') rotate(' + rot.toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(-50 -95)');
-        }
-        if (q >= 1) { n++; if (!landed[i]) { landed[i] = true; pop(tx, ty - it.s * 0.55); } } else if (landed[i] && q < 0.9) landed[i] = false;
-      });
-      if (n !== lastCount) {
-        lastCount = n;
-        count.textContent = n === 0 ? N.t('intro.empty') : n === COUNT ? N.t('intro.full') : N.t('intro.count', { n, m: COUNT });
-        count.classList.toggle('full', n === COUNT);
-      }
-      const pct = Math.round(target * 100);
-      handle.style.transform = 'translateX(' + (target * maxX()) + 'px)';
-      fill.style.width = 'calc(' + (target * maxX()) + 'px + 64px)';
-      label.style.opacity = String(Math.max(0, 1 - target * 2.2));
-      handle.setAttribute('aria-valuenow', String(pct)); handle.setAttribute('aria-valuetext', N.t('intro.count', { n, m: COUNT }));
     }
-    function pop(x, y) {
-      const c = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      c.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
-      c.innerHTML = '<circle r="10" fill="none" stroke="#C5F04E" stroke-width="4" class="in-ring"/><path d="M-5 0h10M0-5v10" stroke="#C5F04E" stroke-width="3" stroke-linecap="round" class="in-plus"/>';
-      fx.appendChild(c); setTimeout(() => c.remove(), 700);
+    // the shop where it is cheapest lights up across the street
+    function glow(c) { const s = SHOP[c]; if (!s) return; const w = bg.offsetWidth, h = bg.offsetHeight, i = D.createElement('i'), sz = w * .30; i.style.cssText = 'position:absolute;border-radius:50%;pointer-events:none;width:' + sz + 'px;height:' + h * .7 + 'px;left:' + (bg.offsetLeft + w * s[2] - sz / 2) + 'px;top:' + (bg.offsetTop + h * .19) + 'px;transform:' + bg.style.transform + ';background:radial-gradient(closest-side,' + s[1] + ',transparent);mix-blend-mode:screen'; bg.parentNode.appendChild(i); i.animate([{ opacity: 0 }, { opacity: .85, offset: .28 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out', fill: 'both' }).onfinish = () => i.remove(); }
+    const blow = (x, y, r, k) => { if (flakes) flakes.say({ push: [x, y, r, k] }); }; // the falling snow is blown aside by a press and by every good that lands
+    function land(g) { g.st = 2; rest(g); bv += .62; blow(X() + g.slot[0] * u, yB - RIM * u, u * 2.6, 210); g.back = performance.now(); if (g.p) { sum += g.p; digits(sum); } else digits(G.filter(x => x.st === 2).length); if (navigator.vibrate && moved) try { navigator.vibrate(9); } catch (e) { } if (G.every(x => x.st === 2)) finish(); }
+    function frame(now) {
+      raf = 0; const dt = Math.min(.034, (now - (was || now - 16)) / 1000); was = now;
+      if (auto) { const k = clamp((now - auto.t) / auto.d); target = lerp(auto.from, 1, k * k * (3 - 2 * k)); if (k >= 1) auto = 0; }
+      const p0 = p; p += (target - p) * (1 - Math.exp(-dt * (drag ? 17 : 11))); if (Math.abs(target - p) < .0004) p = target;
+      const v = (p - p0) / Math.max(dt, .004); tilt += (Math.max(-3.2, Math.min(3.2, -v * 3.4)) - tilt) * (1 - Math.exp(-dt * 9));
+      bv += (-bob * 420 - bv * 17) * dt; bob += bv * dt;
+      // the next good falls when the basket is under it, one after another even after a quick swipe
+      if (freed < n && p >= at(freed) && now - (freed ? G[freed - 1].t0 : 0) > 95 && G[freed].img.complete) { release(G[freed], now); freed++; }
+      let fly = false; const x = X();
+      for (const g of G) if (g.st === 1) {
+        const s = clamp((now - g.t0) / 470), [tx, ty, r] = g.slot, ex = lerp(g.sx - x, tx * u, s * (2 - s)), hop = u * .16 * Math.sin(Math.PI * Math.min(1, s * 1.7)) * (s < .6 ? 1 : 0), ey = lerp(g.sy - yB, (ty - RIM) * u, Math.pow(s, 2.15)) - hop;
+        g.img.style.transform = 'translate(' + ex.toFixed(1) + 'px,' + ey.toFixed(1) + 'px) rotate(' + (lerp(g.a0, r, s) + Math.sin(s * Math.PI) * (tx < 0 ? -9 : 9)).toFixed(2) + 'deg)'; if (s >= 1) land(g); else fly = true;
+      } else if (g.back) { const s = (now - g.back) / 300; if (s >= 1) { g.back = 0; rest(g); } else { const [tx, ty, r] = g.slot; g.img.style.transform = 'translate(' + (tx * u).toFixed(1) + 'px,' + ((ty - RIM - Math.sin(s * Math.PI) * .07 * (1 - s)) * u).toFixed(1) + 'px) rotate(' + r + 'deg)'; fly = true; } }
+      draw();
+      if (!over && (fly || auto || drag || p !== target || (freed < n && p >= at(freed)) || Math.abs(bv) > .002 || Math.abs(bob) > .0006 || Math.abs(tilt) > .01)) raf = requestAnimationFrame(frame); else was = 0;
     }
-    const maxX = () => track.clientWidth - handle.offsetWidth - 8;
-    function loop() {
-      raf = 0;
-      const k = dragging ? 0.35 : 0.18;
-      shown += (target - shown) * k;
-      if (Math.abs(target - shown) < 0.0015) shown = target;
-      render();
-      if (shown !== target) raf = requestAnimationFrame(loop);
-      else if (shown >= 1 && !done) finish();
-    }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
-    const setP = v => { if (done) return; target = clamp(v); kick(); };
+    const go = () => { if (!raf && !over) raf = requestAnimationFrame(frame); }, set = v => { if (done) return; target = clamp(v); go(); };
+    O.busy = () => O.active && !over && (drag || !!raf);
+    const touched = () => el.classList.add('touched');
+    function play() { if (done || auto) return; touched(); auto = { t: performance.now(), from: target, d: 2600 * (1 - target) + 300 }; go(); } // a tap, Enter or a space: the basket goes by itself
 
-    // pointer (mouse + touch + pen)
-    const down = e => {
-      if (done) return; dragging = true; startX = e.clientX; startP = target;
-      if (e.target === track || e.target === fill || e.target === label) { const r = track.getBoundingClientRect(); startP = clamp((e.clientX - r.left - 32) / maxX()); setP(startP); }
-      try { (e.target === handle || handle.contains(e.target) ? handle : track).setPointerCapture(e.pointerId); } catch (er) { }
-      el.classList.add('dragging'); e.preventDefault();
-    };
-    const move = e => { if (!dragging) return; setP(startP + (e.clientX - startX) / maxX()); };
-    const up = () => { if (!dragging) return; dragging = false; el.classList.remove('dragging'); if (target > 0.9) setP(1); kick(); };
-    handle.addEventListener('pointerdown', down); track.addEventListener('pointerdown', down);
-    handle.addEventListener('pointermove', move); track.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up); track.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', up); track.addEventListener('pointercancel', up);
-    handle.addEventListener('keydown', e => {
-      const step = e.shiftKey ? 0.25 : 0.1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setP(target + step); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setP(target - step); }
-      else if (e.key === 'End') { e.preventDefault(); setP(1); }
-      else if (e.key === 'Home') { e.preventDefault(); setP(0); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); }
+    /* ---------- pulling: the handle, the track, or the picture itself ---------- */
+    let sx = 0, sp = 0, scale = 1, held = null;
+    el.addEventListener('pointerdown', e => {
+      if (over || e.button || e.target.closest('.in-top')) return; if (done) { leaveSoon(0); return; }
+      if (!e.target.closest('#inTrack')) blow(e.clientX, e.clientY, 210, 360);
+      const inTrack = e.target.closest('#inTrack'); drag = true; auto = 0; moved = 0; sx = e.clientX; sp = target; held = e.target.closest('#inHandle') ? 'handle' : inTrack ? 'track' : 'scene'; scale = inTrack ? maxX() : Math.max(180, (x1 - x0) * .92);
+      try { el.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); el.focus({ preventScroll: true }); go();
     });
-    const onResize = () => { CT = null; render(); }; window.addEventListener('resize', onResize);
+    el.addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - sx; if (Math.abs(d) > 5 && !moved) { moved = 1; touched(); el.classList.add('drag'); } if (moved) set(sp + d / scale); });
+    const up = e => { if (!drag) return; drag = false; el.classList.remove('drag'); if (!moved && e.type === 'pointerup' && held !== 'scene') { play(); return; } if (target > .86) set(1); go(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => { if (e.target.closest('.in-slider')) e.preventDefault(); });
+    el.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+    el.addEventListener('keydown', e => {
+      const step = e.shiftKey ? .25 : .13, k = e.key, onBtn = e.target.closest && e.target.closest('.in-top button');
+      if (k === 'Escape') { e.preventDefault(); close(true); }
+      else if (k === 'ArrowRight' || k === 'ArrowUp') { e.preventDefault(); touched(); set(target + step); } else if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); set(target - step); } else if (k === 'End') { e.preventDefault(); touched(); set(1); } else if (k === 'Home') { e.preventDefault(); set(0); }
+      else if ((k === 'Enter' || k === ' ') && !onBtn) { e.preventDefault(); if (done) leaveSoon(0); else play(); }
+      else if (k === 'Tab') { const f = Array.from(el.querySelectorAll('button')), i = f.indexOf(D.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    });
+    $('#inSkip').addEventListener('click', () => close(true));
+    el.querySelectorAll('[data-il]').forEach(b => b.addEventListener('click', () => {
+      const l = b.dataset.il; if (window.NARX && window.NARX.setLang) window.NARX.setLang(l, true); else { lang = l; try { const s = JSON.parse(localStorage.getItem('narx.v1') || '{}') || {}; s.lang = l; localStorage.setItem('narx.v1', JSON.stringify(s)); } catch (e) { } } words();
+    }));
 
-    function auto() { // fallback: fill the basket automatically
-      if (done) return;
-      const from = target, t0 = performance.now(), dur = 1500 * (1 - from) + 200;
-      const step = now => { const k = clamp((now - t0) / dur); target = from + (1 - from) * easeInOut(k); shown = target; render(); if (k < 1) requestAnimationFrame(step); else finish(); };
-      requestAnimationFrame(step);
-    }
+    /* ---------- the end: the sum, the difference, and into the shop ---------- */
+    let wait = 0;
     function finish() {
-      if (done) return; done = true; mark();
-      el.querySelector('#inLive').textContent = N.t('intro.full');
-      el.classList.add('complete');
-      // the full basket drives off to the right; everything behind it is cut away, revealing the real homepage underneath
-      const edge = document.createElement('div'); edge.className = 'in-edge'; el.appendChild(edge);
-      document.body.classList.add('revealing');
-      const t0 = performance.now() + 260, DUR = 1150;
-      const run = now => {
-        const k = clamp((now - t0) / DUR); extra = 980 * k * k; render();
-        const r = (L ? L.back : back).getBoundingClientRect(), x = Math.max(0, Math.min(window.innerWidth, r.left + r.width * 0.12));
-        if (k > 0) { el.style.clipPath = 'inset(0 0 0 ' + x + 'px)'; edge.style.transform = 'translateX(' + x + 'px)'; edge.style.opacity = '1'; }
-        if (k < 1 && x < window.innerWidth) requestAnimationFrame(run); else close();
-      };
-      requestAnimationFrame(run);
+      done = true; mark(); words(); el.classList.add('done');
+      setTimeout(() => { if (over) return; if (money) { said = () => t('intro.max', { x: fmt(most) }); line(said()); el.classList.add('full'); $('#inLive').textContent = t('intro.live', { n, s: fmt(full), x: fmt(most) }); } else { said = () => esc(t('intro.full')); line(said()); $('#inLive').textContent = t('intro.full'); } }, money ? 520 : 120);
+      leaveSoon(money ? 2300 : 900);
+    }
+    function leaveSoon(ms) { clearTimeout(wait); wait = setTimeout(() => { if (site) leave(); else O.arrive = leave; }, ms); }
+    function leave() {
+      if (over) return; over = true; O.arrive = null; cancelAnimationFrame(raf); const x = X();
+      open(); el.classList.add('leave'); const btn = D.getElementById('cartBtn'), r = btn && btn.getBoundingClientRect(); // where the button stands now that the scroll bar is back
+      const ex = r && r.width ? r.left + r.width / 2 : W - 40, ey = r && r.width ? r.top + r.height / 2 : 34, K = [], N1 = 26, s1 = .072;
+      for (let i = 0; i <= N1; i++) { const s = i / N1, k = s * s * (3 - 2 * s), lift = Math.sin(Math.min(1, s * 1.25) * Math.PI) * Math.min(90, u); K.push({ transform: 'translate(' + lerp(x, ex, Math.pow(k, 1.15)).toFixed(1) + 'px,' + (lerp(yB, ey + 1.6 * u * s1, Math.pow(k, .82)) - lift * (1 - k)).toFixed(1) + 'px) rotate(' + (Math.sin(s * Math.PI) * 7).toFixed(2) + 'deg) scale(' + lerp(1, s1, Math.pow(k, .9)).toFixed(4) + ')', opacity: s > .93 ? (1 - s) / .07 : 1 }); }
+      rig.style.zIndex = 20; const a = rig.animate(K, { duration: 820, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+      a.onfinish = () => { if (btn && btn.animate) btn.animate([{ transform: 'none' }, { transform: 'scale(1.22)' }, { transform: 'scale(.95)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }; setTimeout(cleanup, 960);
     }
     function close(skip) {
-      done = true; mark();
-      if (skip) { el.classList.add('fade'); setTimeout(cleanup, 260); } else cleanup();
+      if (over) return; over = true; mark(); clearTimeout(wait); cancelAnimationFrame(raf); O.arrive = null;
+      const out = () => { open(true); el.classList.add('skip'); setTimeout(cleanup, 280); }; if (site) out(); else { el.style.cursor = 'progress'; O.arrive = out; }
     }
+    function open(quick) { el.style.right = 'auto'; el.style.width = W + 'px'; still(false); R.classList.remove('intro-on'); D.body.classList.remove('intro-on'); O.onopen.forEach(f => f()); if (!quick) { D.body.classList.add('revealing'); setTimeout(() => D.body.classList.remove('revealing'), 1700); } }
     function cleanup() {
-      el.remove(); document.body.classList.remove('intro-on');
-      setTimeout(() => document.body.classList.remove('revealing'), 1300);   // let the homepage's staged entrance finish
-      ['header.top', '#app', 'footer.site', '.tabbar', '.demo-strip'].forEach(s => { const x = document.querySelector(s); if (x) x.removeAttribute('inert'); });
-      window.removeEventListener('resize', onResize);
-      // focus goes to the page heading (not the search box, which would pop open its suggestions)
-      const h = document.getElementById('heroT'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      if (gone) return; gone = true; if (flakes) flakes.stop(); el.remove(); O.active = false; O.busy = () => false; removeEventListener('resize', onResize); O.onclose.forEach(f => f());
+      const h = D.getElementById('heroT'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } // not the search box, which would open its suggestions
     }
-    el.querySelector('#inSkip').addEventListener('click', () => close(true));
-    el.querySelector('#inStart').addEventListener('click', auto);
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Escape') close(true);
-      if (e.key === 'Tab') { const f = Array.from(el.querySelectorAll('button')); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
-    });
-    el.querySelectorAll('[data-il]').forEach(b => b.addEventListener('click', () => {
-      N.setLang(b.dataset.il, true);
-      el.querySelectorAll('[data-il]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      el.querySelector('#introT').textContent = N.t('intro.title'); label.textContent = N.t('intro.swipe'); handle.setAttribute('aria-label', N.t('intro.swipe'));
-      el.querySelector('#inSkip').textContent = N.t('intro.skip'); el.querySelector('#inStart').textContent = N.t('intro.start'); el.querySelector('#inKbd').textContent = N.t('intro.kbd'); const ny = el.querySelector('#inNy'); if (ny) ny.textContent = N.nyGreet(); lastCount = -1; render();
-    }));
-    render();
-    setTimeout(() => handle.focus({ preventScroll: true }), 50);
-    N._introDebug = { setP, auto, close: () => close(true), state: () => ({ target, shown, done }) };
-  };
+    let rz = 0; const onResize = () => { if (over) return; cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { layout(); if (flakes) snowSize(); }); }; addEventListener('resize', onResize);
+    const snowSize = () => flakes.say({ size: [W, H, Math.min(window.devicePixelRatio || 1, 1.5)] });
+
+    words(); layout(); digits(money ? 0 : 0); el.focus({ preventScroll: true });
+    if (D.fonts && D.fonts.load) Promise.all(['800 40px FiraX', '700 16px Manrope'].map(f => D.fonts.load(f, 'Ая0'))).then(() => { if (!over) { fitTitle(); if (!freed) layout(); } }, () => { });
+    if (winter && window.NARX_SNOW) { flakes = window.NARX_SNOW.start($('.in-snow')); snowSize(); flakes.say({ dark: true, hush, run: true }); }
+    // every piece comes on when its picture is ready to be shown without a hitch
+    const on = (img, f) => { const g = () => (img.decode ? img.decode().catch(() => { }) : Promise.resolve()).then(() => requestAnimationFrame(f)); if (img.complete && img.naturalWidth) g(); else { img.addEventListener('load', g, { once: true }); img.addEventListener('error', f, { once: true }); } };
+    on(bg, () => bg.classList.add('on')); on(ground, () => { ground.classList.add('on'); draw(); setTimeout(() => ground.classList.add('set'), 950); });
+    const slide = -x0 - 2.4 * u; rig.style.visibility = shadow.style.visibility = 'hidden'; let halves = 0; [back, front].forEach(i => on(i, () => { if (++halves < 2) return; rig.style.visibility = shadow.style.visibility = ''; const k = [{ translate: slide + 'px 0' }, { translate: '0 0' }], o = { duration: 900, easing: 'cubic-bezier(.16,.9,.24,1)' }; rig.animate(k, o); shadow.animate(k, o); }));
+    let hung = false; const early = [], show = g => g.el.classList.add('on'), hang = () => { if (hung) return; hung = true; requestAnimationFrame(() => requestAnimationFrame(() => { gar.classList.add('on'); early.forEach(show); })); }; const fir = gar.querySelector('img'); if (fir) { on(fir, hang); setTimeout(hang, 1500); } else hang(); G.forEach(g => on(g.img, () => { if (gar.classList.contains('on')) show(g); else early.push(g); })); // the goods come down with the garland, not before it
+    O._debug = { set: v => { touched(); moved = 1; set(v); }, play, close: () => close(true), leave: () => leaveSoon(0), state: () => ({ target, p, freed, landed: G.filter(g => g.st === 2).length, n, sum, done, over, money, full, most, u, raf: !!raf }) };
+  }
+  // days to 1 January by the visitor's calendar, only in December
+  function daysLeft() { const d = new Date(); return d.getMonth() !== 11 ? 0 : Math.round((new Date(d.getFullYear() + 1, 0, 1) - new Date(d.getFullYear(), 11, d.getDate())) / 864e5); }
+
+  if (R.classList.contains('intro-on')) build();
 })();

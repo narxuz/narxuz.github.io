@@ -103,7 +103,7 @@
 ${chains.length ? `<div class="rail${line ? '' : ' one'}" data-nosnow><h2 class="rail-t">${t('pp.onShelf')}</h2>${line ? '<div id="ppPl">' + N.plHtml(line, 'rich') + '</div>' : '<div class="tgs">' + bigTag(top) + '</div>'}
 <p class="rail-v">${!many && line ? t('pp.saves', { d: '<b class="num">' + N.fmt(top.o.regular - top.price) + '</b>' }) + '. ' : ''}${many && st.diff > 0 ? t('vt.diff', { a: esc(N.rname(top.s.ret)), b: esc(N.rname(chains[chains.length - 1].s.ret)), d: '<b class="num">' + N.fmt(st.diff) + '</b>' }) : many ? '' : t('pp.onlyOne', { r: esc(N.rname(top.s.ret)) })}</p></div>` : '<div class="card"><b>' + t('rd.noCurrent') + '</b><p class="muted small" style="margin-top:6px">' + t(up.length ? 'rd.noCurrentUp' : held.length ? 'rd.noCurrentHeld' : 'rd.noCurrentD') + '</p></div>'}
 <div class="pp-acts"><button class="btn pri" data-add="${esc(p.id)}">${t('c.add')}</button>${N.cmpBtn(p, true)}<button class="btn" id="repBtn">${t('c.report')}</button><button class="btn" data-ask="${esc(N.pname(p))}">${t('pp.ask')}</button></div></div></div></div>
-
+<!--later-->
 <div class="wrap stack-l pp-b">
 ${N.kindHtml(p)}
 ${rows.length ? `<section aria-labelledby="offT"><div class="row between"><h2 id="offT">${t('pp.details')}</h2>
@@ -125,7 +125,7 @@ ${cross.length ? `<section class="card" aria-labelledby="xT"><h2 id="xT" class="
 <div class="tbl" style="margin-top:10px"><table class="stack"><thead><tr><th>${t('rd.source')}</th><th class="r">${t('c.price')}</th><th>${t('pr.valid')}</th><th>${t('rd.check')}</th></tr></thead><tbody>${cross.map(x => '<tr><td><b>Hopchik</b> <span class="chip aggregator">' + t('sl.aggregator') + '</span><br><span class="tiny muted">' + t('rd.aggCollected', { d: esc(N.dt(new Date(x.collectedAt).getTime())) }) + '</span><br><span class="tiny">' + N.extLink(x.url) + '</span></td><td class="r num">' + N.uzs(x.price) + (x.old ? '<br><s class="tiny muted">' + N.uzs(x.old) + '</s>' : '') + '</td><td class="small">' + fmtRange(x.range) + '</td><td>' + (x.same ? '<span class="chip low">' + t('rd.same') + '</span>' : '<span class="chip aging">' + t('rd.differs', { p: N.uzs(x.official) }) + '</span>') + '</td></tr>').join('')}</tbody></table></div></section>` : ''}
 </div>`;
     N.view(html, PS._id === p.id);
-    const pl = document.getElementById('ppPl'); if (pl) N.mountPL(pl.firstElementChild, line, { extra: x => (x.usual ? '' : lines(x)) }); N.mountKind(p);
+    const pl = document.getElementById('ppPl'); if (pl) N.mountPL(pl.firstElementChild, line, { extra: x => (x.usual ? '' : lines(x)) });
     PS._id = p.id;
     const offers = rows.filter(r => r.fresh !== 'outdated');
     N.setLd({
@@ -134,9 +134,8 @@ ${cross.length ? `<section class="card" aria-labelledby="xT"><h2 id="xT" class="
     });
     document.title = N.pname(p) + ' — ' + t('rd.titleSfx') + ' — NARX';
     N.setMeta(N.pname(p) + ' · ' + (st.count ? N.uzs(st.min) + ' ' + t('pp.at', { s: N.rname(st.best.s.ret) }) : t('c.noRecent')) + ' · ' + t('rd.metaSrc'));
-    app().querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { PS.sort = b.dataset.sort; N.realProduct(p); }));
     document.getElementById('repBtn').addEventListener('click', () => N.reportPrice(p.id));
-    mgLinks();
+    N.later(() => { N.mountKind(p); app().querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { PS.sort = b.dataset.sort; N.realProduct(p); })); mgLinks(); });
   };
   // exact Magnit pages: their long addresses are kept in a small file that loads only here
   let mgLoading = null;

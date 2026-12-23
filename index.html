@@ -8,6 +8,10 @@
 <meta name="description" content="Сравнение цен на продукты в Ташкенте: Korzinka, Makro, Baraka Market и Magnit. Больше 3 000 товаров, цена за кг и литр, источник и дата. Toshkentda oziq-ovqat narxlarini solishtiring. Compare grocery prices in Tashkent.">
 <meta name="author" content="Abduxakim Xakimov, Founder, NARX">
 <meta name="theme-color" content="#0F3D2E">
+<meta name="color-scheme" content="light dark">
+<script>/* known before the first picture: is it winter (1 Dec – 20 Jan), and does the opening screen come */(function(r,q,d,h){var m=d.getMonth(),n=d.getDate(),k='';try{k=sessionStorage.getItem('narx.intro')}catch(e){}
+if(/[?&]winter=1\b/.test(q)||(!/[?&]winter=0\b/.test(q)&&(m===11||(m===0&&n<=20))))r.classList.add('winter');
+if((h===''||h==='#'||h==='#home')&&k!=='done'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))r.classList.add('intro-on')})(document.documentElement,location.search,new Date(),location.hash)</script>
 <link rel="canonical" href="https://narxuz.org/"><meta property="og:url" content="https://narxuz.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NARX">
@@ -25,10 +29,62 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/firax-cyrillic-800.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/firax-latin-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/narx.css?v=20261223k"><link rel="stylesheet" href="css/shelf.css?v=20261223k"><link rel="stylesheet" href="css/vitrine.css?v=20261223k"><link rel="stylesheet" href="css/inner.css?v=20261223k"><link rel="stylesheet" href="css/winter.css?v=20261223k">
+<link rel="stylesheet" href="css/intro.css?v=20261223l">
 <script type="application/ld+json" id="ldOrg">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"#org","name":"NARX","description":"Grocery price comparison for Tashkent, Uzbekistan: real prices published by Korzinka, Makro, Baraka Market and Magnit, with source, dates and unit prices.","logo":"brand/app-icon-512.png","email":"abduhakimhakimov5@gmail.com","areaServed":{"@type":"City","name":"Tashkent"},"founder":{"@type":"Person","name":"Abduxakim Xakimov","jobTitle":"Founder"}},{"@type":"WebSite","name":"NARX","inLanguage":["en","ru","uz"],"publisher":{"@id":"#org"}}]}</script>
 </head>
 <body>
+<!-- the opening screen: small files of its own, before everything else -->
+<script src="js/i18n-intro.js?v=20261223l"></script><script src="js/intro-data.js?v=20261223l"></script><script src="js/brand.js?v=20261223l"></script><script src="js/snow.js?v=20261223l"></script><script src="js/intro.js?v=20261223l"></script>
+<!-- the site -->
+<link rel="stylesheet" href="css/narx.css?v=20261223l"><link rel="stylesheet" href="css/shelf.css?v=20261223l"><link rel="stylesheet" href="css/vitrine.css?v=20261223l"><link rel="stylesheet" href="css/inner.css?v=20261223l"><link rel="stylesheet" href="css/winter.css?v=20261223l">
+<template id="js">
+<script src="js/i18n.js?v=20261223l"></script>
+<script src="js/i18n-real.js?v=20261223l"></script>
+<script src="js/i18n-more.js?v=20261223l"></script>
+<script src="js/i18n-cart.js?v=20261223l"></script>
+<script src="js/i18n-launch.js?v=20261223l"></script>
+<script src="js/i18n-shelf.js?v=20261223l"></script>
+<script src="js/data.js?v=20261223l"></script>
+<script src="js/art.js?v=20261223l"></script>
+<script src="js/art-pack.js?v=20261223l"></script>
+<script src="js/parse.js?v=20261223l"></script>
+<script src="js/real-data.js?v=20261223l"></script>
+<script src="js/catalog.js?v=20261223l"></script>
+<script src="js/real-rows.js?v=20261223l" data-team></script>
+<script src="js/names-en.js?v=20261223l" data-team></script>
+<script src="js/real.js?v=20261223l"></script>
+<script src="js/staples.js?v=20261223l"></script>
+<script src="js/shelf-data.js?v=20261223l"></script>
+<script src="js/stat-data.js?v=20261223l"></script>
+<script src="js/shelf.js?v=20261223l"></script>
+<script src="js/core.js?v=20261223l"></script>
+<script src="js/content.js?v=20261223l"></script>
+<script src="js/pages.js?v=20261223l"></script>
+<script src="js/realpages.js?v=20261223l"></script>
+<script src="js/priceline.js?v=20261223l"></script>
+<script src="js/vitrine.js?v=20261223l"></script>
+<script src="js/receipts.js?v=20261223l"></script>
+<script src="js/bento.js?v=20261223l"></script>
+<script src="js/home.js?v=20261223l"></script>
+<script src="js/shelves.js?v=20261223l"></script>
+<script src="js/pages-more.js?v=20261223l"></script>
+<script src="js/inner.js?v=20261223l"></script>
+<script src="js/basket.js?v=20261223l"></script>
+<script src="js/locator.js?v=20261223l"></script>
+<script src="js/cart.js?v=20261223l"></script>
+<script src="js/sync.js?v=20261223l"></script>
+<script src="js/collect.js?v=20261223l"></script>
+<script src="js/launch.js?v=20261223l"></script>
+<script src="js/assistant.js?v=20261223l"></script>
+<script src="js/pro.js?v=20261223l"></script>
+<script src="js/insights.js?v=20261223l"></script>
+<script src="js/intro-more.js?v=20261223l"></script>
+<script src="js/app.js?v=20261223l"></script>
+<script src="js/assistant-ui.js?v=20261223l"></script>
+<script src="js/winter.js?v=20261223l"></script>
+<script src="js/ready.js?v=20261223l"></script>
+</template>
+<script src="js/boot.js?v=20261223l"></script>
 <a class="sr" href="#app" data-i18n="hdr.skip">Skip to content</a>
 <div class="demo-strip" id="demoStrip" data-i18n="demo.banner2" hidden></div>
 <header class="top">
@@ -108,47 +164,5 @@
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box" id="modalBox"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/i18n.js?v=20261223k"></script>
-<script src="js/i18n-real.js?v=20261223k"></script>
-<script src="js/i18n-more.js?v=20261223k"></script>
-<script src="js/i18n-cart.js?v=20261223k"></script>
-<script src="js/i18n-launch.js?v=20261223k"></script>
-<script src="js/i18n-shelf.js?v=20261223k"></script>
-<script src="js/brand.js?v=20261223k"></script>
-<script src="js/data.js?v=20261223k"></script>
-<script src="js/art.js?v=20261223k"></script>
-<script src="js/art-pack.js?v=20261223k"></script>
-<script src="js/parse.js?v=20261223k"></script>
-<script src="js/real-data.js?v=20261223k"></script>
-<script src="js/catalog.js?v=20261223k"></script>
-<script>/* moderation work saved by the team in this browser needs the source rows; visitors never load them */try{(function(s){var o=function(x){return x&&(x.length||Object.keys(x).length)};if(o(s.realBatches)||o(s.realManual)||o(s.realState)||o(s.realMatches))document.write('<script src="js/real-rows.js?v=20261223k"><\/script><script src="js/names-en.js?v=20261223k"><\/script>')})(JSON.parse(localStorage.getItem('narx.v1')||'{}')||{})}catch(e){}</script>
-<script src="js/real.js?v=20261223k"></script>
-<script src="js/staples.js?v=20261223k"></script>
-<script src="js/shelf-data.js?v=20261223k"></script><script src="js/stat-data.js?v=20261223k"></script>
-<script src="js/shelf.js?v=20261223k"></script>
-<script src="js/core.js?v=20261223k"></script>
-<script src="js/content.js?v=20261223k"></script>
-<script src="js/pages.js?v=20261223k"></script>
-<script src="js/realpages.js?v=20261223k"></script>
-<script src="js/priceline.js?v=20261223k"></script>
-<script src="js/vitrine.js?v=20261223k"></script>
-<script src="js/receipts.js?v=20261223k"></script>
-<script src="js/bento.js?v=20261223k"></script>
-<script src="js/home.js?v=20261223k"></script>
-<script src="js/shelves.js?v=20261223k"></script>
-<script src="js/pages-more.js?v=20261223k"></script>
-<script src="js/inner.js?v=20261223k"></script>
-<script src="js/basket.js?v=20261223k"></script>
-<script src="js/locator.js?v=20261223k"></script>
-<script src="js/cart.js?v=20261223k"></script>
-<script src="js/sync.js?v=20261223k"></script>
-<script src="js/collect.js?v=20261223k"></script>
-<script src="js/launch.js?v=20261223k"></script>
-<script src="js/assistant.js?v=20261223k"></script>
-<script src="js/pro.js?v=20261223k"></script>
-<script src="js/insights.js?v=20261223k"></script>
-<script src="js/intro.js?v=20261223k"></script>
-<script src="js/app.js?v=20261223k"></script><script src="js/winter.js?v=20261223k"></script>
-<script src="js/assistant-ui.js?v=20261223k"></script>
 </body>
 </html>

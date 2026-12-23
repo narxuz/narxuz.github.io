@@ -60,6 +60,7 @@
     }
     const next = (d, hand) => { if (hand) stop(); show(V.i + d, hand); };
     function tick() { clearTimeout(timer); if (V.auto && !calm()) timer = setTimeout(() => { if (!root.isConnected) return; if (seen && !hold && !document.hidden && !drag && !document.body.classList.contains('intro-on')) next(1); tick(); }, 5200); }
+    if (window.NARX_OPEN && window.NARX_OPEN.active) window.NARX_OPEN.onopen.push(tick); // the first change comes a full pause after the opening screen
     function stop() { if (!V.auto) return; V.auto = false; clearTimeout(timer); play.innerHTML = PLAY; play.setAttribute('aria-label', t('vt.play')); }
     function start() { V.auto = true; play.innerHTML = PAUSE; play.setAttribute('aria-label', t('vt.pause')); tick(); }
 

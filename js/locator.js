@@ -257,8 +257,9 @@
   <section class="loc-card card" id="locCard" hidden aria-live="polite"></section>
 </div>
 </div>
+<!--later-->
 <div class="wrap loc-more"><p class="loc-sep">${t('loc.sepNote')}</p>${N.realRetailersHtml ? N.realRetailersHtml() : ''}
-<section class="loc-src" aria-labelledby="locSrcT"><h2 id="locSrcT">${t('loc.srcT')}</h2><ul>${(L.meta.sources || []).map(s => '<li>' + esc(s.name[LI()] || s.name[0]) + (s.url ? ' — <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>' : '') + (s.date ? ' <span class="muted">(' + esc(t('loc.collected', { d: N.isoDate(s.date) })) + ')</span>' : '') + '</li>').join('')}</ul></section></div>`, true);
+<section class="loc-src" aria-labelledby="locSrcT"><h2 id="locSrcT">${t('loc.srcT')}</h2><ul>${(L.meta.sources || []).map(s => '<li>' + esc(s.name[LI()] || s.name[0]) + (s.url ? ' — <a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>' : '') + (s.date ? ' <span class="muted">(' + esc(t('loc.collected', { d: N.isoDate(s.date) })) + ')</span>' : '') + '</li>').join('')}</ul></section></div>`, 'parts');
     M.el = document.getElementById('locMap'); M.svg = document.getElementById('locSvg'); baseSvg = null;
     if (param && L.byId && L.byId.has(param)) F.sel = param;
     const r = M.el.getBoundingClientRect(); M.W = r.width || 800; M.H = r.height || 600;

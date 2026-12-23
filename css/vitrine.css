@@ -194,13 +194,13 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 
 /* ---------- from page to page ---------- */
 @media(prefers-reduced-motion:no-preference){
-  html.vt header.top{view-transition-name:v-head}html.vt #snow{view-transition-name:v-snow}html.vt .w-side.l{view-transition-name:v-left}html.vt .w-side.r{view-transition-name:v-right}html.vt .tabbar{view-transition-name:v-tabs}html.vt .as-root{view-transition-name:v-chat}
+  html.vt header.top{view-transition-name:v-head}html.vt .w-side.l{view-transition-name:v-left}html.vt .w-side.r{view-transition-name:v-right}html.vt .tabbar{view-transition-name:v-tabs}html.vt .as-root{view-transition-name:v-chat}
   ::view-transition-old(root){animation:vtOut .16s ease-in both}::view-transition-new(root){animation:vtIn .36s cubic-bezier(.2,.8,.2,1) both .06s}
   @keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0;transform:translateY(14px)}}
-  ::view-transition-group(v-head),::view-transition-group(v-snow),::view-transition-group(v-left),::view-transition-group(v-right),::view-transition-group(v-tabs),::view-transition-group(v-chat){animation:none}
-  ::view-transition-old(v-head),::view-transition-old(v-snow),::view-transition-old(v-left),::view-transition-old(v-right),::view-transition-old(v-tabs),::view-transition-old(v-chat){display:none}
-  ::view-transition-group(v-head),::view-transition-group(v-left),::view-transition-group(v-right),::view-transition-group(v-snow),::view-transition-group(v-tabs),::view-transition-group(v-chat){z-index:9}
-  ::view-transition-new(v-head),::view-transition-new(v-snow),::view-transition-new(v-left),::view-transition-new(v-right),::view-transition-new(v-tabs),::view-transition-new(v-chat){animation:none}
+  ::view-transition-group(v-head),::view-transition-group(v-left),::view-transition-group(v-right),::view-transition-group(v-tabs),::view-transition-group(v-chat){animation:none}
+  ::view-transition-old(v-head),::view-transition-old(v-left),::view-transition-old(v-right),::view-transition-old(v-tabs),::view-transition-old(v-chat){display:none}
+  ::view-transition-group(v-head),::view-transition-group(v-left),::view-transition-group(v-right),::view-transition-group(v-tabs),::view-transition-group(v-chat){z-index:9}
+  ::view-transition-new(v-head),::view-transition-new(v-left),::view-transition-new(v-right),::view-transition-new(v-tabs),::view-transition-new(v-chat){animation:none}
   ::view-transition-group(v-good){animation-duration:.46s;animation-timing-function:cubic-bezier(.3,.85,.25,1);z-index:5}html.vt-w::view-transition-group(v-good){mix-blend-mode:multiply}
   ::view-transition-old(v-good),::view-transition-new(v-good){height:100%;width:100%;object-fit:contain;object-position:50% 100%;mix-blend-mode:normal}::view-transition-old(v-good){animation:vtOut .3s ease both .12s}::view-transition-new(v-good){animation:vtIn2 .3s ease both .06s}@keyframes vtIn2{from{opacity:0}}
 }

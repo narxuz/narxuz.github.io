@@ -18,14 +18,6 @@
     'cur': ['UZS', 'сум', 'so‘m'],
 
     /* intro */
-    'intro.title': ['Your smarter shopping starts here.', 'Умные покупки начинаются здесь.', 'Yuqori tejamlilik sari ilk qadam.'],
-    'intro.swipe': ['Swipe right to fill your basket', 'Проведите вправо, чтобы наполнить корзину', 'Savatni to‘ldirish uchun o‘ngga suring'],
-    'intro.kbd': ['Drag the handle, or focus it and use the arrow keys', 'Перетащите ползунок или используйте клавиши со стрелками', 'Tutqichni suring yoki strelka tugmalaridan foydalaning'],
-    'intro.skip': ['Skip intro', 'Пропустить', 'O‘tkazib yuborish'], 'intro.start': ['Start shopping', 'Начать покупки', 'Xaridni boshlash'],
-    'intro.empty': ['Your basket is empty', 'Корзина пока пуста', 'Savat hozircha bo‘sh'],
-    'intro.count': ['{n} of {m} items in your basket', 'В корзине {n} из {m} товаров', 'Savatda {m} tadan {n} ta mahsulot'],
-    'intro.replay': ['Replay intro', 'Показать заставку', 'Kirishni qayta ko‘rish'],
-    'intro.full': ['Basket full — opening NARX', 'Корзина полна — открываем NARX', 'Savat to‘ldi — NARX ochilmoqda'],
 
     /* plural words */
     'w.store': ['store|stores', 'магазин|магазина|магазинов', 'do‘kon'], 'w.product': ['product|products', 'товар|товара|товаров', 'mahsulot'],

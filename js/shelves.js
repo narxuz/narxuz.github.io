@@ -110,9 +110,11 @@
       const a = el('plF').querySelector('.flt:last-child'), b = el('plF').querySelector('.kinds'); if (a) a.scrollLeft = x; if (b) b.scrollLeft = kx;
       const np = f.promo === 'upcoming' ? 0 : d.rows.filter(r => !r.st.count).length; // the headline counts what can be bought now
       el('plN').innerHTML = (d.used ? '<b class="lst-near">' + t('cp.near', { q: esc(d.used) }) + '</b>' : '') + N.pl(d.rows.length - np, 'w.product') + (np ? ' <span>' + t('pl.noNow', { n: N.fmt(np) }) + '</span>' : '') + (f.type && d.mode === 'unit' ? '. ' + t('pl.byUnit') : '');
-      el('plG').innerHTML = d.rows.length ? '<div class="pgrid">' + cards(d.rows.slice(0, f.n), f) + '</div>' + more() : empty(f, o.q || f.q.trim());
+      const first = N.whole ? f.n : Math.min(f.n, innerWidth < 700 ? 6 : 12); // the first rows stand at once, the others follow
+      el('plG').innerHTML = d.rows.length ? '<div class="pgrid">' + cards(d.rows.slice(0, first), f) + '</div>' + more() : empty(f, o.q || f.q.trim());
+      if (d.rows.length > first && f.n > first) N.trickle(el('plG').firstElementChild, d.rows.slice(first, f.n), r => cards(r, f), innerWidth < 700 ? 6 : 8);
     }
-    const again = () => { d = select(f, o.q || f.q.trim()); draw(); if (o.search) el('catNav').innerHTML = nav(f, d, true); };
+    const again = () => { if (!el('plG')) return; d = select(f, o.q || f.q.trim()); draw(); if (o.search) el('catNav').innerHTML = nav(f, d, true); };
     if (f.q.trim() && !o.q) d = select(f, f.q.trim());
     draw();
     const set = x => { Object.assign(f, { n: STEP }, x); again(); };
@@ -125,7 +127,7 @@
       const nb = el('plF').querySelector(sel); if (nb) nb.focus({ preventScroll: true });
     });
     el('plG').addEventListener('click', e => {
-      if (e.target.closest('#plMore')) { const from = f.n; f.n += STEP; el('plG').querySelector('.pgrid').insertAdjacentHTML('beforeend', cards(d.rows.slice(from, f.n), f)); el('plG').querySelector('.lst-more').outerHTML = more(); return; }
+      if (e.target.closest('#plMore')) { const from = f.n; f.n += STEP; N.finish(); N.trickle(el('plG').querySelector('.pgrid'), d.rows.slice(from, f.n), r => cards(r, f), 8); el('plG').querySelector('.lst-more').outerHTML = more(); return; }
       if (e.target.closest('[data-x]')) { set({ type: '', ret: '', multi: false, promo: '', cat: o.search ? '' : f.cat, q: '' }); if (el('plQ')) el('plQ').value = ''; return; }
       const q = e.target.closest('button[data-q]'); if (q) { N.setQ(q.dataset.q); N.remember(q.dataset.q); if (location.hash === '#compare') R.compare(); else location.hash = 'compare'; return; }
       if (e.target.closest('[data-report-missing]')) suggest(o.q);

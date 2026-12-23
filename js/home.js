@@ -82,9 +82,9 @@
   <div class="hg"><p class="sub">${esc(t(small() ? 'h.subS' : 'h.sub', { n: N.fmt(total) }))}</p>${N.searchBoxHtml('heroSearch', '', true)}<div class="quick">${N.popular().slice(0, 6).map(q => '<a class="pill" href="#compare" data-q="' + esc(q) + '">' + esc(q) + '</a>').join('')}</div></div>
   ${N.vitrineHtml(order, '<div class="vit-f"><span>' + t('h.checked', { d: esc(checked()) }) + '. ' + t('h.shelfN', { n: N.fmt(shared) }) + '</span><a href="#where">' + t('h.all') + '</a></div>')}
 </div></section>
-
+<!--later-->
 ${N.receiptsHtml()}
-
+<!--later-->
 <section class="flyer" aria-labelledby="rlT"><div class="wrap">
   <div class="fl-h"><h2 id="rlT">${t('dl.upTo', { p: '<span class="nowrap num">−' + topOff + '%</span>' })}</h2><p>${t('dl.sub', { n: N.fmt(dealsN) })}</p></div>
   <div class="flt" id="dlF">${[['big', 'dl.big'], ['soon', 'dl.soon']].map(([k, l]) => '<button type="button" class="fch pl" data-dm="' + k + '" aria-pressed="' + (DF.mode === k) + '">' + t(l) + '</button>').join('')}<span class="gapx"></span>
@@ -92,22 +92,23 @@ ${N.receiptsHtml()}
   <div class="fl" id="dlG" aria-live="polite">${dealCards()}</div>
   <p class="fl-all"><a class="btn dark" href="#products" id="esAll">${t('dl.all')}</a></p>
 </div></section>
-
+<!--later-->
 <section class="band" aria-labelledby="aiT"><div class="wrap">
   <div class="sh"><h2 id="aiT">${t('ai.title')}</h2><p>${t('ai.sub', { n: N.fmt(total) })} <a href="#categories">${t('ai.all')}</a></p></div>
   <div class="aisles">${AISLES.map(N.aisle).join('')}</div>
 </div></section>
-
+<!--later-->
 ${basics.length ? `<section class="band" style="padding-top:0" aria-labelledby="popT"><div class="wrap">
   <div class="sh"><h2 id="popT">${t('bs.title')}</h2><div class="row between" style="flex-wrap:nowrap;align-items:flex-end"><p>${t('bs.sub')}</p><span class="strip-nav"><button type="button" class="btn" data-strip="-1" aria-label="${t('home.prev')}">${CHEV(-1)}</button><button type="button" class="btn" data-strip="1" aria-label="${t('home.next')}">${CHEV(1)}</button></span></div></div>
   <div class="strip" id="popStrip" tabindex="0" aria-label="${esc(t('bs.title'))}">${basics.map(p => N.productCard(p)).join('')}</div>
 </div></section>` : ''}
-
+<!--later-->
 ${N.bentoHtml()}`);
 
     N.bindSearch(document.getElementById('heroSearch'));
-    N.mountVitrine(order);
+    { const v = document.querySelector('#app .vit'); N.inTurn([() => { if (v && v.isConnected) N.mountVitrine(order); }]); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
+    N.later(() => {
     N.mountReceipts();
     document.getElementById('dlF').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -120,6 +121,7 @@ ${N.bentoHtml()}`);
       app().querySelectorAll('[data-strip]').forEach(b => b.addEventListener('click', () => strip.scrollBy({ left: +b.dataset.strip * strip.clientWidth * 0.8, behavior: 'smooth' })));
       strip.addEventListener('keydown', e => { if (e.target === strip && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); strip.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * 222, behavior: 'smooth' }); } });
     }
+    });
   };
   // the day the prices were last compared with the chains' own pages
   const checked = () => { const m = N.obs.reduce((a, o) => o.real && o.t > a ? o.t : a, 0), d = new Date(m); return d.getDate() + ' ' + N.mon(d.getMonth()); };

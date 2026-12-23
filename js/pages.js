@@ -9,7 +9,29 @@
   // in Russian headlines a short preposition never hangs at the end of a line: it stays with the word after it
   const SHORT = /(^|[\s«(])(в|во|на|и|с|со|к|о|об|у|от|до|из|за|по|для|не|без|а)\s(?=\S)/giu;
   const bind = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (SHORT.test(n.data)) { SHORT.lastIndex = 0; n.data = n.data.replace(SHORT, '$1$2\u00a0'); } };
-  N.view = function (html, keep) { N.clearCharts(); app().innerHTML = html; if (S.lang === 'ru') app().querySelectorAll('h1,h2').forEach(bind); if (!keep) window.scrollTo(0, 0); };
+  /* A long page comes in parts, divided by <!--later-->: the first part, which fills the screen, stands at once, the others follow between the next frames.
+     N.later(f) – f runs when the whole page stands; N.trickle – a long grid grows the same way; N.finish() – everything now (going back to a place, a link to a part, printing).
+     N.whole – the page that is being built must stand at once. */
+  let queue = null, turn = 0; const soon = f => { let ran = false; const g = () => { if (!ran) { ran = true; f(); } }; if (document.hidden) setTimeout(g, 0); else { requestAnimationFrame(() => setTimeout(g, 0)); setTimeout(g, 120); } };
+  const heads = () => { if (S.lang === 'ru') app().querySelectorAll('h1,h2').forEach(bind); };
+  function work(id) { // one piece at a time; not while the basket of the opening screen is being pulled
+    if (!queue || id !== turn) return; const O = window.NARX_OPEN; if (O && O.busy()) { setTimeout(() => work(id), 90); return; }
+    const f = queue.shift(); if (f) f(); if (queue && queue.length) soon(() => work(id)); else queue = null;
+  }
+  const put = f => { if (N.whole) { f(); return; } if (queue) { queue.push(f); return; } queue = [f]; const id = ++turn; soon(() => work(id)); };
+  N.later = f => { if (queue) queue.push(f); else f(); };
+  N.finish = () => { while (queue && queue.length) queue.shift()(); queue = null; };
+  N.trickle = (host, list, make, step) => { const run = host._run = (host._run || 0) + 1; for (let i = 0; i < list.length; i += step) put(() => { if (host.isConnected && host._run === run) host.insertAdjacentHTML('beforeend', make(list.slice(i, i + step))); }); };
+  addEventListener('beforeprint', () => N.finish());
+  /* While the opening screen is shown, what stands behind it is finished piece by piece: N.inTurn([f, f…]) runs one thing between two frames (straight away when there is no opening);
+     N.settled(f) – f runs when nothing is left to do. */
+  let turns = 0;
+  N.inTurn = list => { const O = window.NARX_OPEN; if (!(O && O.active)) { list.forEach(f => f()); return; } turns++; const go = () => { if (O.busy()) { setTimeout(go, 90); return; } const f = list.shift(); if (f) f(); if (list.length) soon(go); else turns--; }; soon(go); };
+  N.settled = f => { const look = () => { if (queue || turns) setTimeout(look, 40); else f(); }; look(); };
+  N.view = function (html, keep) {
+    N.clearCharts(); queue = null; turn++; const parts = html.split('<!--later-->'); const all = N.whole || (keep && keep !== 'parts'); app().innerHTML = all ? parts.join('') : parts[0]; heads(); if (!keep) window.scrollTo(0, 0);
+    if (!all) parts.slice(1).forEach(x => put(() => { app().insertAdjacentHTML('beforeend', x); heads(); }));
+  };
   const SEARCH_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const DISTRICTS = window.NARX_DATA.DISTRICTS;
   const distOpts = sel => '<option value="">' + t('hdr.allCity') + '</option>' + DISTRICTS.map(x => '<option value="' + esc(x) + '"' + (x === sel ? ' selected' : '') + '>' + esc(N.dn(x)) + '</option>').join('');

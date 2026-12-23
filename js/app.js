@@ -30,7 +30,7 @@
   N.loadStores = function () {
     if (N.locLoaded && N.locLoaded()) return Promise.resolve();
     if (!locLoading) locLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/stores-data.js'; sc.onload = res; sc.onerror = () => { locLoading = null; rej(new Error('load stores')); }; document.body.appendChild(sc); })
-      .then(() => { const el = document.getElementById('locTeaser'); if (el && N.locTeaserHtml) el.innerHTML = N.locTeaserHtml(); });
+      .then(() => N.later(() => { const el = document.getElementById('locTeaser'); if (el && N.locTeaserHtml) el.innerHTML = N.locTeaserHtml(); }));
     return locLoading;
   };
   function route() {
@@ -87,7 +87,7 @@
     const from = flight && Date.now() - flight.t < 1500 && flight.pic.isConnected && inView(flight.pic) ? flight.pic : null; flight = null;
     const old = !from && back ? goodsPic() : null, id = old && (document.querySelector('#app .pp') || {}).dataset; // leaving a product page with "back"
     // a new page always opens at its top, "back" at the place that was left; a link to a part of a page scrolls there by itself
-    let moved = false; const step = () => { moved = true; const part = !!N.scrollToId; route(); if (!part) window.scrollTo(0, back ? spots[at] || 0 : 0); };
+    let moved = false; const step = () => { moved = true; const part = !!N.scrollToId; N.whole = part || (back && spots[at] > 200); route(); N.whole = false; if (N.dress) N.dress(); if (!part) window.scrollTo(0, back ? spots[at] || 0 : 0); };
     if (!document.startViewTransition || calm() || document.hidden || document.body.classList.contains('intro-on')) { step(); return; }
     const root = document.documentElement, name = (el, v) => { if (el) el.style.viewTransitionName = v; }, turn = ++turns; let to = null;
     const first = from || (old && inView(old) && !old.querySelector('.phb.w') ? old : null); // a photo on white cannot leave the warm window without its white square
@@ -185,10 +185,8 @@
   const labelCells = () => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, q = c; while ((q = q.previousElementSibling)) i += q.colSpan; const tb = c.closest('table'), hc = tb && tb.tHead && tb.tHead.rows[0] ? tb.tHead.rows[0].cells[i] : null; c.dataset.l = hc ? hc.textContent.replace(/[↑↓]/g, '').trim() : ''; } };
   new MutationObserver(labelCells).observe(document.getElementById('app'), { childList: true, subtree: true });
 
-  applyLang(); N.badge(); route();
+  const again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type; N.whole = again && again !== 'navigate' && spots[at] > 200; // a page that is loaded again stands at the place where it was
+  applyLang(); N.badge(); route(); N.whole = false;
   { const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (nav && nav.type !== 'navigate' && spots[at]) window.scrollTo(0, spots[at]); }
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
-  const h = location.hash;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ((!h || h === '#home') && !N.introSeen() && !reduce) N.intro();
 })();

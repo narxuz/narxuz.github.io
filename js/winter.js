@@ -1,7 +1,6 @@
-/* NARX winter edition: continuous snowfall, seasonal hero details, snow switch.
+/* NARX winter edition: snowfall, seasonal hero details, snow switch.
    Season: 1 December – 20 January (Tashkent dates); ?winter=1 / ?winter=0 forces it on or off for testing.
-   Snow is drawn on one fixed <canvas> (no DOM particles), never catches clicks, sleeps while the tab is hidden,
-   and is clipped out of cards, tables and inputs so prices and product information are never covered. */
+   Everything that moves by itself is a handful of whole layers (three groups of lamps, the baubles), so the page is not redrawn for it. */
 (function () {
   const N = window.NARX, S = N.S, t = (k, v) => N.t(k, v), root = document.documentElement;
   const q = location.search;
@@ -15,172 +14,34 @@
   S.opt = S.opt || {};
   const snowWanted = () => (typeof S.opt.snow === 'boolean' ? S.opt.snow : !reduce.matches);
 
-  /* ---------------------------------------------------------------- canvas */
+  /* ------------------------------------------------------------------ snow
+     The snowfall itself is in snow.js. Its canvas lies behind the text and the cards and in front of the backgrounds: flakes pass behind them by themselves,
+     nothing is measured or cut out, and scrolling the page costs nothing. */
+  const ART = window.NARX_SNOW, { DESIGNS, sprite, drawCrystal } = ART, SPR_D = ART.sprites().dark, SPR_L = ART.sprites().light;
   const cv = document.createElement('canvas');
-  cv.id = 'snow'; cv.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(cv);
-  const ctx = cv.getContext('2d');
-  let W = 0, H = 0, DPR = 1, flakes = [], raf = 0, last = 0, running = false;
-
-  // Snow crystals: ten different six-fold designs, generated once from fixed seeds and drawn into small sprites.
-  // Each design has one main arm repeated six times, with mirrored side branches (some branches carry their own twigs),
-  // and some have a hexagonal centre plate or plates at the tips. White version for dark backgrounds, frost-blue for light ones.
-  function sprite(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return c; }
-  function design(seed) {
-    let x = seed * 9301 + 49297; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-    const kind = seed % 5;                                   // 0 stellar dendrite, 1 simple, 2 plate + arms, 3 fern, 4 sectored plate
-    const branches = [];
-    const nb = kind === 1 ? 2 : kind === 3 ? 5 + Math.floor(r() * 2) : kind === 4 ? 2 : 2 + Math.floor(r() * 3);
-    for (let i = 0; i < nb; i++) {
-      const at = kind === 3 ? .22 + i * .12 : .3 + (i / Math.max(1, nb)) * .55 + r() * .06;
-      const len = (kind === 1 ? (i ? .16 : .28) : kind === 3 ? .2 - i * .022 : .34 - i * .07) * (.85 + r() * .3);
-      branches.push({ at: Math.min(.92, at), len: Math.max(.06, len), ang: (kind === 3 ? 48 : 55 + r() * 10) * Math.PI / 180, twig: kind === 0 && i === 0 && r() > .3 });
-    }
-    return { kind, branches, plate: kind === 2 || kind === 4 ? .2 + r() * .12 : (r() > .6 ? .11 : 0), tip: kind === 4 || kind === 1 || (kind === 2 && r() > .5), w: .05 + r() * .02 };
-  }
-  const DESIGNS = Array.from({ length: 10 }, (_, i) => design(i * 7 + 3 + (i >= 5 ? 5 : 0)));
-  function drawCrystal(g, d, R, col, halo) {
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const pass of [{ c: halo, k: 2.3 }, { c: col, k: 1 }]) {
-      g.strokeStyle = pass.c;
-      for (let a = 0; a < 6; a++) {
-        g.save(); g.rotate(a * Math.PI / 3);
-        g.beginPath(); g.lineWidth = R * d.w * pass.k; g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
-        g.beginPath(); g.lineWidth = R * d.w * .8 * pass.k;
-        for (const b of d.branches) {
-          const y = -R * b.at, l = R * b.len;
-          for (const sd of [-1, 1]) {
-            const ex = sd * Math.sin(b.ang) * l, ey = y - Math.cos(b.ang) * l;
-            g.moveTo(0, y); g.lineTo(ex, ey);
-            if (b.twig) { const mx = ex * .55, my = y + (ey - y) * .55; g.moveTo(mx, my); g.lineTo(mx + sd * l * .05, my - l * .32); }
-          }
-        }
-        if (d.tip) { const y = -R * .9, w = R * .1; g.moveTo(-w, y + w * .6); g.lineTo(0, y - w * .4); g.lineTo(w, y + w * .6); }
-        g.stroke(); g.restore();
-      }
-    }
-    if (d.plate) {
-      g.beginPath();
-      for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3 + Math.PI / 6, p = R * d.plate; if (a) g.lineTo(Math.cos(t) * p, Math.sin(t) * p); else g.moveTo(Math.cos(t) * p, Math.sin(t) * p); }
-      g.closePath(); g.fillStyle = halo; g.fill(); g.lineWidth = R * d.w * .7; g.strokeStyle = col; g.stroke();
-    }
-  }
-  const SZ = 96;
-  const SPR_D = DESIGNS.map(d => sprite(SZ, (g, s) => { g.translate(s / 2, s / 2); drawCrystal(g, d, s * .44, 'rgba(255,255,255,.96)', 'rgba(190,220,250,.22)'); }));
-  const SPR_L = DESIGNS.map(d => sprite(SZ, (g, s) => { g.translate(s / 2, s / 2); drawCrystal(g, d, s * .44, 'rgba(92,138,184,.92)', 'rgba(255,255,255,.85)'); }));
+  cv.id = 'snow'; cv.setAttribute('aria-hidden', 'true'); cv.hidden = true;
+  document.body.prepend(cv);
+  const fall = ART.start(cv);
+  let W = 0, H = 0, running = false, zones = [];
   const darkScheme = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
   const pageIsDark = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && darkScheme.matches);
-  let darkZones = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
-  function make(fresh) {
-    const k = Math.random(), f = { d: Math.floor(Math.random() * DESIGNS.length), rot: rnd(0, 6.28), vr: rnd(-.5, .5) };
-    if (k < .45) Object.assign(f, { layer: 0, size: rnd(13, 17), vy: rnd(16, 26), a: rnd(.45, .65) });            // far: small, slow, fainter
-    else if (k < .9) Object.assign(f, { layer: 1, size: rnd(19, 27), vy: rnd(24, 38), a: rnd(.7, .9) });         // middle
-    else Object.assign(f, { layer: 2, size: rnd(32, 44), vy: rnd(30, 42), a: rnd(.8, .95), vr: rnd(-.3, .3) });  // close to the viewer
-    f.px = f.py = 0; f.amp = rnd(8, 24); f.freq = rnd(.2, .6); f.ph = rnd(0, 6.28); f.x = rnd(-20, W + 20);
-    f.y = fresh ? rnd(-H * .15, H) : rnd(-60, -14);
-    return f;
-  }
-  function populate() {
-    const area = W * H, mobile = W < 640;
-    const n = Math.round(Math.min(mobile ? 30 : 75, Math.max(mobile ? 20 : 40, area / (mobile ? 15000 : 15500))));
-    flakes = [];
-    for (let i = 0; i < n; i++) flakes.push(make(true));
-  }
-  // canvas resolution: sharp enough for soft crystals, but not more — a full-window canvas at 2–3× costs a lot every frame.
-  // While the opening screen is shown (the basket animation needs the time) the snow is drawn at 1×.
-  const targetDpr = () => Math.min(window.devicePixelRatio || 1, document.body.classList.contains('intro-on') ? 1 : 1.5);
   function resize() {
-    const w = innerWidth, h = innerHeight, dpr = targetDpr();
-    const grew = w * h > W * H * 1.3 || w * h < W * H * .7;
-    W = w; H = h; DPR = dpr;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    if (!flakes.length || grew) populate();
-    refreshShields();
+    // on a phone the address bar comes and goes: the canvas is as tall as the window without it and does not change with every scroll
+    const w = innerWidth, h = Math.max(innerHeight, fall.canvas.clientHeight || 0); if (w === W && h === H) return;
+    W = w; H = h; fall.say({ size: [w, h, Math.min(window.devicePixelRatio || 1, 1.5)] });
   }
-
-  /* ------------------------------------------- shields: where snow never falls */
-  // cards, tables, inputs, menus and dialogs: snow passes behind them, so numbers and product details stay clean
-  const SHIELD = 'h1,h2,.hero .sub,.ab-lead,.ab-tag,.bz-now,.bz-two li,.bz-how li,.bz-plan li,.ab-pl li,.trap,.ab-ask li,.ab-who li,.ab-road li,.ab-bt figure,.rcp,.bk-bar,.brow,.of,.ofs-n,.pp-m,.pp-cr,.pp-acts,.loc-map,.loc-side,.srcl,.vs td,.bk-qk li,.bk-empty p,.bs-list li,.bk-set,.ch ul,.ch-n,.ch-w,.ch.no,.ch-p,.loc-sep,.loc-src li,.mt-r,.mt-l,.mt-b p,.mt-k,.mt-age,.mt-nav,.qa,.fq-m p,.lt-l section,.lt-n,.st-say,.st-bz p,.st-g3 ul,.an-list,.crumbs,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
-  let shields = [], shieldTimer = 0;
-  function refreshShields() {
-    const sy = scrollY, sx = scrollX, list = [];
-    // while the opening screen covers the page, only its own boxes count
-    const els = document.getElementById('intro') ? document.querySelectorAll('#intro h1,#intro .in-ny,#intro .in-slider,#intro .btn,#intro .in-skip,#intro .seg,#intro .in-count,#intro .in-kbd,#intro .in-photo')
-      : document.querySelectorAll('#app ' + SHIELD.split(',').join(',#app ') + ',footer [data-nosnow],footer.site .btn,footer.site a.f-mail');
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      if (r.width < 8 || r.height < 8) continue;
-      list.push([r.left + sx, r.top + sy, r.width, r.height, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0]);
-    }
-    // drop boxes inside other boxes (an even-odd clip would otherwise let snow back in)
-    list.sort((a, b) => b[2] * b[3] - a[2] * a[3]);
-    const keep = [];
-    for (const b of list) if (!keep.some(o => b[0] >= o[0] - 1 && b[1] >= o[1] - 1 && b[0] + b[2] <= o[0] + o[2] + 1 && b[1] + b[3] <= o[1] + o[3] + 1)) keep.push(b);
-    shields = keep;
-    darkZones = Array.from(document.querySelectorAll('#app .hero, #app .nite, footer.site, #intro')).map(el => { const r = el.getBoundingClientRect(); return [r.left + sx, r.top + sy, r.width, r.height]; });
-  }
-  function queueShields() { clearTimeout(shieldTimer); shieldTimer = setTimeout(() => { if (W && targetDpr() !== DPR) resize(); else refreshShields(); }, 120); }
-  new MutationObserver(queueShields).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
-  new MutationObserver(queueShields).observe(document.body, { childList: true });
-  addEventListener('hashchange', queueShields);
-  addEventListener('load', queueShields);
-  setInterval(() => { if (running) refreshShields(); }, 1500);
-
-  /* ------------------------------------------------------------------ frame */
-  let odd = false;
-  function frame(ts) {
-    raf = requestAnimationFrame(frame);
-    // while the opening screen animates the basket, snow is drawn every other frame (~30 fps; it falls slowly, so it looks the same)
-    if (document.body.classList.contains('intro-on') && (odd = !odd)) return;
-    const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
-    const slow = reduce.matches ? .45 : 1, wind = Math.sin(ts / 9000) * 9 + Math.sin(ts / 3100) * 3;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    const sy = scrollY, sx = scrollX;
-    const darkPage = pageIsDark();
-    const dz = darkZones.map(z => [z[0] - sx, z[1] - sy, z[2], z[3]]).filter(z => z[1] < H && z[1] + z[3] > 0);
-    for (const f of flakes) {
-      f.ph += f.freq * dt;
-      f.y += f.vy * dt * slow;
-      f.x += (Math.cos(f.ph) * f.amp * f.freq + wind * (f.layer === 0 ? .5 : 1)) * dt * slow;
-      if (f.px || f.py) { f.x += f.px * dt; f.y += f.py * dt; f.rot += (f.px + f.py) * .006 * dt; const e = Math.exp(-2.2 * dt); f.px *= e; f.py *= e; if (Math.abs(f.px) + Math.abs(f.py) < 3) f.px = f.py = 0; } // pushed by a press
-      if (f.y > H + 30 || f.x < -50 || f.x > W + 50) Object.assign(f, make(false));
-      // appear softly at the top, melt away near the bottom
-      const fade = Math.min(1, (f.y + 20) / 90) * Math.min(1, (H + 10 - f.y) / 120);
-      if (fade <= 0) continue;
-      ctx.globalAlpha = f.a * fade;
-      const onDark = darkPage || dz.some(z => f.x >= z[0] && f.x <= z[0] + z[2] && f.y >= z[1] && f.y <= z[1] + z[3]);
-      const img = onDark ? SPR_D[f.d] : SPR_L[f.d];
-      const s = f.size * (onDark ? 1 : 1.06);
-      f.rot += f.vr * dt * slow;
-      const c = Math.cos(f.rot), sn = Math.sin(f.rot);
-      ctx.setTransform(DPR * c, DPR * sn, -DPR * sn, DPR * c, DPR * f.x, DPR * f.y);
-      ctx.drawImage(img, -s / 2, -s / 2, s, s);
-    }
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    // then erase the shielded boxes (cards, tables, inputs…): snow passes behind them; overlapping boxes simply erase together
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000';
-    ctx.beginPath();
-    for (const s of shields) {
-      const x = s[0] - sx, y = s[1] - sy;
-      if (y > H || y + s[3] < 0 || x > W || x + s[2] < 0) continue;
-      if (ctx.roundRect && s[4]) ctx.roundRect(x, y, s[2], s[3], Math.min(s[4], 24)); else ctx.rect(x, y, s[2], s[3]);
-    }
-    ctx.fill('nonzero');
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.restore();
-  }
-  function start() {
-    if (running || document.hidden) return;
-    running = true; last = 0; cv.hidden = false;
-    refreshShields(); raf = requestAnimationFrame(frame);
-  }
-  function stop(clear) {
-    running = false; cancelAnimationFrame(raf);
-    if (clear) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
-  }
+  // the night bands of the page: there the crystals are white
+  let zt = 0;
+  function measure() { zt = 0; const sy = scrollY; zones = Array.from(document.querySelectorAll('#app .hero,#app section.nite,footer.site')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top + sy), Math.round(r.bottom + sy)]; });
+    let hush = null; document.querySelectorAll('#app .hero h1,#app .hero .sub').forEach(e => { const r = e.getBoundingClientRect(); hush = hush ? [Math.min(hush[0], r.left), Math.min(hush[1], r.top + sy), Math.max(hush[2], r.right), Math.max(hush[3], r.bottom + sy)] : [r.left, r.top + sy, r.right, r.bottom + sy]; });
+    fall.say({ zones, hush, y: sy, dark: pageIsDark() }); }
+  const remeasure = () => { if (!zt) zt = setTimeout(measure, 90); };
+  if (window.ResizeObserver) new ResizeObserver(remeasure).observe(document.getElementById('app')); else addEventListener('hashchange', () => setTimeout(measure, 300));
+  if (darkScheme.addEventListener) darkScheme.addEventListener('change', remeasure);
+  let told = 0; addEventListener('scroll', () => { if (told || !running) return; told = requestAnimationFrame(() => { told = 0; fall.say({ y: scrollY }); }); }, { passive: true });
+  function start() { if (running || document.hidden || document.body.classList.contains('intro-on')) return; running = true; fall.canvas.hidden = false; resize(); measure(); fall.say({ run: true, calm: reduce.matches }); }
+  function stop(clear) { running = false; fall.say({ run: false, clear: !!clear }); if (clear) fall.canvas.hidden = true; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(false); else if (snowWanted()) start(); });
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 150); });
   if (reduce.addEventListener) reduce.addEventListener('change', () => { if (typeof S.opt.snow !== 'boolean') apply(); });
@@ -193,8 +54,8 @@
   // small crystals have bolder and fewer lines than the falling ones: they are seen for a second and must read as stars, not as grey fluff
   const bold = d => Object.assign({}, d, { w: d.w * 1.75, twig: false, plate: d.plate && d.plate * .9, branches: d.branches.slice(0, 2).map(b => ({ at: b.at, len: b.len * 1.12, ang: b.ang, twig: false })) });
   const small = (col, halo) => DESIGNS.map(d => sprite(56, (g, z) => { g.translate(z / 2, z / 2); drawCrystal(g, bold(d), z * .42, col, halo); }));
-  const BIT_D = small('rgba(255,255,255,1)', 'rgba(92,142,194,.5)'), BIT_L = small('rgba(74,126,178,1)', 'rgba(255,255,255,.9)');
-  const DUST_D = dust('255,255,255', '190,220,250'), DUST_L = dust('112,158,204', '255,255,255');
+  let BIT_D = null, BIT_L, DUST_D, DUST_L;
+  const drawBits = () => { if (BIT_D) return; BIT_D = small('rgba(255,255,255,1)', 'rgba(92,142,194,.5)'); BIT_L = small('rgba(74,126,178,1)', 'rgba(255,255,255,.9)'); DUST_D = dust('255,255,255', '190,220,250'); DUST_L = dust('112,158,204', '255,255,255'); };
   // what lies under a point: the first background that is really painted, going up from the element
   function darkAt(x, y) {
     const lum = c => { // the first solid colour of a colour or a gradient (see-through layers do not count); mixed colours come as color(srgb …) or oklab(…)
@@ -212,7 +73,7 @@
   }
   const outCubic = u => 1 - Math.pow(1 - u, 3);
   function puff(x, y, big) {
-    if (!snowWanted() || document.hidden) return;
+    if (!snowWanted() || document.hidden) return; drawBits();
     if (!W) { W = innerWidth; H = innerHeight; }
     if (!nest) { nest = document.createElement('div'); nest.id = 'puffs'; nest.setAttribute('aria-hidden', 'true'); document.body.appendChild(nest); }
     let b = bursts.find(z => !z.on); if (!b && bursts.length >= 5) b = bursts.reduce((o, z) => (z.age > o.age ? z : o));
@@ -227,7 +88,7 @@
     }
     Object.assign(b, { on: true, age: 0, mid, d: Math.floor(Math.random() * DESIGNS.length), r0: rnd(0, 1), big, bits });
     b.c.style.transform = 'translate(' + (x - MID).toFixed(1) + 'px,' + (y - MID).toFixed(1) + 'px)'; if (!b.c.isConnected) nest.appendChild(b.c);
-    for (const f of flakes) { const dx = f.x - x, dy = f.y - y, r = Math.hypot(dx, dy) || 1, R = big ? 230 : 190; if (r < R) { const k = (1 - r / R) * (big ? 420 : 330) / r; f.px += dx * k; f.py += dy * k - 24; } }
+    fall.say({ push: [x, y, big ? 230 : 190, big ? 420 : 330] }); // the falling flakes nearby are blown aside
     if (!praf) { plast = 0; praf = requestAnimationFrame(blow); }
   }
   function blow(ts) {
@@ -270,14 +131,14 @@
     const l = t(on ? 'win.snowOn' : 'win.snowOff');
     btn.title = l; document.getElementById('snowBtnL').textContent = l;
   }
-  function apply() { label(); if (snowWanted()) { if (!W) resize(); start(); } else stop(true); }
+  function apply() { label(); if (snowWanted()) start(); else stop(true); }
   btn.addEventListener('click', () => {
     S.opt.snow = !snowWanted(); N.save(); apply();
     if (S.opt.snow) { const r = btn.getBoundingClientRect(); puff(r.left + r.width / 2, r.top + r.height / 2, true); }
     if (N.toast) N.toast(t(S.opt.snow ? 'win.toastOn' : 'win.toastOff'));
   });
   const setLang0 = N.setLang; N.setLang = function (l) { const r = setLang0.apply(this, arguments); label(); if (typeof relabelNY === 'function') relabelNY(); return r; };
-  N.winter.apply = apply; N.winter.label = label; N.winter.puff = puff; N.winter._state = () => ({ bursts: bursts.filter(b => b.on).length, running, flakes: flakes.length, shields: shields.length, W, H });
+  N.winter.apply = apply; N.winter.label = label; N.winter.puff = puff; N.winter.start = start; N.winter._state = () => ({ bursts: bursts.filter(b => b.on).length, running, worker: fall.inWorker, flakes: running ? ART.amount(W, H) : 0, zones: zones.length, W, H });
 
   /* ------------------------------------------------- hero: garland, pine, note */
   // a small pine sprig: a curved twig with dense fine needles, two side shoots, and soft clumps of snow resting on top
@@ -313,19 +174,21 @@
       `<g stroke="#F4F8FC" opacity=".93" filter="url(#wSnowBlur)">${P.map(p => p.snow).join('')}</g></g>` +
       `<defs><filter id="wSnowBlur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation=".8"/></filter></defs></svg>`;
   };
+  let heroSeen = null;
+  // lamps are divided into three groups; a group is one layer that glows and dims as a whole (a layer for every lamp made the whole page heavy)
+  const lamps = list => [0, 1, 2].map(g => '<span class="lg g' + g + '">' + list.filter((_, i) => i % 3 === g).join('') + '</span>').join('');
   function decorateHero() {
     const hero = document.querySelector('#app .hero');
     if (!hero || hero.querySelector('.w-garland')) return;
     // garland: a thin wire between two pine sprigs, with soft warm-white lights (no flashing)
     const g = document.createElement('div'); g.className = 'w-garland'; g.setAttribute('aria-hidden', 'true');
     const n = innerWidth < 640 ? 9 : 17;
-    let bulbs = '';
+    const bulbs = [];
     for (let i = 0; i < n; i++) {
       const u = (i + .5) / n, seg = u < .5 ? u * 2 : (u - .5) * 2;   // two drooping spans
-      const y = 6 + 30 * 4 * seg * (1 - seg);
-      bulbs += `<i style="left:${(u * 100).toFixed(2)}%;top:${y.toFixed(1)}px;animation-delay:${(-i * .73 % 5).toFixed(2)}s"></i>`;
+      bulbs.push(`<i style="left:${(u * 100).toFixed(2)}%;top:${(6 + 30 * 4 * seg * (1 - seg)).toFixed(1)}px"></i>`);
     }
-    g.innerHTML = '<svg viewBox="0 0 1000 44" preserveAspectRatio="none"><path d="M0 6Q250 66 500 6Q750 66 1000 6" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>' + bulbs;
+    g.innerHTML = '<svg viewBox="0 0 1000 44" preserveAspectRatio="none"><path d="M0 6Q250 66 500 6Q750 66 1000 6" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>' + lamps(bulbs);
     hero.prepend(g);
     hero.insertAdjacentHTML('afterbegin', PINE(false) + PINE(true));
     const h1 = hero.querySelector('h1');
@@ -336,10 +199,11 @@
     if (c) hero.insertAdjacentHTML('afterbegin', '<div class="w-day" role="img" aria-label="' + N.esc(N.nyGreet()) + '"><span class="w-swing">' + BALL('#CF2F3B', '#F7D27A', 0) + dayText(c) + '</span></div>');
     // baubles hanging on thin threads under the pine sprigs, swaying slowly
     hero.insertAdjacentHTML('afterbegin', BAUBLES('l') + BAUBLES('r'));
-    queueShields();
+    // what hangs over the shop window rests while the window is out of sight
+    if (window.IntersectionObserver) { if (heroSeen) heroSeen.disconnect(); heroSeen = new IntersectionObserver(es => hero.classList.toggle('away', !es[es.length - 1].isIntersecting)); heroSeen.observe(hero); }
   }
-  new MutationObserver(decorateHero).observe(document.getElementById('app') || document.body, { childList: true });
-  decorateHero();
+  new MutationObserver(() => { decorateHero(); remeasure(); }).observe(document.getElementById('app') || document.body, { childList: true });
+  N.dress = decorateHero; // before a page is scrolled back to its place, everything that takes room in it must stand
 
   /* ------------------------------------------------- New Year details */
   function dayText(c) { return '<b class="num' + (c.y ? ' yr' : '') + '">' + (c.y || c.n) + '</b>' + (c.y ? '' : '<small>' + N.esc(c.w) + '</small>'); }
@@ -374,7 +238,7 @@
     const f = document.querySelector('footer.site');
     if (!f || f.querySelector('.w-forest')) return;
     let sd = 7; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
-    let trees = '', snow = '', lights = '';
+    let trees = '', snow = ''; const lights = [];
     for (let x = 6; x < 1200;) {
       const h = 34 + rr() * 40, w = h * (.52 + rr() * .1), base = 92 - rr() * 6, tiers = 3;
       let d = '', sn = '';
@@ -383,19 +247,20 @@
         d += 'M' + x.toFixed(1) + ' ' + top.toFixed(1) + 'L' + (x + hw).toFixed(1) + ' ' + bot.toFixed(1) + 'L' + (x - hw).toFixed(1) + ' ' + bot.toFixed(1) + 'Z';
         const sh = hw * .42, sy = top + (bot - top) * .3;
         sn += 'M' + x.toFixed(1) + ' ' + (top + .5).toFixed(1) + 'L' + (x + sh).toFixed(1) + ' ' + sy.toFixed(1) + 'Q' + x.toFixed(1) + ' ' + (sy - 2.5).toFixed(1) + ' ' + (x - sh).toFixed(1) + ' ' + sy.toFixed(1) + 'Z';
-        if (rr() < .5) lights += '<circle cx="' + (x + (rr() - .5) * hw).toFixed(1) + '" cy="' + (bot - 3 - rr() * 4).toFixed(1) + '" r="1.5"/>';
+        if (rr() < .5) lights.push('<circle cx="' + (x + (rr() - .5) * hw).toFixed(1) + '" cy="' + (bot - 3 - rr() * 4).toFixed(1) + '" r="1.5"/>');
       }
       trees += '<path d="' + d + 'M' + (x - 2) + ' ' + base.toFixed(1) + 'h4v6h-4z"/>'; snow += '<path d="' + sn + '"/>';
       x += w * (.9 + rr() * .9);
     }
     f.insertAdjacentHTML('afterbegin', '<div class="w-forest" aria-hidden="true"><svg viewBox="0 0 1200 100" preserveAspectRatio="xMidYMax slice">' +
-      '<g fill="#0B2232">' + trees + '</g><g fill="#EAF4FF" opacity=".55">' + snow + '</g><g fill="#FFD98A" class="w-fl">' + lights + '</g>' +
-      '<path d="M0 100V95Q150 89 300 94T600 93T900 95T1200 92V100Z" fill="#EAF4FF" opacity=".18"/></svg></div>');
+      '<g fill="#0B2232">' + trees + '</g><g fill="#EAF4FF" opacity=".55">' + snow + '</g>' +
+      '<path d="M0 100V95Q150 89 300 94T600 93T900 95T1200 92V100Z" fill="#EAF4FF" opacity=".18"/></svg>' +
+      [0, 1, 2].map(g => '<svg class="lg g' + g + '" viewBox="0 0 1200 100" preserveAspectRatio="xMidYMax slice"><g fill="#FFD98A">' + lights.filter((_, i) => i % 3 === g).join('') + '</g></svg>').join('') + '</div>');
+    if (window.IntersectionObserver) new IntersectionObserver(es => f.classList.toggle('away', !es[es.length - 1].isIntersecting)).observe(f);
     const legal = f.querySelector('.legal');
     if (legal && !f.querySelector('.w-wish')) legal.insertAdjacentHTML('beforebegin', '<p class="w-wish"><span>' + N.esc(wish()) + '</span></p>');
   }
   const wish = () => (new Date().getMonth() === 0 ? (N.nyGreet && N.nyGreet()) || t('win.nyWish') : t('win.nyWish'));
-  forest();
   function relabelNY() {
     document.querySelectorAll('.w-ny').forEach(e => { e.textContent = N.nyGreet ? N.nyGreet() : ''; });
     const c = N.nyCount && N.nyCount(); if (c) document.querySelectorAll('.w-day').forEach(e => { e.setAttribute('aria-label', N.nyGreet()); const s = e.querySelector('small'); if (s) s.textContent = c.w; });
@@ -408,14 +273,14 @@
     const h = document.querySelector('header.top');
     if (!h || h.querySelector('.w-hlights')) return;
     const n = Math.max(12, Math.round(innerWidth / 46)), cols = ['#FF6B6B', '#FFD36E', '#7FE0A0', '#8EC5FF', '#FFB86B'];
-    let b = '';
+    const b = [];
     for (let i = 0; i < n; i++) {
       const u = (i + .5) / n, seg = (u * n / 4) % 1, y = 1 + 7 * 4 * seg * (1 - seg);
-      b += '<i style="left:' + (u * 100).toFixed(2) + '%;top:' + y.toFixed(1) + 'px;--c:' + cols[i % cols.length] + ';animation-delay:' + (-i * .53 % 4).toFixed(2) + 's"></i>';
+      b.push('<i style="left:' + (u * 100).toFixed(2) + '%;top:' + y.toFixed(1) + 'px;--c:' + cols[i % cols.length] + '"></i>');
     }
     const k = Math.round(n / 4) || 1; let d = 'M0 1';
     for (let j = 0; j < k; j++) { const x0 = j / k * 1000, x1 = (j + 1) / k * 1000; d += 'Q' + ((x0 + x1) / 2).toFixed(0) + ' 15 ' + x1.toFixed(0) + ' 1'; }
-    h.insertAdjacentHTML('beforeend', '<div class="w-hlights" aria-hidden="true"><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="rgba(90,110,130,.35)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>' + b + '</div>');
+    h.insertAdjacentHTML('beforeend', '<div class="w-hlights" aria-hidden="true"><svg viewBox="0 0 1000 10" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="rgba(90,110,130,.35)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>' + lamps(b) + '</div>');
   }
   // fir needles along a path: short strokes on both sides of the twig, three greens, with a little snow on top
   function firAlong(pts, seed, len) {
@@ -443,15 +308,17 @@
     let hang = '';
     balls.forEach(([x, len, c, c2, pat, sz], i) => {
       const y0 = yAt(x) + 2, y1 = y0 + len, hgt = sz * 1.2;
-      hang += '<g class="w-swing" style="transform-origin:' + x + 'px ' + y0.toFixed(1) + 'px;animation-delay:' + (-i * 1.6 - seed % 3).toFixed(1) + 's"><path d="M' + x + ' ' + y0.toFixed(1) + 'V' + y1.toFixed(1) + '" stroke="#D9B45A" stroke-width="1"/>' +
-        '<svg x="' + (x - sz / 2) + '" y="' + (y1 - 1).toFixed(1) + '" width="' + sz + '" height="' + hgt.toFixed(1) + '" viewBox="0 0 40 48">' + BALL(c, c2, pat).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg></g>';
+      const pc = (v, of) => (v / of * 100).toFixed(3) + '%', box = len + hgt;
+      hang += '<span class="w-swing" style="left:' + pc(x - sz / 2, 175) + ';top:' + pc(y0, 270) + ';width:' + pc(sz, 175) + ';height:' + pc(box, 270) + ';animation-delay:' + (-i * 1.6 - seed % 3).toFixed(1) + 's"><svg viewBox="0 0 ' + sz + ' ' + box.toFixed(1) + '" aria-hidden="true"><path d="M' + sz / 2 + ' 0V' + len + '" stroke="#D9B45A" stroke-width="1"/>' +
+        '<svg y="' + (len - 1) + '" width="' + sz + '" height="' + hgt.toFixed(1) + '" viewBox="0 0 40 48">' + BALL(c, c2, pat).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg></svg></span>';
     });
-    let lights = ''; const cols = ['#FFD36E', '#FF8A7A', '#FFF1CC', '#9FD8FF'];
-    pts.forEach(([x, y], i) => { if (i % 6 === 3) lights += '<circle class="w-lt" cx="' + (x + (i % 12 < 6 ? 3 : -3)).toFixed(1) + '" cy="' + (y + 3).toFixed(1) + '" r="2.7" fill="' + cols[(i / 6 | 0) % 4] + '" style="animation-delay:' + (-i * .17).toFixed(1) + 's"/>'; });
+    const lights = [], cols = ['#FFD36E', '#FF8A7A', '#FFF1CC', '#9FD8FF'];
+    pts.forEach(([x, y], i) => { if (i % 6 === 3) lights.push('<circle cx="' + (x + (i % 12 < 6 ? 3 : -3)).toFixed(1) + '" cy="' + (y + 3).toFixed(1) + '" r="2.7" fill="' + cols[(i / 6 | 0) % 4] + '"/>'); });
     const bow = '<g transform="translate(24 22)"><path d="M0 0C-8-13-25-13-23 0C-21 8-7 5 0 0Z" fill="#D63440"/><path d="M0 0C8-13 25-13 23 0C21 8 7 5 0 0Z" fill="#C92A36"/>' +
       '<path d="M-3-2C-8-8-17-9-18-3" stroke="#F27C84" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><path d="M-2 2L-10 26L-4 22L-1 28Z" fill="#A61E2B"/><path d="M2 2L9 27L3 23L1 29Z" fill="#B8232F"/><ellipse cx="0" cy="1" rx="5.5" ry="6" fill="#B8232F"/></g>';
-    return '<svg class="w-stop" viewBox="0 0 175 270" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">' + hang +
-      '<g fill="none" stroke-linecap="round">' + firAlong(pts, seed, 15) + '</g>' + lights + bow + '</svg>';
+    const open = '<svg viewBox="0 0 175 270" aria-hidden="true" focusable="false">';
+    return '<div class="w-stop">' + hang + open + '<g fill="none" stroke-linecap="round">' + firAlong(pts, seed, 15) + '</g>' + bow + '</svg>' +
+      [0, 1, 2].map(g => open.replace('<svg', '<svg class="lg g' + g + '"') + lights.filter((_, i) => i % 3 === g).join('') + '</svg>').join('') + '</div>';
   }
   // both side decorations reuse the same SVG defs; suffix the ids so the page never has duplicate ids
   const uniqIds = (svg, k) => svg.replace(/id="([^"]+)"/g, 'id="$1-' + k + '"').replace(/url\(#([^)]+)\)/g, 'url(#$1-' + k + ')').replace(/href="#([^"]+)"/g, 'href="#$1-' + k + '"');
@@ -461,12 +328,12 @@
     let tree = '';
     for (const [w, y0, y1] of [[46, 40, 92], [38, 22, 70], [28, 6, 48], [16, -8, 26]]) tree += '<path d="M60 ' + y0 + 'L' + (60 + w) + ' ' + y1 + 'Q60 ' + (y1 + 8) + ' ' + (60 - w) + ' ' + y1 + 'Z" fill="#1F5A3C"/><path d="M60 ' + y0 + 'L' + (60 + w * .55) + ' ' + (y0 + (y1 - y0) * .55) + 'Q60 ' + (y0 + (y1 - y0) * .5) + ' ' + (60 - w * .55) + ' ' + (y0 + (y1 - y0) * .55) + 'Z" fill="#F4F8FC" opacity=".8"/>';
     let orn = ''; const oc = ['#D63440', '#E9B949', '#3E7CC0', '#F4F8FC'];
-    for (let i = 0; i < 11; i++) { const y = 20 + rr() * 66, hw = 6 + (y + 8) * .42; orn += '<circle class="w-lt" cx="' + (60 + (rr() - .5) * hw * 1.5).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (2.2 + rr() * 1.6).toFixed(1) + '" fill="' + oc[i % 4] + '" style="animation-delay:' + (-i * .9).toFixed(1) + 's"/>'; }
+    for (let i = 0; i < 11; i++) { const y = 20 + rr() * 66, hw = 6 + (y + 8) * .42; orn += '<circle cx="' + (60 + (rr() - .5) * hw * 1.5).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (2.2 + rr() * 1.6).toFixed(1) + '" fill="' + oc[i % 4] + '"/>'; }
     const star = '<path d="M60 -22l3.2 9.6h10.1l-8.2 5.9 3.1 9.6-8.2-5.9-8.2 5.9 3.1-9.6-8.2-5.9h10.1z" fill="#F7D27A" stroke="#E0A93A" stroke-width="1"/>';
     const gift = (x, w, h, c, r) => '<g transform="translate(' + x + ' ' + (118 - h) + ')"><rect width="' + w + '" height="' + h + '" rx="2" fill="' + c + '"/><rect width="' + w + '" height="' + h + '" rx="2" fill="url(#wGiftSh)"/>' +
       '<rect x="' + (w / 2 - 3) + '" width="6" height="' + h + '" fill="' + r + '"/><rect y="' + (h * .3) + '" width="' + w + '" height="5" fill="' + r + '"/>' +
       '<path d="M' + (w / 2) + ' 0C' + (w / 2 - 6) + ' -10 ' + (w / 2 - 16) + ' -6 ' + (w / 2 - 10) + ' 0ZM' + (w / 2) + ' 0C' + (w / 2 + 6) + ' -10 ' + (w / 2 + 16) + ' -6 ' + (w / 2 + 10) + ' 0Z" fill="' + r + '"/></g>';
-    return '<svg class="w-sbot" viewBox="0 -30 170 160" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false"><defs><linearGradient id="wGiftSh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>' +
+    return '<svg class="w-sbot" viewBox="0 -30 170 160" aria-hidden="true" focusable="false"><defs><linearGradient id="wGiftSh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>' +
       '<rect x="56" y="90" width="8" height="16" fill="#5A3D27"/>' + tree + orn + star +
       gift(98, 34, 28, '#D63440', '#F7D27A') + gift(126, 26, 20, '#2E8A5B', '#F4F8FC') +
       '<path d="M-4 130V108C20 98 44 104 70 106S120 100 174 108V130Z" fill="#F4F8FC"/><path d="M-4 112C22 103 46 108 72 110S124 104 174 111" stroke="#D3E3F2" stroke-width="2" fill="none"/></svg>';
@@ -492,7 +359,7 @@
     const [l, r] = [document.querySelector('.w-side.l'), document.querySelector('.w-side.r')];
     l.style.width = wl + 'px'; l.hidden = wl < 58; r.style.width = wr + 'px'; r.hidden = wr < 58;
   }
-  headerLights(); sides();
+  N.inTurn([decorateHero, headerLights, sides, forest, drawBits]);
   addEventListener('resize', () => { clearTimeout(sides._t); sides._t = setTimeout(sides, 150); });
   addEventListener('hashchange', () => setTimeout(sides, 60)); addEventListener('load', sides);
   new MutationObserver(() => { clearTimeout(sides._m); sides._m = setTimeout(sides, 80); }).observe(document.getElementById('app') || document.body, { childList: true });
@@ -502,6 +369,5 @@
   let scTick = false;
   addEventListener('scroll', () => { if (scTick) return; scTick = true; requestAnimationFrame(() => { scTick = false; if (hdr) hdr.classList.toggle('scrolled', scrollY > 8); }); }, { passive: true });
 
-  resize();
-  apply();
+  apply(); if (window.NARX_OPEN) window.NARX_OPEN.onopen.push(apply); // under the opening screen the snow of the page waits
 })();

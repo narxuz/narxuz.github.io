@@ -40,7 +40,7 @@ h3{letter-spacing:-.01em;line-height:1.2}
 .pic{position:relative;display:block;width:100%;height:100%;container-type:size}
 .pic>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
-.pic img.ph,.pimg img.ph{opacity:0;transition:opacity .3s}.pic.ph-ok img.ph,.pimg.ph-ok img.ph{opacity:1}.pic.ph-ok>svg,.pimg.ph-ok>svg{opacity:0}
+.pic img.ph,.pimg img.ph{opacity:0;transition:opacity .3s}.pic.ph-ok img.ph,.pimg.ph-ok img.ph{opacity:1}.ph-now img.ph,.ph-now .phb::before{transition:none!important}.pic>svg,.pimg>svg{transition:opacity .3s}.pic.ph-ok>svg,.pimg.ph-ok>svg{opacity:0}
 .phb{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100cqw,100cqh*var(--r));aspect-ratio:var(--r)}
 .phb img.ph{inset:auto;width:calc(100%*var(--bw));height:calc(100%*var(--bh));left:calc(100%*var(--bx));top:calc(100%*var(--by));max-width:none;object-fit:fill;padding:0}
 .phb.c img.ph{border-radius:10px;object-fit:cover}
