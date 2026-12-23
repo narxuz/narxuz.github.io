@@ -6,7 +6,7 @@
   const t = (k, v) => N.t(k, v);
   const app = () => document.getElementById('app');
   const ext = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>';
-  N.extLink = (url, label) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="xlink">' + esc(label || url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + ' ' + ext + '<span class="sr">' + t('c.newTab') + '</span></a>' : '—';
+  N.extLink = (url, label) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="xlink">' + esc(label || url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')).replace(/\/(?=.)/g, '/<wbr>') + ' ' + ext + '<span class="sr">' + t('c.newTab') + '</span></a>' : '—';
   const mechLabel = m => { const x = RAW.korzinka.meta.mechanics[m] || RAW.korzinka.meta.badges[m]; return x ? x[S.lang] || x.en : m; };
   N.mechLabel = mechLabel;
   // aggregator ranges are published as "03.12.2026-16.12.2026" or "-16.12.2026" (end date only)
@@ -14,7 +14,7 @@
   // the delivery-only catalogue section is described by its condition (cond.go_only) instead of its title
   // Korzinka Go is Korzinka's own delivery app: shown as Korzinka, with the delivery qualifier
   N.bmWhere = w => /^korzinka\s*go$/i.test(String(w || '').trim()) ? 'Korzinka · ' + t('bm.delivery') : w;
-  N.section = o => !o.section || o.s === 'kzgo-cat' ? '' : S.lang === 'en' && o.sectionEn ? o.sectionEn : S.lang === 'uz' && o.sectionUz ? o.sectionUz : o.section;
+  N.section = o => { if (!o.section || o.s === 'kzgo-cat') return ''; if (S.lang === 'ru') return o.section; const i = S.lang === 'en' ? 0 : 1; return [o.sectionEn, o.sectionUz][i] || ((window.NARX_SEC_NAMES || {})[o.section] || [])[i] || o.section; };
   N.validity = function (o) {
     if (o.validityBasis === 'regular') return '<span class="muted">' + t('pr.regularNow') + '</span>';
     if (!o.validUntil) return '<span class="muted">' + t('pr.noDates') + '</span>';
@@ -25,13 +25,13 @@
     return '<span class="num">' + (o.validFrom ? N.isoDate(o.validFrom) + ' – ' + N.isoDate(o.validUntil) : t('pr.until', { d: N.isoDate(o.validUntil) })) + '</span><br>' + state +
       '<br><span class="tiny muted">' + t(o.validityBasis === 'issue' ? 'pr.basisIssue' : 'pr.basisItem') + '</span>';
   };
-  N.conditions = function (o) {
+  N.conditions = function (o, noLoyalty) {
     const out = [];
     if (o.mechanic) out.push('<b>' + esc(mechLabel(o.mechanic)) + '</b> — ' + t('pr.mechNoDisc'));
     if (o.badge) out.push(esc(mechLabel(o.badge)));
     (o.conditions || []).forEach(c => out.push(t('cond.' + c)));
-    out.push(o.loyalty === 'none_stated' ? t('cond.noLoyalty') : esc(o.loyalty || ''));
-    return '<ul class="conds">' + out.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    if (!noLoyalty) out.push(o.loyalty === 'none_stated' ? t('cond.noLoyalty') : esc(o.loyalty || ''));
+    const has = out.filter(Boolean); return has.length ? '<ul class="conds">' + has.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '';
   };
   N.priceCell = function (o, low) {
     let h = '<b class="num">' + N.uzs(o.price) + '</b>';
@@ -42,6 +42,20 @@
     if (st && o.discount != null && +st[1] !== o.discount) h += '<br><span class="tiny muted">' + t('pr.statedPct', { p: st[1] }) + '</span>';
     if (low) h += '<br><span class="chip low">' + t('c.lowestListed') + '</span>';
     return h;
+  };
+
+  // where a price comes from and how fresh it is, in two plain lines
+  N.srcLines = o => '<p>' + N.prov(o) + '</p>' + (o.expired ? '<p>' + t('rd.collectedAt', { t: esc(N.when(o)) }) + '</p>' : '<p><span class="chip ' + N.obsFresh(o) + '" title="' + esc(t('s.observed', { t: N.when(o) })) + '">' + t('fr.' + N.obsFresh(o)) + ' · ' + esc(N.when(o)) + '</span></p>');
+  // one published offer as a row: who, how much, until when, on what terms, where it is published
+  N.offerRow = function (o, x) {
+    const st = N.ST[o.s] || { real: true, id: o.s }, sec = N.section(o), said = /^-(\d+)%$/.exec(String(o.stated || '')), p = v => '<p>' + v + '</p>';
+    return '<li class="of' + (x.low ? ' low' : '') + (x.old ? ' old' : '') + '"><div class="of-c"><h3>' + N.rmark(N.R[o.r]) + '</h3>' + p(esc(N.branch(st))) + (sec ? p(t('rd.section', { s: esc(sec) })) : '') + '</div>' +
+      '<div class="of-p"><div><b class="num">' + N.fmt(o.price) + '</b> <small>' + t('cur') + '</small>' + (x.low ? '<span class="sr">' + t('c.lowestListed') + '</span>' : '') + '</div>' +
+      (o.regular && o.discount != null ? p('<span class="sr">' + t('pr.was') + '</span> <s class="num">' + N.fmt(o.regular) + '</s> <b class="of-d num">−' + o.discount + '%</b>') : o.regular && o.regular === o.price ? p(t('pr.noReduction')) : !o.regular && o.validityBasis !== 'regular' ? p(t('pr.noRegular')) : '') +
+      (said && o.discount != null && +said[1] !== o.discount ? p(t('pr.statedPct', { p: said[1] })) : '') + (x.unit ? '<p class="num">' + x.unit + '</p>' : '') + (x.ended ? '<p class="of-e">' + t('pr.notCurrent') + '</p>' : '') + '</div>' +
+      '<div class="of-v">' + N.validity(o) + '</div>' + (x.terms ? '<div class="of-t">' + x.terms + '</div>' : '<div class="of-t"></div>') +
+      '<div class="of-s"><p' + (o.srcName === 'magnit' ? ' data-mg="' + esc(o.srcId) + '"' : '') + '>' + N.extLink(o.sourceUrl) + '</p>' + (x.soon ? p(N.statusChip(o)) + p(t('pr.notYet')) : N.srcLines(o)) + '</div>' +
+      '<div class="of-a">' + (x.add || '') + '</div></li>';
   };
 
   /* ---------- real product page ---------- */
@@ -79,6 +93,7 @@
     const bigTag = x => '<div class="tg big"><span class="tg-s" style="--c:' + N.rcol(x.s.r) + '">' + esc(N.rname(x.s.ret)) + '</span><b class="num">' + N.fmt(x.price) + '<small>' + t('cur') + '</small></b>' + lines(x) + '</div>';
     // several chains hang on one price line; a single chain with a discount shows its offer next to the usual price
     const line = many ? st : top && top.o.discount && top.o.regular > top.price ? N.wasNow(top) : null;
+    const noCard = rows.length > 1 && rows.every(r => r.o.loyalty === 'none_stated'); // said once under the list instead of in every row
     const fact = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
     const html = `<div class="wrap pp" data-p="${esc(p.id)}"><div class="crumbs"><a href="#home">${t('nav.home')}</a> / <a href="#products">${t('nav.products')}</a> / <a href="#cat-${esc(p.cat)}">${esc(N.cname(p.cat))}</a></div>
 <div class="pp-top"><div class="pp-l"><div class="vit pp-win"><div class="vit-room">${N.LAMP}<div class="pp-pic hero-wrap">${N.pic(p, { w: 640, eager: true })}</div>${top && top.o.discount ? '<span class="pc-off num">−' + top.o.discount + '%</span>' : ''}</div><div class="vit-ledge" aria-hidden="true"></div></div>
@@ -93,18 +108,9 @@ ${chains.length ? `<div class="rail${line ? '' : ' one'}" data-nosnow><h2 class=
 ${N.kindHtml(p)}
 ${rows.length ? `<section aria-labelledby="offT"><div class="row between"><h2 id="offT">${t('pp.details')}</h2>
 ${rows.length > 3 ? '<div class="seg" role="group" aria-label="' + esc(t('cp.sort')) + '">' + [['price', 'so.price'], ['discount', 'so.discount'], ['retailer', 'so.retailer'], ['avail', 'so.avail']].map(([k, l]) => '<button data-sort="' + k + '" aria-pressed="' + (PS.sort === k) + '">' + t(l) + '</button>').join('') + '</div>' : ''}</div>
-<div class="tbl" style="margin-top:16px"><table class="stack md"><thead><tr><th>${t('rd.retailerCh')}</th><th class="r">${t('c.price')}</th><th class="r">${t('c.unitPrice')}</th><th>${t('pr.valid')}</th><th>${t('pr.conditions')}</th><th>${t('c.statusSource')}</th><th><span class="sr">${t('c.add')}</span></th></tr></thead><tbody>
-${rows.map(r => { const low = rows.length > 1 && r.fresh !== 'outdated' && r.price === st.min; return `<tr class="${low ? 'best' : ''} ${r.fresh === 'outdated' ? 'old' : ''}">
-<td>${N.rmark(r.s.ret)}<br><span class="tiny muted">${esc(N.branch(r.s))}</span>${r.o.section ? '<br><span class="tiny muted">' + t('rd.section', { s: esc(N.section(r.o)) }) + '</span>' : ''}</td>
-<td class="r">${N.priceCell(r.o, low)}${r.inactive === 'expired' ? '<br><span class="tiny" style="color:var(--bad)">' + t('pr.notCurrent') + '</span>' : ''}</td>
-<td class="r num">${isFinite(r.unit) ? N.uzs(r.unit) + ' <span class="tiny muted">/ ' + esc(u.label) + '</span>' : '<span class="tiny muted">' + t('c.unitNA') + '</span>'}</td>
-<td class="small">${N.validity(r.o)}</td>
-<td class="small">${N.conditions(r.o)}</td>
-<td>${N.prov(r.o)} ${N.freshChip(r.o.t, r.o)}<br><span class="tiny muted">${t('rd.collectedAt', { t: esc(N.when(r.o)) })}</span><br><span class="tiny"${r.o.srcName === 'magnit' ? ' data-mg="' + esc(r.o.srcId) + '"' : ''}>${N.extLink(r.o.sourceUrl)}</span></td>
-<td>${r.fresh !== 'outdated' ? '<button class="btn sm addc" data-add="' + esc(p.id) + '" data-store="' + esc(r.s.id) + '" aria-label="' + esc(t('cart.addFromShort') + ': ' + N.rname(r.s.ret) + ' · ' + N.branch(r.s) + ', ' + N.pname(p)) + '">' + t('cart.addFromShort') + '</button>' : ''}</td></tr>`; }).join('')}
-</tbody></table></div>
-<p class="small muted" style="margin-top:12px;max-width:84ch">${t('rd.catalogueNote')}${p.retailers.includes('korzinka') ? ' ' + t('rd.mahallaNote') : ''}</p></section>` : ''}
-${up.length ? `<section><h2>${t('pr.upcomingT')}</h2><div class="tbl" style="margin-top:14px"><table class="stack md"><thead><tr><th>${t('rd.retailerCh')}</th><th class="r">${t('pr.promoPrice')}</th><th>${t('pr.valid')}</th><th>${t('c.statusSource')}</th></tr></thead><tbody>${up.map(o => '<tr><td><b>' + esc(N.rname(N.R[o.r])) + '</b><br><span class="tiny muted">' + esc(N.branch(N.ST[o.s] || { real: true, id: o.s })) + '</span></td><td class="r">' + N.priceCell(o) + '</td><td class="small">' + N.validity(o) + '</td><td>' + N.statusChip(o) + '<br><span class="tiny muted">' + t('pr.notYet') + '</span><br><span class="tiny">' + N.extLink(o.sourceUrl) + '</span></td></tr>').join('')}</tbody></table></div></section>` : ''}
+<ul class="ofs">${rows.map(r => N.offerRow(r.o, { low: rows.length > 1 && r.fresh !== 'outdated' && r.price === st.min, old: r.fresh === 'outdated', ended: r.inactive === 'expired', terms: N.conditions(r.o, noCard), unit: isFinite(r.unit) ? N.fmt(r.unit) + ' / ' + esc(u.label) : t('c.unitNA'), add: r.fresh === 'outdated' ? '' : '<button class="btn sm addc" data-add="' + esc(p.id) + '" data-store="' + esc(r.s.id) + '" aria-label="' + esc(t('cart.addFromShort') + ': ' + N.rname(r.s.ret) + ' · ' + N.branch(r.s) + ', ' + N.pname(p)) + '">' + t('cart.addFromShort') + '</button>' })).join('')}</ul>
+<p class="small muted ofs-n">${t('rd.catalogueNote')}${p.retailers.includes('korzinka') ? ' ' + t('rd.mahallaNote') : ''}${noCard ? ' ' + t('of.noCard') : ''}</p></section>` : ''}
+${up.length ? `<section><h2>${t('pr.upcomingT')}</h2><ul class="ofs">${up.map(o => N.offerRow(o, { soon: true })).join('')}</ul></section>` : ''}
 ${held.length ? '<div class="notice warn"><span>' + t('rd.heldNote', { n: held.length }) + '</span></div>' : ''}
 
 ${comparable.length ? `<section aria-labelledby="cmpT"><div class="sh"><h2 id="cmpT">${t('pp.similar')}</h2><p>${t('rd.cmpD', { u: esc(u.label) }).replace('..', '.')}</p></div><div class="pgrid">${comparable.map(z => { const d = st.count && isFinite(st.minUnit) ? (z.s.minUnit / st.minUnit - 1) * 100 : null; return N.productCard(z.x, { note: d == null ? '' : '<span class="pc-gap' + (d < 0 ? '' : ' up') + '">' + N.pct(d) + ' / ' + esc(u.label) + '</span>' }); }).join('')}</div></section>` : ''}

@@ -512,13 +512,13 @@
   const PAUSE_AT = /^(?:для|в|во|с|со|на|из|без|for|with|in|without)\s/i, TIE_L = /\s(?:&|и|или|в|во|с|со|на|из|без|для|and|or|with|for|in|of|va|yoki)$/i, TIE_R = /^(?:&|и|или|and|or|va|yoki)\s/i;
   N.fitName = function (a, small, p, packFirst) {
     if (!a || !small || !a.clientWidth) return;
-    const full = N.cardName(p), pack = N.pack(p), brand = N.brand(p) || '', b = brand ? full.indexOf(brand) : -1, fits = s => { a.textContent = s; return a.scrollWidth <= a.clientWidth + 1; };
+    const full = N.cardName(p), pack = N.pack(p), brand = N.brand(p) || '', b = brand ? full.indexOf(brand) : -1, fits = s => { a.textContent = s; const r = document.createRange(); r.selectNodeContents(a); return r.getBoundingClientRect().width <= a.getBoundingClientRect().width + .08; }; // to a fraction of a pixel, or the browser would still cut the end (the rest is for the slightly turned receipts)
     let head = full, rest = '';
     if (!fits(full)) {
       const at = []; for (let i = full.lastIndexOf(' '); i > 2; i = full.lastIndexOf(' ', i - 1)) if (!TIE_L.test(full.slice(0, i)) && !TIE_R.test(full.slice(i + 1))) at.push(i);
       const whole = s => (s.match(/«/g) || []).length === (s.match(/»/g) || []).length;
       const good = at.filter(i => { const l = full.slice(0, i), r = full.slice(i + 1); return /\s/.test(l) && whole(l) && (/[»,]$/.test(l) || /^«/.test(r) || PAUSE_AT.test(r) || (b >= 0 && i === b + brand.length)); });
-      const cut = good.concat(at).find(i => fits(full.slice(0, i).replace(/,$/, '')));
+      const cut = good.concat(at.filter(i => whole(full.slice(0, i))), at).find(i => fits(full.slice(0, i).replace(/,$/, '')));
       if (cut) { head = full.slice(0, cut).replace(/,$/, ''); rest = full.slice(cut + 1); }
     }
     a.textContent = head; small.textContent = (packFirst ? [pack, rest] : [rest, pack]).filter(Boolean).join(', ');

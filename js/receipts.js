@@ -36,7 +36,7 @@
     const one = '<table class="rcp rcp-1"><thead><tr><th scope="col"><span class="sr">' + t('c.product') + '</span></th><th scope="col">' + dot(x.a) + '</th><th scope="col">' + dot(x.b) + '</th></tr></thead><tbody>' +
       some.map(r => '<tr><td class="rcp-p">' + link(r) + '</td><td' + (r.a < r.b ? ' class="low"' : '') + '><b class="num">' + N.fmt(r.a) + '</b></td><td' + (r.b < r.a ? ' class="low"' : '') + '><b class="num">' + N.fmt(r.b) + '</b></td></tr>').join('') +
       (rest ? '<tr class="rcp-m"><td>' + t('rc.more', { n: N.pl(rest, 'w.product') }) + '</td><td><b class="num">' + N.fmt(ra) + '</b></td><td><b class="num">' + N.fmt(rb) + '</b></td></tr>' : '') +
-      '</tbody><tfoot><tr><th scope="row">' + t('rc.total', { n: N.pl(n, 'w.product') }) + '</th><td' + (A < B ? ' class="low"' : '') + '><b class="num">' + N.fmt(A) + '</b></td><td' + (B < A ? ' class="low"' : '') + '><b class="num">' + N.fmt(B) + '</b></td></tr><tr><td colspan="3" class="rcp-f">' + t('rc.calc') + ', ' + esc(today()) + '</td></tr></tfoot></table>';
+      '</tbody><tfoot><tr><td colspan="3" class="rcp-s"><span>' + t('rc.total', { n: N.pl(n, 'w.product') }) + '</span><div>' + [[x.a, A, B], [x.b, B, A]].map(q => '<p' + (q[1] < q[2] ? ' class="low"' : '') + '>' + dot(q[0]) + '<b class="num">' + N.fmt(q[1]) + '</b></p>').join('') + '</div></td></tr><tr><td colspan="3" class="rcp-f">' + t('rc.calc') + ', ' + esc(today()) + '</td></tr></tfoot></table>';
     return '<div class="rc-two">' + paper('a', x.a, A, B, ra) + paper('b', x.b, B, A, rb) + '</div>' + one;
   }
   function verdict(x) {
