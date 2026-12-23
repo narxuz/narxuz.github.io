@@ -21,7 +21,7 @@
   N.loadAdmin = function () {
     if (R.admin) return Promise.resolve();
     // the team's tools work on the source rows, so those load first and the catalogue is rebuilt from them
-    const rows = window.NARX_REAL.hasRows() ? [] : ['js/real-rows.js', 'js/names-en.js'];
+    const rows = window.NARX_REAL.hasRows() ? [] : ['js/parse.js', 'js/real-rows.js', 'js/names-en.js'];
     if (!adminLoading) adminLoading = rows.concat(['js/i18n-admin.js', 'js/admin.js', 'js/admin-real.js']).reduce((p, src) => p.then(() => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('load ' + src)); document.body.appendChild(sc); })), Promise.resolve()).then(() => { if (rows.length) N.rebuild({ real: true }); });
     return adminLoading;
   };

@@ -4,7 +4,7 @@
    structured fields or typed in by a person. */
 (function (root, factory) {
   const P = factory();
-  if (typeof module === 'object' && module.exports) module.exports = P; else root.NARX_PARSE = P;
+  if (typeof module === 'object' && module.exports) module.exports = P; else root.NARX_PARSE = Object.assign(root.NARX_PARSE || {}, P); // on the site: into the object that parse-lite.js began
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const P = {};

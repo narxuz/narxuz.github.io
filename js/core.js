@@ -576,13 +576,15 @@
   const small = (p, size) => window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
   const shown = p => (seen.has(N.photoUrl(p.image)) ? ' ph-ok ph-now' : '');
   const drawIn = w => { const p = w && w.dataset.art && N.P[w.dataset.art]; if (p && !w.querySelector(':scope>svg')) w.insertAdjacentHTML('afterbegin', w.classList.contains('pimg') ? small(p, parseInt(w.style.width, 10) || 56) : window.NARX_ART.svg(p, 100)); };
-  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); seen.add(el.getAttribute('src')); sharper(el); } }, true);
+  document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); says(el, false); seen.add(el.getAttribute('src')); sharper(el); } }, true);
+  // the caption on the product page says what is seen: the chain's photo or the NARX drawing
+  const says = (el, drawn) => { const b = el.closest('.pp-l'); if (b) b.classList.toggle('ph-out', drawn); };
   let lateT = 0; const since = new WeakMap(), watch = () => { if (!lateT) lateT = setTimeout(() => requestAnimationFrame(() => setTimeout(late, 0)), 500); }; // right after a frame, when the page is laid out anyway
   function late() { // photos that keep the shelf empty for too long
     lateT = 0; const now = performance.now(), H = innerHeight; let more = false;
     document.querySelectorAll('.has-ph:not(.ph-ok):not(.ph-late)').forEach(w => {
       const r = w.getBoundingClientRect(); if (!r.width || r.bottom < -100 || r.top > H + 100) return;
-      const t = since.get(w); if (!t) since.set(w, now); if (t && now - t > 1000) { w.classList.add('ph-late'); drawIn(w); } else more = true;
+      const t = since.get(w); if (!t) since.set(w, now); if (t && now - t > 1000) { w.classList.add('ph-late'); drawIn(w); says(w, true); } else more = true;
     });
     if (more) watch();
   }
@@ -601,7 +603,7 @@
     const n = +(el.dataset.n || 0), first = el.dataset.s || (el.dataset.s = el.getAttribute('src'));
     if ((LIVE || phOk) && n < 2) { el.dataset.n = n + 1; setTimeout(() => { if (el.isConnected) el.src = (n && el.dataset.full) || first; }, (n ? 4200 : 1300) + Math.random() * 900); return; }
     if (el.dataset.full && el.getAttribute('src') !== el.dataset.full) { el.src = el.dataset.full; return; } // the light copy is not there: ask for the original
-    const w = frame(el); (el.closest('.phb') || el).remove(); if (w) { w.classList.remove('has-ph', 'ph-ok', 'ph-now'); drawIn(w); } phErr++; photoNote();
+    const w = frame(el), g = el.closest('.vg'); says(el, true); (el.closest('.phb') || el).remove(); if (g) g.classList.remove('wh'); if (w) { w.classList.remove('has-ph', 'ph-ok', 'ph-now', 'wh'); drawIn(w); } phErr++; photoNote();
   }, true);
   // Some hosts (e.g. the Claude artifact preview) block every image from other sites by their security policy. Then no retailer photo
   // can show, so say so once and point to the public site, where the same pages show the photos.
@@ -621,8 +623,9 @@
   N.pic = function (p, o) {
     if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
     if (!hasPhoto(p)) return '<span class="pic">' + window.NARX_ART.svg(p, 100) + '</span>';
-    return '<span class="pic has-ph' + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
+    return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
   };
+  N.onWhite = p => hasPhoto(p) && (N.photoBox(p) || {}).bg === 'w'; // photographed on white: on a coloured wall the white is let through
   function hasPhoto(p) { return !!(p.real && p.image && /^https:\/\//.test(p.image)); }
   // Makro keeps its photos as files of 1–2 MB; its own site shows a light copy of the same picture (about 15 KB), and so does NARX
   const MAKRO = /^https:\/\/api\.makromarket\.uz\/media\/product_images\//;

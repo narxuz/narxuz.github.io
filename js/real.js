@@ -37,12 +37,12 @@
   const rowsOf = k => (RAW[k] && RAW[k].rows) || [], countOf = k => RAW[k] ? RAW[k].meta.count || rowsOf(k).length : 0;
   const BATCH = { korzinka: 'kz-993', makro: 'mk-20261217', baraka: 'bk-20261217', magnit: 'mg-20261222' };
   const LABEL = { korzinka: 'Korzinka catalogue issue 993', makro: 'Makro website promotions', baraka: 'Baraka Market discount catalogue', magnit: 'Magnit website, Tashkent City shop' };
-  const FROM = { korzinka: P.fromKorzinka, makro: P.fromMakro, baraka: P.fromBaraka, magnit: P.fromMagnit }, SRC = Object.keys(BATCH).filter(k => RAW[k]);
+  const FROM = { korzinka: 'fromKorzinka', makro: 'fromMakro', baraka: 'fromBaraka', magnit: 'fromMagnit' }, SRC = Object.keys(BATCH).filter(k => RAW[k]);
   R.BATCHES = SRC.map(k => ({ id: BATCH[k], retailer: k, source: k, sourceType: k === 'korzinka' ? 'official_catalogue' : 'official_online', url: RAW[k].meta.url, collectedAt: RAW[k].meta.collectedAt, rows: countOf(k), label: LABEL[k], base: true }));
   R.hasRows = () => rowsOf('korzinka').length > 0;
   R.candidates = function (which) {
     const out = [];
-    SRC.filter(k => !which || which === k).forEach(k => rowsOf(k).forEach(r => out.push(Object.assign(FROM[k](r, RAW[k].meta), { batch: BATCH[k] }))));
+    SRC.filter(k => !which || which === k).forEach(k => rowsOf(k).forEach(r => out.push(Object.assign(P[FROM[k]](r, RAW[k].meta), { batch: BATCH[k] }))));
     return out;
   };
   // reviewed cross-chain matches: 'source|id' → group number

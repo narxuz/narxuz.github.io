@@ -18,7 +18,7 @@
 
   N.vitrineHtml = function (list, foot) {
     const n = list.length; if (!n) return ''; V.i = ((V.i % n) + n) % n; const x = list[V.i];
-    const good = (g, i) => { const d = Math.min((i - V.i + n) % n, (V.i - i + n) % n); return '<a class="vg" href="#p-' + esc(g.p.id) + '" data-i="' + i + '" draggable="false" aria-label="' + esc(N.cardName(g.p) + ', ' + N.pack(g.p) + '. ' + N.plText(g.st)) + '">' + N.pic(g.p, { w: 640, eager: d < 3 }) + '</a>'; };
+    const good = (g, i) => { const d = Math.min((i - V.i + n) % n, (V.i - i + n) % n); return '<a class="vg' + (N.onWhite(g.p) ? ' wh' : '') + '" href="#p-' + esc(g.p.id) + '" data-i="' + i + '" draggable="false" aria-label="' + esc(N.cardName(g.p) + ', ' + N.pack(g.p) + '. ' + N.plText(g.st)) + '">' + N.pic(g.p, { w: 640, eager: d < 3 }) + '</a>'; };
     return '<div class="vit" id="vit" data-nosnow><div class="vit-room">' + LAMP +
       '<div class="vit-st" id="vitSt" role="group" aria-roledescription="' + esc(t('vt.role')) + '" aria-label="' + esc(t('h.shelfL')) + '">' + list.map(good).join('') + '</div>' +
       '<button type="button" class="vit-ar l" data-v="-1" aria-label="' + esc(t('vt.prev')) + '">' + svg(ICON.l) + '</button><button type="button" class="vit-ar r" data-v="1" aria-label="' + esc(t('vt.next')) + '">' + svg(ICON.r) + '</button></div>' +

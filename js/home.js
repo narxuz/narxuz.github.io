@@ -78,7 +78,7 @@
     const basics = N.realStaples ? N.realStaples() : [];
     N.view(`
 <section class="hero" aria-labelledby="heroT"><div class="wrap">
-  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${t('h.title').split(/(?<=\.)\s+/).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
+  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${t('h.title').match(/[^.]+\.?/g).map(x => x.trim()).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
   <div class="hg"><p class="sub">${esc(t(small() ? 'h.subS' : 'h.sub', { n: N.fmt(total) }))}</p>${N.searchBoxHtml('heroSearch', '', true)}<div class="quick">${N.popular().slice(0, 6).map(q => '<a class="pill" href="#compare" data-q="' + esc(q) + '">' + esc(q) + '</a>').join('')}</div></div>
   ${N.vitrineHtml(order, '<div class="vit-f"><span>' + t('h.checked', { d: esc(checked()) }) + '. ' + t('h.shelfN', { n: N.fmt(shared) }) + '</span><a href="#where">' + t('h.all') + '</a></div>')}
 </div></section>

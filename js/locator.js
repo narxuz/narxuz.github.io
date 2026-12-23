@@ -30,7 +30,9 @@
   // In English and Uzbek they are shown in Latin letters: common words translated, the rest transliterated letter by letter.
   const LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o‘', қ: 'q', ғ: 'g‘', ҳ: 'h' };
   const CY = 'А-Яа-яЁё';
-  const w = (re, fl) => new RegExp('(?<![' + CY + '])(?:' + re + ')(?![' + CY + '])', fl || 'gi');
+  // whole words only: the letter before a match is looked at by swap() (a look back inside the expression is not understood by iPhones older than iOS 16.4)
+  const w = re => new RegExp('(?:' + re + ')(?![' + CY + '])', 'gi'), CYR = new RegExp('[' + CY + ']');
+  const swap = (s, re, to) => { let o = '', at = 0, m; re.lastIndex = 0; while ((m = re.exec(s))) { if (m.index && CYR.test(s[m.index - 1])) { re.lastIndex = m.index + 1; continue; } o += s.slice(at, m.index) + (typeof to === 'function' ? to(...m) : to); at = m.index + m[0].length; if (!m[0]) re.lastIndex++; } return o + s.slice(at); };
   const adjDist = (m, a) => a.replace(/ий$/, 'и');
   const WORDS = {
     en: [[w('Ташкентская\\s+обл(?:асть|\\.)?'), 'Tashkent Region'], [w('(?:город|г\\.)\\s*Ташкент(?:а)?'), 'Tashkent'], [w('([' + CY + '-]+?)ская\\s+обл(?:асть|\\.)?'), (m, a) => a + 'skaya Region'],
@@ -45,9 +47,9 @@
   function lat(str) { let o = ''; for (const ch of str) { const lo = ch.toLowerCase(), v = LAT[lo]; o += v == null ? ch : (ch !== lo ? (v.charAt(0).toUpperCase() + v.slice(1)) : v); } return o; }
   function latin(str) {
     if (!/[А-Яа-яЁёЎўҚқҒғҲҳ]/.test(str) || S.lang === 'ru') return str;
-    let s = String(str).replace(/(?<=[A-Za-z])[аеорсухАВЕКМНОРСТХ]|[аеорсухАВЕКМНОРСТХ](?=[A-Za-z])/g, c => 'aeopcyxABEKMHOPCTX'['аеорсухАВЕКМНОРСТХ'.indexOf(c)]); // Cyrillic look-alike letters inside Latin words
+    let s = String(str).replace(/[аеорсухАВЕКМНОРСТХ]/g, (c, i, all) => (/[A-Za-z]/.test((all[i - 1] || '') + (all[i + 1] || '')) ? 'aeopcyxABEKMHOPCTX'['аеорсухАВЕКМНОРСТХ'.indexOf(c)] : c)); // Cyrillic look-alike letters inside Latin words
     if (!/[А-Яа-яЁё]/.test(s)) return s;
-    (WORDS[S.lang] || WORDS.en).forEach(([re, to]) => { s = s.replace(re, to); });
+    (WORDS[S.lang] || WORDS.en).forEach(([re, to]) => { s = swap(s, re, to); });
     return lat(s).replace(/\.{2,}/g, '.').replace(/\.(?=[A-Za-z])/g, '. ').replace(/,(?=\S)/g, ', ').replace(/\s+,/g, ',').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
   }
   N.latin = latin;
