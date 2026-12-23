@@ -6,7 +6,7 @@
   const ic = (d, w) => '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const SEARCH = ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 20), CROSS = ic('<path d="M6 6l12 12M18 6 6 18"/>', 18), PLUS = ic('<path d="M12 5v14M5 12h14"/>', 18);
   const distOpts = sel => '<option value="">' + t('hdr.allCity') + '</option>' + DISTRICTS.map(x => '<option value="' + esc(x) + '"' + (x === sel ? ' selected' : '') + '>' + esc(N.dn(x)) + '</option>').join('');
-  const BS = { common: false, added: null, trip: false };
+  const BS = N.own('basket', { common: false, added: null, trip: false });
 
   R.basket = function () {
     if (!N.demoOn() && S.opt.area) S.opt.area = ''; // real prices are not split by district

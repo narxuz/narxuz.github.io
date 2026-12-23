@@ -7,7 +7,7 @@
    A touch, the wheel or a key goes straight on to the site. */
 (function () {
   'use strict';
-  const D = document, R = D.documentElement, KEY = 'narx.intro', T = window.NARX_I18N_INTRO, SRC = 'brand/intro/', LAMPS = 5;
+  const D = document, R = D.documentElement, KEY = 'narx.intro', T = window.NARX_I18N_INTRO, SRC = 'brand/intro/', LAMPS = 5, V = R.getAttribute('data-v') || 'done'; // V: the version of the site. A new one is loaded from the net again, so the opening comes again and covers that
   // written by tools/shop/export.py: the size of a picture, where its window is, the cut-out with the lit sign, the right edge of every lamp of it, and a tiny first copy
   const PIC = /*pic*/{"shop-wide":{"w":1920,"h":1080,"hole":[0.26746,0.46303,0.73254,0.63692],"sign":[0.30312,0.15741,0.69688,0.38796],"edge":[0.42838,0.48935,0.55072,0.60049,0.69688],"tiny":"data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAABQBQCdASowABsAPsVQnkwnpSKiNUwA8BiJZQDE2CzahXaI6beoA75TChCUxX5NB3euDIAA/vVm9/p42JHWkOxo78OInaf2Rh/34UBGsf6+1LX0LVyV3SIvRH9vXMmYhSej8AF9D9GxgHY+zvgtSG7zNR+5bTfdcNhZQAAA"},"shop-wide-plain":{"w":1920,"h":1080,"hole":[0.26746,0.46303,0.73254,0.63692],"sign":[0.30312,0.16111,0.69688,0.36759],"edge":[0.42838,0.48935,0.55072,0.60049,0.69688],"tiny":"data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAQBQCdASowABsAPt1eqE2opSQiMBqoARAbiWUAw6wgHeey0AMCUEExtM/XDaiPLVA0AP7w3JfdroWU9Su7EeKc6+CEbFX62drjTEjuYDEMfvebOsijJAEMYSeQmasoLMDjRosZ3D8sDMntgdNJulrAAAA="},"shop-tall":{"w":1080,"h":1920,"hole":[0.26773,0.49094,0.73227,0.62536],"sign":[0.19537,0.29583,0.80463,0.42031],"edge":[0.37784,0.48184,0.58652,0.6714,0.80463],"tiny":"data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAADwBgCdASowAFUAPs1aoEwnpaMiMd5sAPAZiWcAyYguHDq2XhZg6lQm8fsobxM3ULyIjM2ZkqnvA+5fWlo8yrIQAP7xTDhudc6PA3zkjnrigxPdg2Ga4qa0QYoJFjlp0t/reCn+GKfl+az0PIfW4BXc0OzYjQM/CBGkmKpCwbrkCldPY5tRslhz4CNFRpOyWotwDT5JxwWCQhGpV5i3suXVo2CyVLiYnR82CqDUxwJkmtmCscoAAA=="},"shop-tall-plain":{"w":1080,"h":1920,"hole":[0.26773,0.49094,0.73227,0.62536],"sign":[0.19537,0.29896,0.80463,0.41042],"edge":[0.37784,0.48184,0.58652,0.6714,0.80463],"tiny":"data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAAAwBgCdASowAFUAPt1oqk4opqijKPmbsRAbiWcAzNAQiLjb6enWjayQEtUEOW6vK82FCR3vBCpEB30AAP7w1rcy8emb+y8FK2lquc5aRDQYsIAczLSy8mOZM25XXuGVaojjAQIpkhGJ+VkCCmO9siZrErp728P3Mv2BAkCEMANYy1MTanEF2mpbMHgOraSquaa7GcM8gXplwd7Mg6RuiX8CNAAAAA=="}}/*pic*/;
   let site = false, part = 0;
@@ -16,9 +16,9 @@
     step(v) { part = Math.max(part, v); },
     ready() { site = true; if (O.arrive) O.arrive(); },
     show() { build(); },
-    seen() { try { return sessionStorage.getItem(KEY) === 'done'; } catch (e) { return false; } }
+    seen() { try { const k = sessionStorage.getItem(KEY); return k === V || k === 'no'; } catch (e) { return false; } }
   };
-  const mark = () => { try { sessionStorage.setItem(KEY, 'done'); } catch (e) { } };
+  const mark = () => { try { sessionStorage.setItem(KEY, V); } catch (e) { } };
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   const wait = ms => new Promise(r => setTimeout(r, ms)), frames = n => new Promise(r => { const f = () => (n-- > 0 && !D.hidden ? requestAnimationFrame(f) : r()); f(); });
   const load = img => (img.decode ? img.decode() : new Promise((r, j) => { if (img.complete) r(); img.onload = r; img.onerror = j; })).then(() => true, () => false);

@@ -74,7 +74,7 @@
   if (!at) { at = top = Math.max.apply(null, Object.keys(spots).map(Number).concat([0])) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
   let spotT = 0;
   addEventListener('scroll', () => { if (!spotT) spotT = setTimeout(() => { spotT = 0; if (!document.documentElement.classList.contains('vt')) spots[at] = Math.round(scrollY); }, 120); }, { passive: true });
-  addEventListener('pagehide', () => { spots[at] = Math.round(scrollY); try { const k = Object.keys(spots).map(Number).sort((a, b) => b - a).slice(0, 40), o = {}; k.forEach(i => { o[i] = spots[i]; }); sessionStorage.setItem('narx.spots', JSON.stringify(o)); } catch (e) { } });
+  addEventListener('pagehide', () => { spots[at] = window.NARX_FIRST ? window.NARX_FIRST.y : Math.round(scrollY); try { const k = Object.keys(spots).map(Number).sort((a, b) => b - a).slice(0, 40), o = {}; k.forEach(i => { o[i] = spots[i]; }); sessionStorage.setItem('narx.spots', JSON.stringify(o)); } catch (e) { } });
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const box = a.closest('.pcard,.fl-t,.vg,tr,li') || a, pic = box.querySelector('.pic'); flight = pic ? { pic, t: Date.now() } : null;
@@ -107,13 +107,13 @@
   // On the home page the search field in the header appears once the big one has scrolled away
   let heroIO = null;
   function heroSearch() {
-    if (heroIO) { heroIO.disconnect(); heroIO = null; } document.body.classList.remove('past-hero');
+    if (heroIO) { heroIO.disconnect(); heroIO = null; } if (!(window.NARX_FIRST && window.NARX_FIRST.kept)) document.body.classList.remove('past-hero'); // on a page that was put back the field is there already
     const box = document.getElementById('heroSearch'), el = box && box.closest('.sbox'); if (!el || !window.IntersectionObserver) return;
     heroIO = new IntersectionObserver(es => document.body.classList.toggle('past-hero', !es[0].isIntersecting && es[0].boundingClientRect.top < 0), { rootMargin: '-60px 0px 0px 0px' }); heroIO.observe(el);
   }
 
   // On a phone the round question button steps aside while the page is read downwards and comes back on the way up
-  let wasY = 0;
+  let wasY = (window.NARX_FIRST && window.NARX_FIRST.kept && window.NARX_FIRST.y) || 0;
   addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - wasY; if (Math.abs(d) < 8) return; wasY = y; document.body.classList.toggle('reading', d > 0 && y > 320); }, { passive: true });
 
   function applyLang() {
@@ -188,6 +188,6 @@
   // a page that is loaded again stands at the place where it was; a page kept by js/first.js is already on the screen and is built in its place in one go
   const kept = window.NARX_FIRST && window.NARX_FIRST.kept, again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type, y = kept ? Math.round(scrollY) : again && again !== 'navigate' ? spots[at] || 0 : 0;
   const near = kept && document.getElementById('locTeaser'), was = near ? near.innerHTML : ''; // the nearest shops come later from their own file: until then they stay as they were
-  N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
+  N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); if (N.applyCyr) N.applyCyr(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
 })();

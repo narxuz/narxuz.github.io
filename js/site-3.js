@@ -448,6 +448,9 @@ window.NARX_STAT = {
   N.NOW = now.getTime();
   N.TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   N.DAY = DAY;
+  // N.own(name, { … }): what a visitor has chosen on a page (filters, sorting, the pair of chains). It is kept together with the page when that is loaded again (js/first.js)
+  const before = ((window.NARX_FIRST || {}).kept || {}).chosen || {}; N.chosen = {};
+  N.own = (name, o) => { N.chosen[name] = o; return before[name] ? Object.assign(o, before[name]) : o; };
 
   /* ---------- per-viewer state (stand-in for a database; see About → What needs a backend) ---------- */
   const KEY = 'narx.v1';
@@ -1015,7 +1018,7 @@ window.NARX_STAT = {
   // when the photo cannot be loaded, or when it is on the screen and still has not come after a second and a half.
   const frame = el => el.closest('.pic,.pimg'), seen = new Set(window.NARX_FIRST && window.NARX_FIRST.kept ? Array.from(document.querySelectorAll('#app img.ph')).filter(i => i.complete && i.naturalWidth).map(i => i.getAttribute('src')) : []); // js/first.js: what a kept page shows stays there when the page is built
   const small = (p, size) => window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
-  const shown = p => (seen.has(N.photoUrl(p.image)) ? ' ph-ok ph-now' : '');
+  const shown = (p, o) => (seen.has(N.photoUrl(p.image)) || (o && o.w && seen.has(N.photoUrl(p.image, o.w))) ? ' ph-ok ph-now' : '');
   const drawIn = w => { const p = w && w.dataset.art && N.P[w.dataset.art]; if (p && !w.querySelector(':scope>svg')) w.insertAdjacentHTML('afterbegin', w.classList.contains('pimg') ? small(p, parseInt(w.style.width, 10) || 56) : window.NARX_ART.svg(p, 100)); };
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); says(el, false); seen.add(el.getAttribute('src')); sharper(el); } }, true);
   // the caption on the product page says what is seen: the chain's photo or the NARX drawing
@@ -1064,7 +1067,7 @@ window.NARX_STAT = {
   N.pic = function (p, o) {
     if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
     if (!hasPhoto(p)) return '<span class="pic">' + window.NARX_ART.svg(p, 100) + '</span>';
-    return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
+    return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p, o) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
   };
   // how a photo looks in a shop window: 3 – cut out in a studio, 2 – studio on white, 1 – an open photo taken by hand, 0 – none or a whole scene
   N.photoRank = p => { const o = N.photoOpen(p.image), b = p.image && N.photoBox(p); return !b || b.bg === 'c' ? 0 : o && !o.w ? 1 : b.bg === 't' ? 3 : 2; };
@@ -1084,8 +1087,8 @@ window.NARX_STAT = {
     return { x, y, w, h, r: w / h * ar, bg, cut };
   };
   function photoHtml(p, o) {
-    watch(); o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
-    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
+    watch(); o = o || {}; const b = N.photoBox(p), light = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : light, src = seen.has(big) ? big : light, n = v => +v.toFixed(3), still = window.NARX_FIRST && window.NARX_FIRST.kept; // still: the page was there a moment ago, its photos must not blink
+    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="' + (still && seen.has(src) ? '' : 'a') + 'sync" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
     if (!b) return img;
     return '<span class="phb ' + b.bg + (b.cut || '') + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
   }
@@ -1759,7 +1762,7 @@ ${prod ? '<h2 style="font-size:22px;margin-top:26px">' + esc(N.pname(prod) + ', 
   };
 
   /* ---------- real product page ---------- */
-  const PS = { sort: 'price' };
+  const PS = N.own('offers', { sort: 'price' });
   // Xalq Savati publishes category names and units in Russian: show them in the active language
   N.bmName = c => { const m = (window.NARX_BM_NAMES || {})[c]; return S.lang === 'ru' || !m ? c : m[S.lang === 'en' ? 0 : 1]; };
   const BMU = { 'кг': ['kg', 'кг', 'kg'], 'л': ['L', 'л', 'l'], 'шт': ['pc', 'шт', 'dona'], '10 шт': ['10 pcs', '10 шт', '10 dona'], '100 г': ['100 g', '100 г', '100 g'], '100 мл': ['100 ml', '100 мл', '100 ml'] };
@@ -2208,7 +2211,7 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
 (function () {
   'use strict';
   const N = window.NARX, esc = N.esc, t = N.t;
-  const ORDER = ['korzinka', 'makro', 'baraka', 'magnit'], RC = { pair: null, from: 0 }, LINES = 6;
+  const ORDER = ['korzinka', 'makro', 'baraka', 'magnit'], RC = N.own('receipts', { pair: null, from: 0, printed: false }), LINES = 6;
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
   /* every pair of chains with its common goods and their prices, the pair with the most goods first */
@@ -2258,7 +2261,7 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
   };
   N.mountReceipts = function () {
     const box = document.getElementById('rcBox'); if (!box) return; const sec = document.getElementById('same'), P = N.chainPairs(5), cur = () => P.find(q => q.k === RC.pair) || P[0];
-    const print = () => { box.classList.remove('print'); void box.offsetWidth; box.classList.add('print'); };
+    const print = () => { box.classList.remove('print'); void box.offsetWidth; box.classList.add('print'); RC.printed = true; };
     // a long name goes on in the small line, so nothing is cut
     const names = () => box.querySelectorAll('.rcp-p').forEach(c => { const a = c.querySelector('a'); N.fitName(a, c.querySelector('small'), N.P[a.getAttribute('href').slice(3)], true); });
     const draw = words => { const x = cur(); box.innerHTML = papers(x); names(); if (words) document.getElementById('rcV').innerHTML = verdict(x); const a = document.getElementById('rcAll'); a.href = '#where-' + x.k; a.textContent = t('rc.all', { n: x.rows.length }); const nx = document.getElementById('rcNext'); nx.hidden = x.rows.length <= LINES; print(); };
@@ -2266,7 +2269,8 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
     document.getElementById('rcNext').addEventListener('click', () => { RC.from = (RC.from + LINES) % cur().rows.length; draw(); });
     names(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected) names(); });
     let w0 = box.clientWidth; if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (Math.abs(box.clientWidth - w0) < 1) return; w0 = box.clientWidth; names(); }); ro.observe(box); }
-    // the receipts are printed once, when they first come into view
+    // the receipts are printed once, when they first come into view; on a page that was loaded again they are there already
+    if (RC.printed && window.NARX_FIRST && window.NARX_FIRST.kept) return; RC.printed = false;
     if (window.IntersectionObserver && !document.hidden) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); if (box.getBoundingClientRect().top > 80) print(); } }, { threshold: .12 }); io.observe(box); }
   };
 })();
@@ -2356,7 +2360,7 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
   N.matrixHtml = (list, n) => '<table class="mx"><thead><tr><th>' + t('c.product') + '</th>' + COLS.map(r => '<th>' + esc(N.rname(N.R[r])) + '</th>').join('') + '<th>' + t('mx.diff') + '</th><th class="go"><span class="sr">' + t('c.add') + '</span></th></tr></thead><tbody>' + list.slice(0, n).map(mxRow).join('') + '</tbody></table>';
 
   /* discounts */
-  const DF = { mode: 'big', ret: '' };
+  const DF = N.own('deals', { mode: 'big', ret: '' });
   function deals() {
     const out = [];
     N.products.forEach(p => {
@@ -2384,7 +2388,7 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
   const CHEV = d => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d < 0 ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7') + '"/></svg>';
 
   // the headline is the sign above the shop: on a wide screen it is exactly as long as the window under it (the numbers are the length of the line in ems)
-  const FIT = { en: 16.1, ru: 17.65, uz: 15.75, uzc: 16.8 };
+  const FIT = { en: 15.93, ru: 17.48, uz: 15.54, uzc: 16.36 }, sign = () => (N.cyr && N.cyr() ? N.toCyr(t('h.title')) : t('h.title')); // in Cyrillic at once: the page around it is turned into Cyrillic a moment later (js/launch.js)
   function fitSign() {
     const h = document.getElementById('heroT'); if (!h || !window.matchMedia || !matchMedia('(min-width:1001px)').matches) return;
     const r = document.createRange(); r.selectNodeContents(h); const z = h.getBoundingClientRect().width / h.offsetWidth || 1, w = r.getBoundingClientRect().width / z, f = parseFloat(getComputedStyle(h).fontSize); // z: under the opening screen the whole page is a little smaller
@@ -2397,7 +2401,7 @@ ${cats.length ? '<h3 style="font-size:18px">' + t('ri.catT') + '</h3><div class=
     const basics = N.realStaples ? N.realStaples() : [];
     N.view(`
 <section class="hero" aria-labelledby="heroT"><div class="wrap">
-  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${t('h.title').match(/[^.]+\.?/g).map(x => x.trim()).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
+  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${sign().match(/[^.]+\.?/g).map(x => x.trim()).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
   <div class="hg"><p class="sub">${esc(t(small() ? 'h.subS' : 'h.sub', { n: N.fmt(total) }))}</p>${N.searchBoxHtml('heroSearch', '', true)}<div class="quick">${N.popular().slice(0, 6).map(q => '<a class="pill" href="#compare" data-q="' + esc(q) + '">' + esc(q) + '</a>').join('')}</div></div>
   ${N.vitrineHtml(order, '<div class="vit-f"><span>' + t('h.checked', { d: esc(checked()) }) + '. ' + t('h.shelfN', { n: N.fmt(shared) }) + '</span><a href="#where">' + t('h.all') + '</a></div>')}
 </div></section>
@@ -2426,7 +2430,8 @@ ${N.bentoHtml()}`);
 
     N.bindSearch(document.getElementById('heroSearch'));
     N.mountVitrine(order);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
+    let lettered = false; try { lettered = document.fonts.check('800 40px FiraX', sign()); } catch (e) { } // measured at once when the letters are there, so that the headline never changes its size on the screen
+    if (lettered) fitSign(); else if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
     N.later(() => {
     N.mountReceipts();
     document.getElementById('dlF').addEventListener('click', e => {
@@ -2472,8 +2477,8 @@ ${N.bentoHtml()}`);
   const app = () => document.getElementById('app');
   const STEP = 36, COLS = ['korzinka', 'makro', 'baraka', 'magnit'];
   const DEF = { q: '', cat: '', type: '', ret: '', multi: false, data: 'real', promo: '', sort: '', n: STEP };
-  const F = N.productsFilter = Object.assign({}, DEF); // all products and the aisles
-  const Q = Object.assign({}, DEF);                    // search results keep their own filters
+  const F = N.productsFilter = N.own('list', Object.assign({}, DEF)); // all products and the aisles
+  const Q = N.own('found', Object.assign({}, DEF));                    // search results keep their own filters
   N.openProducts = function (f) {
     Object.assign(F, DEF, f || {}); const to = F.cat ? 'cat-' + F.cat : 'products';
     if (location.hash === '#' + to) N.go(); else location.hash = to;
@@ -2964,7 +2969,7 @@ ${winner ? '<p class="small muted" style="margin-top:12px">' + t('cmp.lead') + '
   const ic = (d, w) => '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const SEARCH = ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 20), CROSS = ic('<path d="M6 6l12 12M18 6 6 18"/>', 18), PLUS = ic('<path d="M12 5v14M5 12h14"/>', 18);
   const distOpts = sel => '<option value="">' + t('hdr.allCity') + '</option>' + DISTRICTS.map(x => '<option value="' + esc(x) + '"' + (x === sel ? ' selected' : '') + '>' + esc(N.dn(x)) + '</option>').join('');
-  const BS = { common: false, added: null, trip: false };
+  const BS = N.own('basket', { common: false, added: null, trip: false });
 
   R.basket = function () {
     if (!N.demoOn() && S.opt.area) S.opt.area = ''; // real prices are not split by district
@@ -6183,7 +6188,7 @@ ${N.noticeHtml()}</div>`);
   if (!at) { at = top = Math.max.apply(null, Object.keys(spots).map(Number).concat([0])) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
   let spotT = 0;
   addEventListener('scroll', () => { if (!spotT) spotT = setTimeout(() => { spotT = 0; if (!document.documentElement.classList.contains('vt')) spots[at] = Math.round(scrollY); }, 120); }, { passive: true });
-  addEventListener('pagehide', () => { spots[at] = Math.round(scrollY); try { const k = Object.keys(spots).map(Number).sort((a, b) => b - a).slice(0, 40), o = {}; k.forEach(i => { o[i] = spots[i]; }); sessionStorage.setItem('narx.spots', JSON.stringify(o)); } catch (e) { } });
+  addEventListener('pagehide', () => { spots[at] = window.NARX_FIRST ? window.NARX_FIRST.y : Math.round(scrollY); try { const k = Object.keys(spots).map(Number).sort((a, b) => b - a).slice(0, 40), o = {}; k.forEach(i => { o[i] = spots[i]; }); sessionStorage.setItem('narx.spots', JSON.stringify(o)); } catch (e) { } });
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const box = a.closest('.pcard,.fl-t,.vg,tr,li') || a, pic = box.querySelector('.pic'); flight = pic ? { pic, t: Date.now() } : null;
@@ -6216,13 +6221,13 @@ ${N.noticeHtml()}</div>`);
   // On the home page the search field in the header appears once the big one has scrolled away
   let heroIO = null;
   function heroSearch() {
-    if (heroIO) { heroIO.disconnect(); heroIO = null; } document.body.classList.remove('past-hero');
+    if (heroIO) { heroIO.disconnect(); heroIO = null; } if (!(window.NARX_FIRST && window.NARX_FIRST.kept)) document.body.classList.remove('past-hero'); // on a page that was put back the field is there already
     const box = document.getElementById('heroSearch'), el = box && box.closest('.sbox'); if (!el || !window.IntersectionObserver) return;
     heroIO = new IntersectionObserver(es => document.body.classList.toggle('past-hero', !es[0].isIntersecting && es[0].boundingClientRect.top < 0), { rootMargin: '-60px 0px 0px 0px' }); heroIO.observe(el);
   }
 
   // On a phone the round question button steps aside while the page is read downwards and comes back on the way up
-  let wasY = 0;
+  let wasY = (window.NARX_FIRST && window.NARX_FIRST.kept && window.NARX_FIRST.y) || 0;
   addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - wasY; if (Math.abs(d) < 8) return; wasY = y; document.body.classList.toggle('reading', d > 0 && y > 320); }, { passive: true });
 
   function applyLang() {
@@ -6297,7 +6302,7 @@ ${N.noticeHtml()}</div>`);
   // a page that is loaded again stands at the place where it was; a page kept by js/first.js is already on the screen and is built in its place in one go
   const kept = window.NARX_FIRST && window.NARX_FIRST.kept, again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type, y = kept ? Math.round(scrollY) : again && again !== 'navigate' ? spots[at] || 0 : 0;
   const near = kept && document.getElementById('locTeaser'), was = near ? near.innerHTML : ''; // the nearest shops come later from their own file: until then they stay as they were
-  N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
+  N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); if (N.applyCyr) N.applyCyr(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
 })();
 
@@ -6315,6 +6320,7 @@ ${N.noticeHtml()}</div>`);
   let sample = null, busy = false, ctl = null;
 
   const ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
+  document.querySelectorAll('.as-root').forEach(e => e.remove()); // the button that js/first.js put back
   const root = document.createElement('div'); root.className = 'as-root';
   root.innerHTML = '<button type="button" class="as-launch" id="asLaunch" aria-expanded="false" aria-controls="asPanel">' + ICON + '<span id="asLaunchL"></span></button>' +
     '<section class="as-panel" id="asPanel" role="dialog" aria-modal="false" aria-labelledby="asTitle" hidden>' +
@@ -6412,7 +6418,7 @@ ${N.noticeHtml()}</div>`);
 /* The last script: the page stands. The opening screen may light its window; what lies further down the page is finished behind it. */
 (function () {
   const R = document.documentElement, O = window.NARX_OPEN; R.classList.add('ready');
-  if (window.NARX_FIRST && window.NARX_FIRST.kept) { window.NARX_FIRST.kept = null; addEventListener('hashchange', () => R.classList.remove('kept'), { once: true }); } // a page that was put back stands still; the next one may come in as always
+  if (window.NARX_FIRST && window.NARX_FIRST.kept) { window.NARX_FIRST.kept = null; window.NARX_FIRST.still(); addEventListener('hashchange', () => R.classList.remove('kept'), { once: true }); } // a page that was put back stands still; the next one may come in as always
   if (O) O.ready();
 })();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-v="20261224c">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,9 +10,9 @@
 <meta name="theme-color" content="#0F3D2E">
 <meta name="color-scheme" content="light dark">
 <script>/* known before the first picture: is it winter (1 Dec – 20 Jan), does the opening screen come, is there a page to put back (js/first.js); what is seen first is asked for first */(function(r,q,d,h){var m=d.getMonth(),n=d.getDate(),k='',p='',H=document.head;try{k=sessionStorage.getItem('narx.intro');p=sessionStorage.getItem('narx.page')}catch(e){}
-var w=/[?&]winter=1\b/.test(q)||(!/[?&]winter=0\b/.test(q)&&(m===11||(m===0&&n<=20))),o=h===''||h==='#'||h==='#home',s=w?'':'-plain',c=navigator.connection||{},i=o&&k!=='done'&&!c.saveData&&!/2g/.test(c.effectiveType||'')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches),t=(r.clientWidth||innerWidth)<innerHeight?'tall':'wide';
+var w=/[?&]winter=1\b/.test(q)||(!/[?&]winter=0\b/.test(q)&&(m===11||(m===0&&n<=20))),o=h===''||h==='#'||h==='#home',s=w?'':'-plain',c=navigator.connection||{},i=o&&k!=='no'&&k!==(r.getAttribute('data-v')||'done')&&!c.saveData&&!/2g/.test(c.effectiveType||'')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches),t=(r.clientWidth||innerWidth)<innerHeight?'tall':'wide';
 function l(u,f){var e=document.createElement('link');e.rel='preload';if(/2$/.test(u)){e.as='font';e.type='font/woff2';e.crossOrigin='anonymous'}else{e.as='image';u='brand/intro/'+u+'.webp'}if(f)e.setAttribute('fetchpriority','high');e.href=u;H.appendChild(e)}
-if(w)r.classList.add('winter');if(o)r.classList.add('at-home');if(i){r.classList.add('intro-on',t);l('shop-'+t+s+'-dark',1);l('shop-'+t+s+'-sign',1)}else if(p)r.classList.add('keep');
+if(w)r.classList.add('winter');if(o)r.classList.add('at-home');if(i){r.classList.add('intro-on',t);l('shop-'+t+s+'-dark',1);l('shop-'+t+s+'-sign',1)}else if(p){r.classList.add('keep');if(/"past":true/.test(p))r.classList.add('low');var x=document.createElement('link');x.rel='expect';x.href='#put';x.setAttribute('blocking','render');x.id='hold';H.appendChild(x)}
 l('fonts/manrope-cyrillic.woff2');l('fonts/manrope-latin.woff2');l('fonts/firax-cyrillic-800.woff2');l('fonts/firax-latin-800.woff2');if(i)l('shop-'+t+s+'-lit');if(o)l('awning-'+(innerWidth<641?'tall':'wide')+s)})(document.documentElement,location.search,new Date(),location.hash)</script>
 <link rel="canonical" href="https://narxuz.org/"><meta property="og:url" content="https://narxuz.org/">
 <meta property="og:type" content="website">
@@ -29,23 +29,24 @@ l('fonts/manrope-cyrillic.woff2');l('fonts/manrope-latin.woff2');l('fonts/firax-
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/intro.css?v=20261224b">
+<link rel="stylesheet" href="css/intro.css?v=20261224c">
 <script type="application/ld+json" id="ldOrg">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"#org","name":"NARX","description":"Grocery price comparison for Tashkent, Uzbekistan: real prices published by Korzinka, Makro, Baraka Market and Magnit, with source, dates and unit prices.","logo":"brand/app-icon-512.png","email":"abduhakimhakimov5@gmail.com","areaServed":{"@type":"City","name":"Tashkent"},"founder":{"@type":"Person","name":"Abduxakim Xakimov","jobTitle":"Founder"}},{"@type":"WebSite","name":"NARX","inLanguage":["en","ru","uz"],"publisher":{"@id":"#org"}}]}</script>
 </head>
 <body>
+<script>/* a page will be put back (js/first.js): its letters are taken from the browser's store now, so that they are there when it is */if(document.fonts&&/\bkeep\b/.test(document.documentElement.className))window.NARX_LETTERS=Promise.all(['400 16px Manrope','800 16px FiraX'].map(function(f){return document.fonts.load(f,'A\u0430')})).catch(function(){})</script>
 <!-- the opening screen: small files of its own, before everything else -->
-<script src="js/i18n-intro.js?v=20261224b"></script><script src="js/brand.js?v=20261224b"></script><script src="js/snow.js?v=20261224b"></script><script src="js/intro.js?v=20261224b"></script>
+<script src="js/i18n-intro.js?v=20261224c"></script><script src="js/brand.js?v=20261224c"></script><script src="js/snow.js?v=20261224c"></script><script src="js/intro.js?v=20261224c"></script>
 <!-- the site -->
-<link rel="stylesheet" href="css/site.css?v=20261224b">
+<link rel="stylesheet" href="css/site.css?v=20261224c">
 <template id="js">
-<script src="js/site-1.js?v=20261224b"></script>
-<script src="js/parse.js?v=20261224b" data-team></script>
-<script src="js/site-2.js?v=20261224b"></script>
-<script src="js/real-rows.js?v=20261224b" data-team></script>
-<script src="js/names-en.js?v=20261224b" data-team></script>
-<script src="js/site-3.js?v=20261224b"></script>
+<script src="js/site-1.js?v=20261224c"></script>
+<script src="js/parse.js?v=20261224c" data-team></script>
+<script src="js/site-2.js?v=20261224c"></script>
+<script src="js/real-rows.js?v=20261224c" data-team></script>
+<script src="js/names-en.js?v=20261224c" data-team></script>
+<script src="js/site-3.js?v=20261224c"></script>
 </template>
-<script src="js/boot.js?v=20261224b"></script>
+<script src="js/boot.js?v=20261224c"></script>
 <a class="sr" href="#app" data-i18n="hdr.skip">Skip to content</a>
 <div class="demo-strip" id="demoStrip" data-i18n="demo.banner2" hidden></div>
 <header class="top">
@@ -123,7 +124,7 @@ l('fonts/manrope-cyrillic.woff2');l('fonts/manrope-latin.woff2');l('fonts/firax-
 </nav>
 
 <!-- a page that is loaded again: put back as it was left -->
-<script src="js/first.js?v=20261224b" onerror="document.documentElement.classList.remove('keep')"></script>
+<script src="js/first.js?v=20261224c" onerror="document.documentElement.classList.remove('keep')"></script>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box" id="modalBox"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

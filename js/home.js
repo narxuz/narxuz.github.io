@@ -37,7 +37,7 @@
   N.matrixHtml = (list, n) => '<table class="mx"><thead><tr><th>' + t('c.product') + '</th>' + COLS.map(r => '<th>' + esc(N.rname(N.R[r])) + '</th>').join('') + '<th>' + t('mx.diff') + '</th><th class="go"><span class="sr">' + t('c.add') + '</span></th></tr></thead><tbody>' + list.slice(0, n).map(mxRow).join('') + '</tbody></table>';
 
   /* discounts */
-  const DF = { mode: 'big', ret: '' };
+  const DF = N.own('deals', { mode: 'big', ret: '' });
   function deals() {
     const out = [];
     N.products.forEach(p => {
@@ -65,7 +65,7 @@
   const CHEV = d => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d < 0 ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7') + '"/></svg>';
 
   // the headline is the sign above the shop: on a wide screen it is exactly as long as the window under it (the numbers are the length of the line in ems)
-  const FIT = { en: 16.1, ru: 17.65, uz: 15.75, uzc: 16.8 };
+  const FIT = { en: 15.93, ru: 17.48, uz: 15.54, uzc: 16.36 }, sign = () => (N.cyr && N.cyr() ? N.toCyr(t('h.title')) : t('h.title')); // in Cyrillic at once: the page around it is turned into Cyrillic a moment later (js/launch.js)
   function fitSign() {
     const h = document.getElementById('heroT'); if (!h || !window.matchMedia || !matchMedia('(min-width:1001px)').matches) return;
     const r = document.createRange(); r.selectNodeContents(h); const z = h.getBoundingClientRect().width / h.offsetWidth || 1, w = r.getBoundingClientRect().width / z, f = parseFloat(getComputedStyle(h).fontSize); // z: under the opening screen the whole page is a little smaller
@@ -78,7 +78,7 @@
     const basics = N.realStaples ? N.realStaples() : [];
     N.view(`
 <section class="hero" aria-labelledby="heroT"><div class="wrap">
-  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${t('h.title').match(/[^.]+\.?/g).map(x => x.trim()).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
+  <h1 id="heroT" style="--fit:${FIT[S.lang === 'uz' && S.script === 'cyrl' ? 'uzc' : S.lang] || 17.7}">${sign().match(/[^.]+\.?/g).map(x => x.trim()).map(x => '<span>' + esc(x) + '</span>').join(' ')}</h1>
   <div class="hg"><p class="sub">${esc(t(small() ? 'h.subS' : 'h.sub', { n: N.fmt(total) }))}</p>${N.searchBoxHtml('heroSearch', '', true)}<div class="quick">${N.popular().slice(0, 6).map(q => '<a class="pill" href="#compare" data-q="' + esc(q) + '">' + esc(q) + '</a>').join('')}</div></div>
   ${N.vitrineHtml(order, '<div class="vit-f"><span>' + t('h.checked', { d: esc(checked()) }) + '. ' + t('h.shelfN', { n: N.fmt(shared) }) + '</span><a href="#where">' + t('h.all') + '</a></div>')}
 </div></section>
@@ -107,7 +107,8 @@ ${N.bentoHtml()}`);
 
     N.bindSearch(document.getElementById('heroSearch'));
     N.mountVitrine(order);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
+    let lettered = false; try { lettered = document.fonts.check('800 40px FiraX', sign()); } catch (e) { } // measured at once when the letters are there, so that the headline never changes its size on the screen
+    if (lettered) fitSign(); else if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
     N.later(() => {
     N.mountReceipts();
     document.getElementById('dlF').addEventListener('click', e => {

@@ -74,7 +74,7 @@
   };
 
   /* ---------- real product page ---------- */
-  const PS = { sort: 'price' };
+  const PS = N.own('offers', { sort: 'price' });
   // Xalq Savati publishes category names and units in Russian: show them in the active language
   N.bmName = c => { const m = (window.NARX_BM_NAMES || {})[c]; return S.lang === 'ru' || !m ? c : m[S.lang === 'en' ? 0 : 1]; };
   const BMU = { 'кг': ['kg', 'кг', 'kg'], 'л': ['L', 'л', 'l'], 'шт': ['pc', 'шт', 'dona'], '10 шт': ['10 pcs', '10 шт', '10 dona'], '100 г': ['100 g', '100 г', '100 g'], '100 мл': ['100 ml', '100 мл', '100 ml'] };

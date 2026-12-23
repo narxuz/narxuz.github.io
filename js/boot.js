@@ -26,7 +26,7 @@
   if (slow) files.forEach(f => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f; l.onload = () => { come++; far(); }; document.head.appendChild(l); });
   const parsed = document.readyState !== 'loading' ? Promise.resolve() : new Promise(r => document.addEventListener('DOMContentLoaded', r));
   parsed.then(async () => {
-    if (!slow) { await Promise.all(files.map(f => run(f, 0))); end(); return; }
+    if (!slow) { await ((window.NARX_FIRST || {}).shown); await Promise.all(files.map(f => run(f, 0))); end(); return; }
     let t = performance.now(); for (const f of files) { if ((O.busy && O.busy()) || performance.now() - t > 40) { await rest(); t = performance.now(); } await run(f, 2); if (lost) break; ran++; far(); }
     end();
   });

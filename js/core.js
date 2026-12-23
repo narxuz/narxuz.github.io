@@ -8,6 +8,9 @@
   N.NOW = now.getTime();
   N.TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   N.DAY = DAY;
+  // N.own(name, { … }): what a visitor has chosen on a page (filters, sorting, the pair of chains). It is kept together with the page when that is loaded again (js/first.js)
+  const before = ((window.NARX_FIRST || {}).kept || {}).chosen || {}; N.chosen = {};
+  N.own = (name, o) => { N.chosen[name] = o; return before[name] ? Object.assign(o, before[name]) : o; };
 
   /* ---------- per-viewer state (stand-in for a database; see About → What needs a backend) ---------- */
   const KEY = 'narx.v1';
@@ -575,7 +578,7 @@
   // when the photo cannot be loaded, or when it is on the screen and still has not come after a second and a half.
   const frame = el => el.closest('.pic,.pimg'), seen = new Set(window.NARX_FIRST && window.NARX_FIRST.kept ? Array.from(document.querySelectorAll('#app img.ph')).filter(i => i.complete && i.naturalWidth).map(i => i.getAttribute('src')) : []); // js/first.js: what a kept page shows stays there when the page is built
   const small = (p, size) => window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
-  const shown = p => (seen.has(N.photoUrl(p.image)) ? ' ph-ok ph-now' : '');
+  const shown = (p, o) => (seen.has(N.photoUrl(p.image)) || (o && o.w && seen.has(N.photoUrl(p.image, o.w))) ? ' ph-ok ph-now' : '');
   const drawIn = w => { const p = w && w.dataset.art && N.P[w.dataset.art]; if (p && !w.querySelector(':scope>svg')) w.insertAdjacentHTML('afterbegin', w.classList.contains('pimg') ? small(p, parseInt(w.style.width, 10) || 56) : window.NARX_ART.svg(p, 100)); };
   document.addEventListener('load', e => { const el = e.target; if (el && el.tagName === 'IMG' && el.classList.contains('ph')) { const w = frame(el); if (w) w.classList.add('ph-ok'); says(el, false); seen.add(el.getAttribute('src')); sharper(el); } }, true);
   // the caption on the product page says what is seen: the chain's photo or the NARX drawing
@@ -624,7 +627,7 @@
   N.pic = function (p, o) {
     if (S.images[p.id]) return '<span class="pic own"><img src="' + N.esc(S.images[p.id]) + '" alt="" loading="lazy"></span>';
     if (!hasPhoto(p)) return '<span class="pic">' + window.NARX_ART.svg(p, 100) + '</span>';
-    return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
+    return '<span class="pic has-ph' + (N.onWhite(p) ? ' wh' : '') + shown(p, o) + '" data-art="' + N.esc(p.id) + '">' + photoHtml(p, o) + '</span>';
   };
   // how a photo looks in a shop window: 3 – cut out in a studio, 2 – studio on white, 1 – an open photo taken by hand, 0 – none or a whole scene
   N.photoRank = p => { const o = N.photoOpen(p.image), b = p.image && N.photoBox(p); return !b || b.bg === 'c' ? 0 : o && !o.w ? 1 : b.bg === 't' ? 3 : 2; };
@@ -644,8 +647,8 @@
     return { x, y, w, h, r: w / h * ar, bg, cut };
   };
   function photoHtml(p, o) {
-    watch(); o = o || {}; const b = N.photoBox(p), src = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : src, n = v => +v.toFixed(3);
-    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="async" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
+    watch(); o = o || {}; const b = N.photoBox(p), light = N.photoUrl(p.image), big = o.w ? N.photoUrl(p.image, o.w) : light, src = seen.has(big) ? big : light, n = v => +v.toFixed(3), still = window.NARX_FIRST && window.NARX_FIRST.kept; // still: the page was there a moment ago, its photos must not blink
+    const img = '<img class="ph" src="' + N.esc(src) + '"' + (src !== p.image ? ' data-full="' + N.esc(p.image) + '"' : '') + (big !== src ? ' data-big="' + N.esc(big) + '"' : '') + ' alt="' + N.esc(o.alt || '') + '"' + (o.eager || seen.has(src) ? '' : ' loading="lazy"') + ' decoding="' + (still && seen.has(src) ? '' : 'a') + 'sync" referrerpolicy="no-referrer"' + (o.eager ? ' fetchpriority="high"' : '') + '>';
     if (!b) return img;
     return '<span class="phb ' + b.bg + (b.cut || '') + '" style="--r:' + n(b.r) + ';--bw:' + n(1 / b.w) + ';--bh:' + n(1 / b.h) + ';--bx:' + n(-b.x / b.w) + ';--by:' + n(-b.y / b.h) + '">' + img + '</span>';
   }

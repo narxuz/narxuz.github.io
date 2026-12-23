@@ -6,8 +6,8 @@
   const app = () => document.getElementById('app');
   const STEP = 36, COLS = ['korzinka', 'makro', 'baraka', 'magnit'];
   const DEF = { q: '', cat: '', type: '', ret: '', multi: false, data: 'real', promo: '', sort: '', n: STEP };
-  const F = N.productsFilter = Object.assign({}, DEF); // all products and the aisles
-  const Q = Object.assign({}, DEF);                    // search results keep their own filters
+  const F = N.productsFilter = N.own('list', Object.assign({}, DEF)); // all products and the aisles
+  const Q = N.own('found', Object.assign({}, DEF));                    // search results keep their own filters
   N.openProducts = function (f) {
     Object.assign(F, DEF, f || {}); const to = F.cat ? 'cat-' + F.cat : 'products';
     if (location.hash === '#' + to) N.go(); else location.hash = to;

@@ -9,7 +9,7 @@
 /* while the opening is shown: the scroll bar keeps its place (nothing moves aside later), the page waits under the picture */
 html.intro-on{min-height:100vh;overflow-y:scroll;scrollbar-color:#27474B #0A2426;background:#0A2426}
 /* the home page before its own styles are there: the evening, not a white sheet (set on body, so that the night behind the shop window is not covered) */
-html.at-home:not(.ready):not(.kept) body{background:#0F3D2E}html.at-home:not(.ready):not(.kept) header.top{background:var(--bg,#fff)!important}html.keep body>*{visibility:hidden!important}html.intro-on .ph-note{display:none}.tabbar{transition:transform .5s cubic-bezier(.2,.7,.2,1)}html.intro-on .tabbar{transform:translateY(110%)}
+html.at-home:not(.ready):not(.kept):not(.low) body{background:#0F3D2E}html.at-home:not(.ready):not(.kept) header.top{background:var(--bg,#fff)!important}html.keep body>*{visibility:hidden!important}html.intro-on .ph-note{display:none}.tabbar{transition:transform .5s cubic-bezier(.2,.7,.2,1)}html.intro-on .tabbar{transform:translateY(110%)}
 html.intro-on body{background:none;overflow:visible}html.intro-on.intro-in body{background:#0F3D2E}
 /* the evening goes on around the page while the page is still a little smaller than the screen */
 html.intro-in body::before{content:"";position:absolute;z-index:-3;left:-7vw;right:-7vw;top:-12vh;height:122vh;pointer-events:none;background:linear-gradient(168deg,#0F3D2E 0,#0D3230 52%,#0B2A2E 100%)}html.intro-in.winter body::before{background:linear-gradient(165deg,#0F3D2E 0%,#123940 46%,#142B45 100%)}

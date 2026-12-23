@@ -10,6 +10,7 @@
   let sample = null, busy = false, ctl = null;
 
   const ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
+  document.querySelectorAll('.as-root').forEach(e => e.remove()); // the button that js/first.js put back
   const root = document.createElement('div'); root.className = 'as-root';
   root.innerHTML = '<button type="button" class="as-launch" id="asLaunch" aria-expanded="false" aria-controls="asPanel">' + ICON + '<span id="asLaunchL"></span></button>' +
     '<section class="as-panel" id="asPanel" role="dialog" aria-modal="false" aria-labelledby="asTitle" hidden>' +
