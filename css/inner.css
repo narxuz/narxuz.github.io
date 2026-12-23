@@ -252,3 +252,5 @@ body.intro-on .ab-tag{animation-play-state:paused}
 @media(max-width:700px){.nf{grid-template-columns:minmax(0,1fr);justify-items:start}.nf .bk-art{width:210px}}
 .ai-page>section:first-child{padding-top:clamp(14px,1.8vw,26px)}
 footer.site .legal .lnk{font-size:14px;font-weight:500}
+/* quiet scrollbars inside the page: side lists, tables, the basket, dialogs */
+:where(#app,.cart-root,.modal,.as-root) *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 38%,transparent) transparent}
