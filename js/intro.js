@@ -46,7 +46,7 @@
     O.active = true; O.busy = () => placed && !over; // from the moment the page stands behind the window until it is there nothing else is built
 
     /* ---------- the picture covers the screen; a place of the camera is { s: scale, x, y } ---------- */
-    let phase = 0, over = false, fast = false, placed = false, n = 0, VW = 0, VH = 0, L = 0, U = 0, W = 0, H = 0, hx = 0, hy = 0, gy = 0, k = 1, rx = 0, ry = 0, push = null, page = null, fly = null;
+    let phase = 0, over = false, fast = false, placed = false, n = 0, VW = 0, VH = 0, L = 0, U = 0, W = 0, H = 0, hx = 0, hy = 0, gy = 0, k = 1, rx = 0, ry = 0, push = null, page = null, fly = null, base = null;
     const tf = c => 'translate(' + c.x.toFixed(2) + 'px,' + c.y.toFixed(2) + 'px) scale(' + c.s.toFixed(5) + ')', near = s => ({ s, x: L + (1 - s) * hx, y: U + (1 - s) * gy });
     // where the page has to be so that its shop window stands in the window of the picture: as wide as that one, under the same awning (the middle of the upper edge is hx, hy there and rx, ry in the page)
     const under = c => ({ s: c.s / k, x: c.x + c.s * hx - c.s / k * rx, y: c.y + c.s * hy - c.s / k * ry });
@@ -83,6 +83,8 @@
       const aw = D.querySelector('#app .vit-aw'), url = aw && /url\("?([^")]+)/.exec(getComputedStyle(aw, '::before').backgroundImage), goods = Array.from(room.querySelectorAll('img.ph[fetchpriority]')).concat(url ? Object.assign(new Image(), { src: url[1] }) : []).map(load), [ok] = await Promise.race([Promise.all([load(lit), Promise.all(goods), D.fonts ? D.fonts.ready.then(() => frames(2)) : 0]), wait(1400).then(() => [lit.complete && lit.naturalWidth > 0])]);
       if (over) return; if (!ok) { plain(true); return; } if (scrollY) scrollTo(0, 0);
       const r = room.getBoundingClientRect(); if (!r.width) { plain(true); return; } rx = r.left + r.width / 2; ry = r.top; k = r.width / ((P.hole[2] - P.hole[0]) * W); placed = true;
+      const ledge = D.querySelector('#app .vit-ledge'), deep = ((ledge ? ledge.getBoundingClientRect().bottom : r.bottom) - r.top) / k, low = (P.hole[3] - P.hole[1]) * H - deep; // on a low screen the window of the page is lower than the one in the picture: the lit wall goes on under the shelf
+      if (low > 1) { base = D.createElement('i'); base.className = 'in-base'; Object.assign(base.style, { left: P.hole[0] * W + 'px', width: (P.hole[2] - P.hole[0]) * W + 'px', top: P.hole[1] * H + deep - .5 + 'px', height: low + 3 + 'px' }); cam.prepend(base); }
       body.style.transformOrigin = '0 0'; body.style.willChange = 'transform'; page = body.animate([{ transform: tf(under(A())) }, { transform: tf(under(Z())) }], SLOW); if (push.startTime !== null) page.startTime = push.startTime; else page.currentTime = push.currentTime || 0;
       R.classList.add('intro-in'); await frames(4); stands = true; light(); // a few frames for drawing it at its place
     }
@@ -98,8 +100,8 @@
     function go(ms) {
       if (over || phase !== 2) return; phase = 3; mark(); const m = new DOMMatrixReadOnly(getComputedStyle(cam).transform), now = { s: m.a, x: m.e, y: m.f }, end = { s: k, x: rx - k * hx, y: ry - k * hy }, how = { duration: ms, easing: 'cubic-bezier(.6,.01,.16,1)', fill: 'forwards' };
       bands.forEach(e => e.remove()); dark.remove(); push.cancel(); page.cancel(); push = page = null;
-      fly = [cam.animate([{ transform: tf(now) }, { transform: tf(end) }], how), body.animate([{ transform: tf(under(now)) }, { transform: 'translate(0px,0px) scale(1)' }], how),
-        lit.animate([{ opacity: 1 }, { opacity: 1, offset: .54 }, { opacity: 0, offset: .90 }, { opacity: 0 }], { duration: ms, fill: 'forwards' })].concat(cast(ms));
+      const melt = e => e.animate([{ opacity: 1 }, { opacity: 1, offset: .54 }, { opacity: 0, offset: .90 }, { opacity: 0 }], { duration: ms, fill: 'forwards' });
+      fly = [cam.animate([{ transform: tf(now) }, { transform: tf(end) }], how), body.animate([{ transform: tf(under(now)) }, { transform: 'translate(0px,0px) scale(1)' }], how), melt(lit)].concat(base ? melt(base) : [], cast(ms));
       if (flakes) flakes.say({ push: [rx, ry + VH * .12, Math.hypot(VW, VH) * .8, 1500] }); // the snow in the air goes past the camera
       fly[0].onfinish = land; setTimeout(land, ms + 400); // the timer: a tab in the background gets no word from the animation
     }
