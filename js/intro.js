@@ -75,6 +75,7 @@
     }
 
     /* ---------- the scene for this window ---------- */
+    const BALL = () => { const b = P ? Math.max(38, u * .8) : u * .86; return { b, x: P ? W - b * .62 - 6 : Math.min(W - b * .8, W / 2 + (Math.min(W, u * 13.6)) / 2 - u * .1), len: P ? b * .34 : u * .62 }; }; // the glass ball: its size, place and thread
     let flakes = null, hush = null, W = 0, H = 0, P = false, u = 90, yB = 0, x0 = 0, x1 = 0, pan = 0, gpan = 0, gx = 0, yG = 0, sag = 0;
     const wire = x => { const k = clamp(x / W); return yG + sag * 4 * k * (1 - k); };
     function put(img, a, z) { img.style.width = a.w * z + 'px'; img.style.height = a.h * z + 'px'; img.style.left = -a.ax * a.w * z + 'px'; img.style.top = -a.ay * a.h * z + 'px'; }
@@ -98,8 +99,9 @@
       put(back, ART.basket, u); put(front, ART[winter ? 'front-w' : 'front'], u); shadow.style.width = 3.5 * u + 'px'; shadow.style.height = .62 * u + 'px'; shadow.style.left = -1.75 * u + 'px'; shadow.style.top = -.36 * u + 'px';
       // goods: evenly along the garland, long and short threads in turn (on a phone they make two rows)
       const span = P ? W - Math.max(64, u * 1.28) : reach - u * 2.1, TH = P ? [.18, 1.86, .30, 1.74, .16, 1.92, .26, 1.80] : [.40, 1.10, .28, 1.24, .46, 1.16, .30, 1.02], tag = P ? Math.max(13, u * .3) : Math.max(15, u * .235); el.style.setProperty('--tag', tag + 'px');
+      const left = W / 2 - span / 2, right = Math.min(W / 2 + span / 2, !P && ny > 0 ? BALL().x - BALL().b / 2 - u * .56 : W); // the last good hangs beside the ball, not behind it
       G.forEach((g, i) => {
-        g.hx = W / 2 - span / 2 + span * (n > 1 ? i / (n - 1) : .5); g.hy = wire(g.hx); g.len = TH[i % 8] * u; const a = g.art; g.el.style.transform = 'translate(' + g.hx.toFixed(1) + 'px,' + g.hy.toFixed(1) + 'px)';
+        g.hx = n > 1 ? left + (right - left) * i / (n - 1) : W / 2; g.hy = wire(g.hx); g.len = TH[i % 8] * u; const a = g.art; g.el.style.transform = 'translate(' + g.hx.toFixed(1) + 'px,' + g.hy.toFixed(1) + 'px)';
         g.str.style.height = g.len + a.h * u * .06 + 'px'; if (!g.st) { g.img.style.width = a.w * u + 'px'; g.img.style.height = a.h * u + 'px'; g.img.style.left = -a.w * u / 2 + 'px'; g.img.style.top = g.len + 'px'; } else { put(g.img, a, u); if (g.st === 2) rest(g); }
         if (g.tag) { g.tag.style.left = '0'; g.tag.style.top = g.len + a.h * u - tag * 1.02 + 'px'; g.tag.style.transform = 'translateX(-50%) rotate(' + [-4, 3, -2, 4, -3, 2, -4, 3][i % 8] + 'deg)'; }
         g.el.style.zIndex = P && i % 2 === 0 ? 2 : 1; g.sw.style.setProperty('--t', (4.6 + (i * 37 % 19) / 10).toFixed(1) + 's'); g.sw.style.setProperty('--dl', (-i * 1.3).toFixed(1) + 's'); g.el.style.setProperty('--in', (.12 + i * .055).toFixed(3) + 's');
@@ -114,7 +116,7 @@
       if (winter) { const a = ART.fir1, z = P ? u * .86 : u * .8, w = a.w * z, m = Math.ceil((W + w * .5) / (w * .68)); for (let i = 0; i < m; i++) { const x = (i + .5) * (W + w * .3) / m - w * .15, k = (wire(x + 20) - wire(x - 20)) / 40; h += '<img src="' + SRC + 'fir' + (i % 2 + 1) + '.webp" alt="" style="width:' + w.toFixed(1) + 'px;transform:translate(' + (x - w / 2).toFixed(1) + 'px,' + (wire(x) - ART['fir' + (i % 2 + 1)].h * z / 2).toFixed(1) + 'px) rotate(' + (Math.atan(k) * 57.3).toFixed(1) + 'deg)' + (i % 3 === 1 ? ' scaleY(-1)' : '') + '">'; } }
       for (let i = 0; i < lampN; i++) { const x = (i + .5) * W / lampN; L[i % 3].push('<i style="left:' + x.toFixed(1) + 'px;top:' + (wire(x) + (winter ? 3 + (i % 2) * 7 : 1)).toFixed(1) + 'px"></i>'); }
       h += L.map(x => '<div class="in-lamps">' + x.join('') + '</div>').join('');
-      if (ny > 0) { const b = P ? Math.max(38, u * .8) : u * .86, x = P ? W - b * .62 - 6 : Math.min(W - b, W / 2 + (Math.min(W, u * 13.6)) / 2 - u * .1), len = P ? b * .34 : u * .62; h += '<div class="in-ball" style="--b:' + b.toFixed(1) + 'px;width:' + b.toFixed(1) + 'px;height:' + (b + len).toFixed(1) + 'px;left:' + (x - b / 2).toFixed(1) + 'px;top:' + wire(x).toFixed(1) + 'px"><i></i><b>' + ny + '<small>' + esc(plural(ny, t('intro.days'))) + '</small></b></div>'; }
+      if (ny > 0) { const { b, x, len } = BALL(); h += '<div class="in-ball" style="--b:' + b.toFixed(1) + 'px;width:' + b.toFixed(1) + 'px;height:' + (b + len).toFixed(1) + 'px;left:' + (x - b / 2).toFixed(1) + 'px;top:' + wire(x).toFixed(1) + 'px"><i></i><b>' + ny + '<small>' + esc(plural(ny, t('intro.days'))) + '</small></b></div>'; }
       gar.innerHTML = h;
     }
 
