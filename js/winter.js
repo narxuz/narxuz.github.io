@@ -370,5 +370,5 @@
   let scTick = false;
   addEventListener('scroll', () => { if (scTick) return; scTick = true; requestAnimationFrame(() => { scTick = false; if (hdr) hdr.classList.toggle('scrolled', scrollY > 8); }); }, { passive: true });
 
-  apply(); if (window.NARX_OPEN) window.NARX_OPEN.onopen.push(apply); // under the opening screen the snow of the page waits
+  apply(); if (window.NARX_OPEN) window.NARX_OPEN.onopen.push(() => { apply(); sides(); }); // under the opening screen the snow of the page waits, and the margins beside the page are measured again when it has its own size
 })();

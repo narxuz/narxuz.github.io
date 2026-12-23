@@ -79,7 +79,7 @@
     /* ---------- 3. the window: while the lamps go on, the page is put behind the opening in the picture; then the dark picture goes away ---------- */
     async function behind() {
       O.arrive = null; const room = D.querySelector('#app .vit-room'); if (!room) { plain(true); return; }
-      const aw = D.querySelector('#app .vit-aw'), url = aw && /url\("?([^")]+)/.exec(getComputedStyle(aw, '::before').backgroundImage), goods = Array.from(room.querySelectorAll('img.ph[fetchpriority]')).concat(url ? Object.assign(new Image(), { src: url[1] }) : []).map(load), [ok] = await Promise.race([Promise.all([load(lit), Promise.all(goods)]), wait(1400).then(() => [lit.complete && lit.naturalWidth > 0])]);
+      const aw = D.querySelector('#app .vit-aw'), url = aw && /url\("?([^")]+)/.exec(getComputedStyle(aw, '::before').backgroundImage), goods = Array.from(room.querySelectorAll('img.ph[fetchpriority]')).concat(url ? Object.assign(new Image(), { src: url[1] }) : []).map(load), [ok] = await Promise.race([Promise.all([load(lit), Promise.all(goods), D.fonts ? D.fonts.ready.then(() => frames(2)) : 0]), wait(1400).then(() => [lit.complete && lit.naturalWidth > 0])]);
       if (over) return; if (!ok) { plain(true); return; } if (scrollY) scrollTo(0, 0);
       const r = room.getBoundingClientRect(); if (!r.width) { plain(true); return; } rx = r.left + r.width / 2; ry = r.top; k = r.width / ((P.hole[2] - P.hole[0]) * W); placed = true;
       body.style.transformOrigin = '0 0'; body.style.willChange = 'transform'; page = body.animate([{ transform: tf(under(A())) }, { transform: tf(under(Z())) }], SLOW); if (push.startTime !== null) page.startTime = push.startTime; else page.currentTime = push.currentTime || 0;

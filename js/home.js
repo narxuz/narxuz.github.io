@@ -68,7 +68,7 @@
   const FIT = { en: 16.1, ru: 17.65, uz: 15.75, uzc: 16.8 };
   function fitSign() {
     const h = document.getElementById('heroT'); if (!h || !window.matchMedia || !matchMedia('(min-width:1001px)').matches) return;
-    const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width, f = parseFloat(getComputedStyle(h).fontSize);
+    const r = document.createRange(); r.selectNodeContents(h); const z = h.getBoundingClientRect().width / h.offsetWidth || 1, w = r.getBoundingClientRect().width / z, f = parseFloat(getComputedStyle(h).fontSize); // z: under the opening screen the whole page is a little smaller
     if (w > 100 && f > 10) h.style.setProperty('--fit', (w / f + .04).toFixed(2));
   }
 
