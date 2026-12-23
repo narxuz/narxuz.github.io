@@ -86,7 +86,8 @@
     if (i) at = i; else { at = top = Math.max(top, at) + 1; try { history.replaceState({ i: at }, ''); } catch (e) { } }
     const from = flight && Date.now() - flight.t < 1500 && flight.pic.isConnected && inView(flight.pic) ? flight.pic : null; flight = null;
     const old = !from && back ? goodsPic() : null, id = old && (document.querySelector('#app .pp') || {}).dataset; // leaving a product page with "back"
-    const step = () => { route(); if (back && spots[at] && !N.scrollToId) window.scrollTo(0, spots[at]); };
+    // a new page always opens at its top, "back" at the place that was left; a link to a part of a page scrolls there by itself
+    const step = () => { const part = !!N.scrollToId; route(); if (!part) window.scrollTo(0, back ? spots[at] || 0 : 0); };
     if (!document.startViewTransition || calm() || document.hidden || document.body.classList.contains('intro-on')) { step(); return; }
     const root = document.documentElement, name = (el, v) => { if (el) el.style.viewTransitionName = v; }, turn = ++turns; let to = null;
     const first = from || (old && inView(old) && !old.querySelector('.phb.w') ? old : null); // a photo on white cannot leave the warm window without its white square
@@ -109,6 +110,10 @@
     const box = document.getElementById('heroSearch'), el = box && box.closest('.sbox'); if (!el || !window.IntersectionObserver) return;
     heroIO = new IntersectionObserver(es => document.body.classList.toggle('past-hero', !es[0].isIntersecting && es[0].boundingClientRect.top < 0), { rootMargin: '-60px 0px 0px 0px' }); heroIO.observe(el);
   }
+
+  // On a phone the round question button steps aside while the page is read downwards and comes back on the way up
+  let wasY = 0;
+  addEventListener('scroll', () => { const y = Math.max(0, scrollY), d = y - wasY; if (Math.abs(d) < 8) return; wasY = y; document.body.classList.toggle('reading', d > 0 && y > 320); }, { passive: true });
 
   function applyLang() {
     document.documentElement.lang = S.lang === 'uz' ? 'uz-Latn' : S.lang;

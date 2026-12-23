@@ -203,5 +203,5 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 }
 
 /* on a phone the chat button waits until the visitor scrolls past the headline: the first screen belongs to the window */
-@media(max-width:700px){.as-launch{transition:opacity .25s,visibility .25s}body[data-route=home]:not(.past-hero) .as-root:not(.on) .as-launch{opacity:0;visibility:hidden}}
+@media(max-width:700px){.as-launch{transition:opacity .25s,visibility .25s,transform .25s var(--ease)}body.reading .as-root:not(.on) .as-launch:not(:focus-visible){opacity:0;transform:translateY(14px) scale(.9);pointer-events:none}body[data-route=home]:not(.past-hero) .as-root:not(.on) .as-launch{opacity:0;visibility:hidden}}
 @media(max-width:400px){.pc-foot .pc-gap{white-space:normal;line-height:1.25}.pc-foot>div{min-width:0}}

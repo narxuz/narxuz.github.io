@@ -6,7 +6,10 @@
   N.q = ''; try { N.q = sessionStorage.getItem('narx.q') || ''; } catch (e) { }
   N.setQ = q => { N.q = q; try { sessionStorage.setItem('narx.q', q); } catch (e) { } };
   const app = () => document.getElementById('app');
-  N.view = function (html, keep) { N.clearCharts(); app().innerHTML = html; if (!keep) window.scrollTo(0, 0); };
+  // in Russian headlines a short preposition never hangs at the end of a line: it stays with the word after it
+  const SHORT = /(^|[\s«(])(в|во|на|и|с|со|к|о|об|у|от|до|из|за|по|для|не|без|а)\s(?=\S)/giu;
+  const bind = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (SHORT.test(n.data)) { SHORT.lastIndex = 0; n.data = n.data.replace(SHORT, '$1$2\u00a0'); } };
+  N.view = function (html, keep) { N.clearCharts(); app().innerHTML = html; if (S.lang === 'ru') app().querySelectorAll('h1,h2').forEach(bind); if (!keep) window.scrollTo(0, 0); };
   const SEARCH_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const DISTRICTS = window.NARX_DATA.DISTRICTS;
   const distOpts = sel => '<option value="">' + t('hdr.allCity') + '</option>' + DISTRICTS.map(x => '<option value="' + esc(x) + '"' + (x === sel ? ' selected' : '') + '>' + esc(N.dn(x)) + '</option>').join('');
