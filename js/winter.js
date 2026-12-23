@@ -101,7 +101,7 @@
 
   /* ------------------------------------------- shields: where snow never falls */
   // cards, tables, inputs, menus and dialogs: snow passes behind them, so numbers and product details stay clean
-  const SHIELD = 'h1,h2,.hero .sub,.ab-lead,.ab-tag,.bz-now,.bz-two li,.bz-how li,.bz-plan li,.ab-pl li,.trap,.ab-ask li,.ab-who li,.ab-road li,.ab-bt figure,.rcp,.bk-bar,.brow,.bk-qk li,.bk-empty p,.bs-list li,.bk-set,.ch ul,.ch-n,.ch-w,.ch.no,.ch-p,.loc-sep,.loc-src li,.mt-r,.mt-l,.mt-b p,.mt-k,.mt-age,.mt-nav,.qa,.fq-m p,.lt-l section,.lt-n,.st-say,.st-bz p,.st-g3 ul,.an-list,.crumbs,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
+  const SHIELD = 'h1,h2,.hero .sub,.ab-lead,.ab-tag,.bz-now,.bz-two li,.bz-how li,.bz-plan li,.ab-pl li,.trap,.ab-ask li,.ab-who li,.ab-road li,.ab-bt figure,.rcp,.bk-bar,.brow,.of,.ofs-n,.pp-m,.pp-cr,.pp-acts,.loc-map,.loc-side,.srcl,.vs td,.bk-qk li,.bk-empty p,.bs-list li,.bk-set,.ch ul,.ch-n,.ch-w,.ch.no,.ch-p,.loc-sep,.loc-src li,.mt-r,.mt-l,.mt-b p,.mt-k,.mt-age,.mt-nav,.qa,.fq-m p,.lt-l section,.lt-n,.st-say,.st-bz p,.st-g3 ul,.an-list,.crumbs,.sh p,.lead,.rc-ch>*,.rc-d,.rc-w,.rc-n,.fl-t,.vit,.card,.pcard,.aisle,.fch,.lst-sub,.cat-nav,.rail,.facts,.hist,table,.sbox,input,select,textarea,.btn,.pill,.chip,.sugg,.modal,.toast,.cmp-tray,.loc-card,.fig,.tbl,.stat,[data-nosnow]';
   let shields = [], shieldTimer = 0;
   function refreshShields() {
     const sy = scrollY, sx = scrollX, list = [];

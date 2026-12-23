@@ -147,7 +147,7 @@ ${stores.length ? N.statHtml() : ''}
     if (!(opts && opts.all)) { const keep = botPick(cur); cur = cur.filter(o => keep.has(o.p)); }
     const pids = Array.from(new Set(cur.map(o => o.p))), one = a => (a && a.every(x => x === a[0]) ? a[0] : a), lean = o => { Object.keys(o).forEach(k => { if (o[k] == null || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; }); return o; };
     const names = {}, packs = {};
-    L3.forEach(l => { S.lang = l; pids.forEach(id => { const p = N.P[id]; (names[id] = names[id] || []).push(N.cardName(p)); (packs[id] = packs[id] || []).push(N.pack(p)); }); });
+    L3.forEach(l => { S.lang = l; pids.forEach(id => { const p = N.P[id]; (names[id] = names[id] || []).push(N.cardName(p).replace(/\u2060/g, '').replace(/\u00a0/g, ' ')); (packs[id] = packs[id] || []).push(N.pack(p)); }); });
     S.lang = lang0;
     const mech = m => { const M = window.NARX_RAW && window.NARX_RAW.korzinka.meta; const x = M && (M.mechanics[m] || M.badges[m]); return x ? [x.en, x.ru, x.uz] : [m, m, m]; };
     const products = pids.map(id => { const p = N.P[id], it = p.staple && SP.byId[p.staple]; const TY = (window.NARX_I18N || {}).TY || {}; return lean({ id, n: names[id], b: p.brand && !names[id].every(x => x.toLowerCase().includes(p.brand.toLowerCase())) ? p.brand : null, k: one(packs[id]), ty: p.type ? [p.typeEn || p.type].concat(TY[p.type] || []) : null, st: p.staple || null, amt: it ? amountOf(p, it) : null }); });

@@ -600,7 +600,8 @@
   N.tags = (st, o) => '<span class="tgs">' + st.chains.map((x, i) => N.tag(x, i === 0 && st.chains.length > 1 && x.price < st.chains[st.chains.length - 1].price, o)).join('') + '</span>';
   // Product name without the pack size when the size is printed right below it
   const SIZE_END = /,\s*(?:≈\s*)?(?:\d[\d.,]*\s*[×xх]\s*)?\d[\d.,]*\s*(?:кг|гр?|мл|л|шт|kg|g|ml|l|pcs|pc|pieces|dona|ta)\.?(?=\s*(?:,|$))|,\s*(?:вес|by weight|per kg|vazn(?:i|ida)?)\s*$/i;
-  N.cardName = p => { let n = N.pname(p); if (!p.real) return n; if (p.nappySize) n = n.replace(/,\s*(?:размер|size|o‘lcham)\s*\d\b/i, ''); return p.qty || p.perKg ? n.replace(SIZE_END, '').trim() || n : n; };
+  const UNIT_TIE = /(\d) (?=(?:см|мм|м|г|кг|мл|л|шт|cm|sm|mm|g|kg|ml|l|pcs|dona)(?![a-zа-яё]))/gi; // "6–9 см" never breaks before the unit
+  N.cardName = p => { let n = N.pname(p).replace(UNIT_TIE, '$1\u00a0').replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060'); if (!p.real) return n; if (p.nappySize) n = n.replace(/,\s*(?:размер|size|o‘lcham)\s*\d\b/i, ''); return p.qty || p.perKg ? n.replace(SIZE_END, '').trim() || n : n; };
   N.shortDate = iso => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + N.mon(m - 1); };
   const ADD_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   N.addBtn = (p, store) => '<button type="button" class="addb" data-add="' + N.esc(p.id) + '"' + (store ? ' data-store="' + N.esc(store) + '"' : '') + ' aria-label="' + N.esc(N.t('c.add') + ': ' + N.pname(p)) + '" title="' + N.esc(N.t('c.add')) + '">' + ADD_SVG + '</button>';

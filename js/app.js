@@ -87,7 +87,7 @@
     const from = flight && Date.now() - flight.t < 1500 && flight.pic.isConnected && inView(flight.pic) ? flight.pic : null; flight = null;
     const old = !from && back ? goodsPic() : null, id = old && (document.querySelector('#app .pp') || {}).dataset; // leaving a product page with "back"
     // a new page always opens at its top, "back" at the place that was left; a link to a part of a page scrolls there by itself
-    const step = () => { const part = !!N.scrollToId; route(); if (!part) window.scrollTo(0, back ? spots[at] || 0 : 0); };
+    let moved = false; const step = () => { moved = true; const part = !!N.scrollToId; route(); if (!part) window.scrollTo(0, back ? spots[at] || 0 : 0); };
     if (!document.startViewTransition || calm() || document.hidden || document.body.classList.contains('intro-on')) { step(); return; }
     const root = document.documentElement, name = (el, v) => { if (el) el.style.viewTransitionName = v; }, turn = ++turns; let to = null;
     const first = from || (old && inView(old) && !old.querySelector('.phb.w') ? old : null); // a photo on white cannot leave the warm window without its white square
@@ -100,6 +100,7 @@
         name(to, 'v-good');
       });
     } catch (e) { root.classList.remove('vt'); step(); return; }
+    setTimeout(() => { if (!moved) tr.skipTransition(); }, 700); // a browser that draws nothing right now still changes the page
     const done = () => { name(to, ''); if (turn === turns) root.classList.remove('vt'); };
     tr.ready.catch(() => { }); tr.updateCallbackDone.catch(() => { }); tr.finished.then(done, done);
   }
