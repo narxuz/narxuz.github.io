@@ -18,7 +18,7 @@
 @media(prefers-color-scheme:dark){:root{--L: ;--D:initial}}:root[data-theme=light]{color-scheme:light;--L:initial;--D: }:root[data-theme=dark]{color-scheme:dark;--L: ;--D:initial}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;scrollbar-gutter:stable} /* the place of the scroll bar is kept when a window or the opening locks the scroll: nothing jumps sideways */
-html:not(.ready) #app{min-height:100vh}html:not(.ready) :is(nav.main,.tabbar span,footer.site,#locLabel){visibility:hidden} /* the words of the page frame appear in the visitor's language at once, not in English first */
+html:not(.ready) #app{min-height:100vh}html:not(.ready):not(.kept) :is(nav.main,.tabbar span,footer.site,#locLabel){visibility:hidden} /* the words of the page frame appear in the visitor's language at once, not in English first */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-feature-settings:"tnum" 1}
 h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.022em;text-wrap:balance}
 h1{font-size:clamp(34px,5vw,56px);font-weight:800}h2{font-size:clamp(26px,3.2vw,38px);font-weight:800}h3{font-size:19px;font-weight:700}h4{font-size:15px;font-weight:750}
@@ -270,7 +270,7 @@ footer.site a.f-mail:hover{background:#fff;text-decoration:none;transform:transl
 @media (prefers-reduced-motion:reduce){.as-panel,.as-msg{animation:none}.as-launch{transition:none}}
 /* ---------- round 5: pages, comparison, transitions ---------- */
 .h3{font-size:19px;font-weight:750;letter-spacing:-.01em}
-html:not(.has-vt) #app>*{animation:pageIn .32s var(--ease) both}
+html:not(.has-vt):not(.kept) #app>*{animation:pageIn .32s var(--ease) both}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .btn{transition:background .2s,border-color .2s,color .2s,transform .12s}.btn:active{transform:scale(.97)}
 .cmpb[aria-pressed=true]{background:var(--band);color:var(--on-band);border-color:var(--band)}
@@ -471,7 +471,7 @@ footer.site .lnk[data-ask]{padding:0;background:none;border:0;color:inherit;font
 html:not(.team) .team-only{display:none!important}
 
 
-@media (prefers-reduced-motion:reduce){body.revealing .hero *{animation:none!important}}
+
 /* notice when a host blocks the retailers' photos (Claude artifact preview) */
 .ph-note{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:300;width:min(680px,calc(100vw - 24px));box-sizing:border-box;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#0f3b2e;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;line-height:1.4}
 .ph-note a{color:#c6f36b;font-weight:600}

@@ -532,11 +532,7 @@
   };
 
   /* ---------- brand ---------- */
-  N.logo = function (h, variant) { // horizontal lockup; fills follow currentColor so it adapts to light / dark surfaces
-    const B = window.NARX_BRAND, cut = variant === 'dark' ? 'var(--band)' : 'var(--logo-cut, var(--bg))';
-    const sym = B.symbol({ fg: 'currentColor', cutColor: '__CUT__' }).replace('stroke="__CUT__"', 'style="stroke:' + cut + '"');
-    return '<svg class="logo-svg" height="' + h + '" viewBox="0 0 252 64" role="img" aria-label="NARX">' + sym + '<g transform="translate(76 12) scale(1.1)">' + B.wordmark('currentColor') + '</g></svg>';
-  };
+  N.logo = (h, variant) => window.NARX_BRAND.lockup(h, variant === 'dark' ? 'var(--band)' : ''); // js/brand.js
   N.mark = function (h) {
     const sym = window.NARX_BRAND.symbol({ fg: 'currentColor', cutColor: '__CUT__' }).replace('stroke="__CUT__"', 'style="stroke:var(--logo-cut, var(--bg))"');
     return '<svg class="logo-svg" width="' + h + '" height="' + h + '" viewBox="0 0 64 64" aria-hidden="true">' + sym + '</svg>';
@@ -577,7 +573,7 @@
   N.photoBy = url => N.photoOpen(url) ? N.photoOpen(url).by : /magnit\.uz/.test(url || '') ? 'Magnit' : /korzinka\.uz/.test(url || '') ? 'Korzinka' : /makromarket\.uz/.test(url || '') ? 'Makro' : /barakamarket\.uz/.test(url || '') ? 'Baraka Market' : null;
   // A photo comes onto an empty shelf, and one that was already seen in this visit is there at once. The drawing is made only when it is needed:
   // when the photo cannot be loaded, or when it is on the screen and still has not come after a second and a half.
-  const frame = el => el.closest('.pic,.pimg'), seen = new Set();
+  const frame = el => el.closest('.pic,.pimg'), seen = new Set(window.NARX_FIRST && window.NARX_FIRST.kept ? Array.from(document.querySelectorAll('#app img.ph')).filter(i => i.complete && i.naturalWidth).map(i => i.getAttribute('src')) : []); // js/first.js: what a kept page shows stays there when the page is built
   const small = (p, size) => window.NARX_ART.svg(p, Math.round(size * 0.82)).replace('xMidYMax', 'xMidYMid');
   const shown = p => (seen.has(N.photoUrl(p.image)) ? ' ph-ok ph-now' : '');
   const drawIn = w => { const p = w && w.dataset.art && N.P[w.dataset.art]; if (p && !w.querySelector(':scope>svg')) w.insertAdjacentHTML('afterbegin', w.classList.contains('pimg') ? small(p, parseInt(w.style.width, 10) || 56) : window.NARX_ART.svg(p, 100)); };

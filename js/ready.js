@@ -1,2 +1,6 @@
-/* The last script: the page stands, the opening screen may open the door. */
-(function () { document.documentElement.classList.add('ready'); const N = window.NARX, O = window.NARX_OPEN; if (O) { if (O.active && N && N.settled) N.settled(() => O.ready()); else O.ready(); } })();
+/* The last script: the page stands. The opening screen may light its window; what lies further down the page is finished behind it. */
+(function () {
+  const R = document.documentElement, O = window.NARX_OPEN; R.classList.add('ready');
+  if (window.NARX_FIRST && window.NARX_FIRST.kept) { window.NARX_FIRST.kept = null; addEventListener('hashchange', () => R.classList.remove('kept'), { once: true }); } // a page that was put back stands still; the next one may come in as always
+  if (O) O.ready();
+})();

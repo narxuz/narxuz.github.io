@@ -1,113 +1,44 @@
-/* The opening screen. Loaded before everything else, so it stands complete at the first picture of the page.
-   A winter evening in front of four lit shops; groceries with their real prices hang on a garland; the basket slides under them and collects them.
-   Whatever moves by itself is a CSS animation of opacity or transform, so it runs evenly while the site behind is being built. */
+/* The opening screen. Loaded before everything else, so the evening is there at the first picture of the page.
+   A little shop in the dark: the lamps of the sign go on, the window is lit, the camera goes up to it. In the window stands the page itself (js/intro.js).
+   Everything that moves is the transform or the opacity of a whole layer. */
 @font-face{font-family:Manrope;font-style:normal;font-display:swap;font-weight:200 800;src:url(../fonts/manrope-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Manrope;font-style:normal;font-display:swap;font-weight:200 800;src:url(../fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:FiraX;font-style:normal;font-display:swap;font-weight:800;src:url(../fonts/firax-cyrillic-800.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:FiraX;font-style:normal;font-display:swap;font-weight:800;src:url(../fonts/firax-latin-800.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
-html.intro-on{scrollbar-gutter:auto!important}html.intro-on .ph-note{display:none}html.intro-on,html.intro-on body{overflow:hidden;background:#0E2B30}
-#intro{position:fixed;inset:0;z-index:200;overflow:hidden;color:#fff;font:16px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;cursor:default}
-#intro *{box-sizing:border-box}#intro img{display:block;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-#intro p,#intro h1{margin:0}
-.in-sky,.in-veil,.in-stage,.in-snow{position:absolute;inset:0;pointer-events:none}
-.in-sky{background:linear-gradient(165deg,#0F3D2E 0,#123940 46%,#142B45 100%);overflow:hidden}
-/* the four shops across the street, out of focus: the sky above them melts into the evening of the page */
-.in-bg{position:absolute;left:0;opacity:0;will-change:transform,opacity}
-.in-veil{background:linear-gradient(180deg,rgb(11 40 38/.80) 0,rgb(11 40 38/.46) 15%,rgb(12 38 42/.10) 30%,rgb(10 30 38/.04) 72%,rgb(8 24 32/.72) 100%)}
-.in-ground{position:absolute;left:0;opacity:0;will-change:transform,opacity}
-.in-foot{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgb(9 26 34/.62) 46%,rgb(8 22 30/.92))}
+/* while the opening is shown: the scroll bar keeps its place (nothing moves aside later), the page waits under the picture */
+html.intro-on{min-height:100vh;overflow-y:scroll;scrollbar-color:#27474B #0A2426;background:#0A2426}
+/* the home page before its own styles are there: the evening, not a white sheet (set on body, so that the night behind the shop window is not covered) */
+html.at-home:not(.ready):not(.kept) body{background:#0F3D2E}html.at-home:not(.ready):not(.kept) header.top{background:var(--bg,#fff)!important}html.keep body>*{visibility:hidden!important}html.intro-on .ph-note{display:none}.tabbar{transition:transform .5s cubic-bezier(.2,.7,.2,1)}html.intro-on .tabbar{transform:translateY(110%)}
+html.intro-on body{background:none;overflow:visible}html.intro-on.intro-in body{background:#0F3D2E}
+/* the evening goes on around the page while the page is still a little smaller than the screen */
+html.intro-in body::before{content:"";position:absolute;z-index:-3;left:-7vw;right:-7vw;top:-12vh;height:122vh;pointer-events:none;background:linear-gradient(168deg,#0F3D2E 0,#0D3230 52%,#0B2A2E 100%)}html.intro-in.winter body::before{background:linear-gradient(165deg,#0F3D2E 0%,#123940 46%,#142B45 100%)}
+html.intro-on.intro-in{background:#103B32!important}html.intro-on header.top{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/*tiny*/html.intro-on.wide.winter{background:#0A2426 url(data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAABQBQCdASowABsAPsVQnkwnpSKiNUwA8BiJZQDE2CzahXaI6beoA75TChCUxX5NB3euDIAA/vVm9/p42JHWkOxo78OInaf2Rh/34UBGsf6+1LX0LVyV3SIvRH9vXMmYhSej8AF9D9GxgHY+zvgtSG7zNR+5bTfdcNhZQAAA) center/cover no-repeat}html.intro-on.wide:not(.winter){background:#0A2426 url(data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAQBQCdASowABsAPt1eqE2opSQiMBqoARAbiWUAw6wgHeey0AMCUEExtM/XDaiPLVA0AP7w3JfdroWU9Su7EeKc6+CEbFX62drjTEjuYDEMfvebOsijJAEMYSeQmasoLMDjRosZ3D8sDMntgdNJulrAAAA=) center/cover no-repeat}html.intro-on.tall.winter{background:#0A2426 url(data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAADwBgCdASowAFUAPs1aoEwnpaMiMd5sAPAZiWcAyYguHDq2XhZg6lQm8fsobxM3ULyIjM2ZkqnvA+5fWlo8yrIQAP7xTDhudc6PA3zkjnrigxPdg2Ga4qa0QYoJFjlp0t/reCn+GKfl+az0PIfW4BXc0OzYjQM/CBGkmKpCwbrkCldPY5tRslhz4CNFRpOyWotwDT5JxwWCQhGpV5i3suXVo2CyVLiYnR82CqDUxwJkmtmCscoAAA==) center/cover no-repeat}html.intro-on.tall:not(.winter){background:#0A2426 url(data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAAAwBgCdASowAFUAPt1oqk4opqijKPmbsRAbiWcAzNAQiLjb6enWjayQEtUEOW6vK82FCR3vBCpEB30AAP7w1rcy8emb+y8FK2lquc5aRDQYsIAczLSy8mOZM25XXuGVaojjAQIpkhGJ+VkCCmO9siZrErp728P3Mv2BAkCEMANYy1MTanEF2mpbMHgOraSquaa7GcM8gXplwd7Mg6RuiX8CNAAAAA==) center/cover no-repeat}/*tiny*/
+#intro{position:fixed;inset:0;z-index:300;overflow:hidden;contain:strict;background:linear-gradient(180deg,#061B1C 0,#08211F 46%,#0C2A33 62%,#16323F 100%);color:#fff;font:600 15px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;cursor:default}
+.in-cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background-size:100% 100%;background-repeat:no-repeat}
+.in-cam img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;pointer-events:none}
+.in-dark{opacity:0;transition:opacity .34s ease-out;will-change:opacity}#intro.on .in-dark{opacity:1}
+.in-lit{visibility:hidden;will-change:opacity}#intro.lit .in-lit{visibility:visible}
+#intro.lit .in-cam{background-image:none!important}
+/* the light in the window: on, a breath, on */
+#intro.lit .in-dark{animation:in-off .5s linear both}@keyframes in-off{0%{opacity:1}20%{opacity:.3}38%{opacity:.6}100%{opacity:0}}
+#intro.lit{background:none}
+/* the lamps of the sign: every strip shows the lit sign from its left end up to its own lamp */
+.in-b{position:absolute;background-repeat:no-repeat;background-position:0 0;opacity:0;will-change:opacity;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--f)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--f)),transparent)}.in-b.all{-webkit-mask-image:none;mask-image:none}
+.in-b.on{opacity:1;animation:in-lamp .3s linear}@keyframes in-lamp{0%{opacity:0}26%{opacity:.9}48%{opacity:.35}100%{opacity:1}}
+.in-snow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;transition:opacity .8s}
+/* a slow connection: one quiet line; the keyboard finds a button */
+.in-wait{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));margin:0;text-align:center;color:#E3EDEB;text-shadow:0 1px 10px rgb(4 20 22/.8);pointer-events:none}.in-w{opacity:0;transition:opacity .5s}#intro.late .in-w{opacity:1}
+.in-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.in-skip{position:absolute;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:46px;padding:0 22px;border:0;border-radius:13px;background:#C5F04E;color:#14231B;font:750 15px/1 Manrope,system-ui,sans-serif;cursor:pointer;opacity:0;pointer-events:none}.in-skip:focus-visible{opacity:1;pointer-events:auto;outline:3px solid #fff;outline-offset:3px}
+#intro.hurry{cursor:progress}
+/* no pictures: the evening alone, then the page */
+#intro.bare{background:linear-gradient(165deg,#0F3D2E 0,#123940 46%,#142B45 100%)}#intro.bare .in-cam{display:none}
+#intro.fade{opacity:0;transition:opacity .3s}
+/* the page is there: only the last snow is still in the air */
+#intro.gone{background:none;pointer-events:none}#intro.gone .in-cam,#intro.gone .in-wait,#intro.gone .in-skip{display:none}#intro.gone .in-snow{opacity:0}
+@media(prefers-reduced-motion:reduce){#intro *{animation:none!important;transition:none!important}}
 
-/* the garland */
-.in-gar{position:absolute;left:0;top:0;width:100%;height:0;z-index:4}
-.in-gar>svg{position:absolute;left:0;top:0;overflow:visible}
-.in-gar>img{position:absolute;left:0;top:0;transform-origin:50% 50%}
-.in-lamps{position:absolute;left:0;top:0;will-change:opacity;animation:in-glow 3.8s ease-in-out infinite}.in-lamps:nth-of-type(2){animation-delay:-1.27s}.in-lamps:nth-of-type(3){animation-delay:-2.53s}
-.in-lamps i{position:absolute;width:9px;height:11px;margin:-1px 0 0 -4.5px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 45% 40%,#FFFBEA,#FFE1A0 62%,#F2B65A);box-shadow:0 0 9px 3px rgb(255 214 130/.6),0 0 26px 9px rgb(255 190 92/.24)}
-@keyframes in-glow{0%,100%{opacity:.55}50%{opacity:1}}
-/* a glass ball that counts the days to the New Year */
-.in-ball{position:absolute;z-index:3;transform-origin:50% 0;animation:in-sway 6.4s ease-in-out infinite;text-align:center}
-.in-ball::before{content:"";position:absolute;left:50%;top:0;width:1px;height:calc(100% - var(--b));background:linear-gradient(rgb(255 226 160/.25),rgb(255 226 160/.8))}
-.in-ball i{position:absolute;left:50%;bottom:calc(var(--b) - 3px);width:calc(var(--b)*.24);height:calc(var(--b)*.15);margin-left:calc(var(--b)*-.12);border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#8F6A22,#F3D489 45%,#A77D2C)}
-.in-ball b{position:absolute;left:0;bottom:0;width:var(--b);height:var(--b);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 calc(var(--b)*.46)/.8 FiraX,sans-serif;color:#fff;background:radial-gradient(circle at 34% 27%,rgb(255 255 255/.85) 0,rgb(255 255 255/.2) 9%,transparent 17%),radial-gradient(circle at 40% 34%,#F0505B 0,#C9202E 42%,#8C0F1B 78%,#5F0811 100%);box-shadow:0 12px 24px rgb(4 14 18/.4),inset -5px -8px 16px rgb(60 0 8/.4)}
-.in-ball small{margin-top:calc(var(--b)*.05);font:750 calc(var(--b)*.17)/1 Manrope,sans-serif}
-
-/* the page did not load completely */
 .boot-lost{position:fixed;z-index:500;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);padding:12px 12px 12px 18px;border-radius:16px;background:#14231B;color:#fff;font:600 15px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 16px 40px rgb(4 14 20/.45)}
 .boot-lost p{margin:0}.boot-lost button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#C5F04E;color:#14231B;font:750 15px/1 Manrope,system-ui,sans-serif;cursor:pointer}
-
-/* goods on their threads */
-.in-goods{position:absolute;left:0;top:0;z-index:3}
-.in-g{position:absolute;left:0;top:0;will-change:transform}
-.in-sw{position:absolute;left:0;top:0;transform-origin:0 0;animation:in-sway var(--t,5s) ease-in-out infinite;animation-delay:var(--dl,0s)}
-@keyframes in-sway{0%,100%{transform:rotate(-1.7deg)}50%{transform:rotate(1.7deg)}}
-.in-str{position:absolute;left:-.5px;top:0;width:1px;transform-origin:50% 0;background:linear-gradient(rgb(255 226 160/.35),rgb(255 226 160/.85));transition:transform .28s cubic-bezier(.3,0,.2,1),opacity .28s}
-.in-sw img{position:absolute;filter:none}
-.in-tag{position:absolute;z-index:2;padding:.3em .46em .16em;border-radius:.24em;background:#fff;color:#14231B;font:800 var(--tag,20px)/1 FiraX,sans-serif;white-space:nowrap;box-shadow:0 .25em .8em rgb(4 16 20/.34)}
-.in-g.off .in-sw,.in-g.gone .in-sw{animation:none}.in-g.off .in-str{transform:scaleY(.12);opacity:0}
-.in-off{position:absolute;z-index:3;width:0;height:0;clip-path:inset(0 -60vw -60vh)}
-/* the difference: a large lime price tag comes down from behind the empty garland, so it never crosses the sum above */
-.in-off>div{position:absolute;left:0;top:0;translate:0 calc(var(--s)*-1 - var(--d)*2.6);visibility:hidden;transform-origin:0 0;animation:in-sway2 4.4s ease-in-out infinite}@keyframes in-sway2{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}#intro.full .in-off>div{translate:0 0;visibility:visible;transition:translate .85s cubic-bezier(.2,1.25,.4,1)}
-.in-off i{position:absolute;top:0;left:-2.1em;width:1px;height:calc(var(--s) + 4px);background:linear-gradient(rgb(255 226 160/.35),rgb(255 226 160/.85));font-size:var(--d)}.in-off i+i{left:2.1em}
-.in-diff{position:absolute;left:0;top:var(--s);transform:translateX(-50%);padding:.34em .62em .16em;border-radius:.2em;background:#C5F04E;color:#14231B;font:800 var(--d,40px)/1 FiraX,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 .28em .8em rgb(4 16 20/.42)}.in-diff small{display:block;margin-bottom:.32em;font:750 .36em/1 Manrope,sans-serif}.in-diff b{display:block;font-weight:800}
-.in-fly{position:absolute;left:0;top:0;z-index:7;will-change:transform,opacity}
-
-/* the basket: back, goods, front */
-.in-shadow{position:absolute;left:0;top:0;z-index:1;border-radius:50%;background:radial-gradient(closest-side,rgb(10 22 34/.62),rgb(10 22 34/.34) 55%,transparent);will-change:transform}
-.in-rig{position:absolute;left:0;top:0;z-index:2;will-change:transform}
-.in-rig>img,.in-in,.in-in img{position:absolute}.in-in{left:0;top:0}.in-in img{will-change:transform}
-.in-snow{z-index:2;width:100%;height:100%} /* in front of the basket, behind the goods: a flake never covers a price */
-
-/* words */
-.in-top{position:absolute;z-index:9;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top)) max(3.2vw,16px) 0}
-.in-logo svg{display:block;height:30px;width:auto}
-.in-top>div{display:flex;align-items:center;gap:8px}
-.in-logo,.in-lang{flex:none}.in-lang{display:flex;padding:3px;border-radius:12px;background:rgb(6 26 28/.5);border:1px solid rgb(255 255 255/.16)}
-.in-lang button,.in-skip{font:750 14px/1 Manrope,sans-serif;color:#C9DAD6;background:none;border:0;cursor:pointer}
-.in-lang button{min-width:38px;min-height:34px;padding:0 8px;border-radius:9px}.in-lang button[aria-pressed=true]{background:#fff;color:#0F2E25}
-.in-skip{min-height:42px;padding:0 18px;border-radius:12px;color:#fff;background:rgb(6 26 28/.5);border:1px solid rgb(255 255 255/.28)}.in-skip:hover,.in-lang button:hover{color:#fff}.in-skip:hover{border-color:#fff}.in-lang button[aria-pressed=true]:hover{color:#0F2E25}
-#intro button:focus-visible{outline:3px solid #C5F04E;outline-offset:3px;box-shadow:none}
-.in-say{position:absolute;z-index:8;left:0;right:0;display:grid;place-items:center;align-content:center;text-align:center;pointer-events:none}
-.in-say>*{grid-area:1/1}
-.in-h{max-width:min(92vw,1120px);font:800 var(--h,64px)/.98 FiraX,"Arial Narrow",sans-serif;letter-spacing:-.004em;text-wrap:balance;color:#fff;text-shadow:0 2px 14px rgb(6 24 26/.55),0 0 54px rgb(6 24 26/.6);transition:opacity .3s,transform .5s cubic-bezier(.2,.8,.2,1)}
-.in-sum{display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(24px);transition:opacity .35s,transform .55s cubic-bezier(.2,.8,.2,1)}
-#intro.count .in-h{opacity:0;transform:translateY(-22px)}#intro.count .in-sum{opacity:1;transform:none}
-.in-last{position:relative;height:1.5em;width:min(94vw,900px);font-size:clamp(14px,1.25vw,18px);font-weight:650;color:#D8E6E2;text-shadow:0 1px 10px rgb(6 24 26/.6)}
-.in-last span{position:absolute;inset:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.2,1)}.in-last span.go{opacity:0;transform:translateY(-9px)}.in-last span.come{opacity:0;transform:translateY(9px)}
-.in-last b{font-weight:750;color:#fff}.in-last s{font-weight:750;color:#fff;text-decoration:line-through;text-decoration-color:#FF6B6B;text-decoration-thickness:.12em}.in-last i{display:inline-block;width:.58em;height:.58em;margin:0 .42em 0 0;border-radius:3px;background:var(--c)}
-.in-num{display:flex;align-items:baseline;justify-content:center;margin-top:.02em;font:800 var(--n,120px)/1 FiraX,"Arial Narrow",sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 .02em .14em rgb(6 24 26/.5),0 0 .5em rgb(6 24 26/.55)}
-.in-d{position:relative;display:block;overflow:hidden;height:1em;width:.468em;transition:width .4s cubic-bezier(.2,.8,.2,1),opacity .3s}.in-d.no{width:0;opacity:0}.in-d.sp{width:.2em}.in-d.sp.no{width:0}
-.in-d>span{position:absolute;left:0;right:0;top:0;display:block;text-align:center;will-change:transform;transition:transform .62s cubic-bezier(.16,.9,.24,1)}.in-d>span>i{display:block;height:1em;font-style:normal}
-.in-num small{margin-left:.16em;font:750 .2em/1 Manrope,sans-serif;color:#D8E6E2;letter-spacing:0;transform:translateY(-.62em)}
-.in-pull{position:absolute;z-index:8;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none}
-.in-slider{position:relative;width:min(460px,calc(100vw - 32px));height:66px;border-radius:33px;background:rgb(6 22 28/.66);border:1px solid rgb(255 255 255/.2);box-shadow:0 14px 34px rgb(4 14 20/.4);cursor:pointer;pointer-events:auto;touch-action:none}
-.in-fill{position:absolute;left:4px;top:4px;bottom:4px;width:calc(100% - 8px);border-radius:29px;overflow:hidden}.in-fill::before{content:"";position:absolute;inset:0;border-radius:29px;background:linear-gradient(90deg,rgb(197 240 78/.30),rgb(197 240 78/.72));transform:translateX(var(--f,-100%));will-change:transform}
-.in-label{position:absolute;inset:0 18px 0 72px;display:grid;place-items:center;font-weight:750;font-size:16px;color:#fff;text-align:center;transition:opacity .2s;line-height:1.2}
-.in-label::after{content:attr(data-t);grid-area:1/1;color:#C5F04E;-webkit-mask:linear-gradient(100deg,transparent 40%,#000 50%,transparent 60%) 0 0/300% 100%;mask:linear-gradient(100deg,transparent 40%,#000 50%,transparent 60%) 0 0/300% 100%;animation:in-shine 3.4s linear infinite}.in-label>span{grid-area:1/1}
-@keyframes in-shine{from{-webkit-mask-position:100% 0;mask-position:100% 0}60%,to{-webkit-mask-position:0 0;mask-position:0 0}}
-.in-handle{position:absolute;left:4px;top:4px;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:#C5F04E;color:#14231B;display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:0 5px 18px rgb(4 14 20/.4);will-change:transform}
-.in-handle svg{animation:in-nudge 1.9s cubic-bezier(.4,0,.2,1) infinite}@keyframes in-nudge{0%,55%,100%{transform:none}28%{transform:translateX(5px)}}
-#intro.drag .in-handle{cursor:grabbing}#intro.touched .in-handle svg,#intro.touched .in-label::after{animation:none}#intro.touched .in-label::after{opacity:0}
-.in-src{font-size:13px;line-height:1.35;color:#B9CDD0;text-align:center;padding:0 16px;text-shadow:0 1px 6px rgb(4 14 20/.7)}
-
-/* arriving: one after another, each piece when its picture is ready */
-.in-bg.on{opacity:1;transition:opacity 1.1s ease}.in-ground{transform:translateY(46px)}.in-ground.on{opacity:1;transform:none;transition:opacity .5s,transform .9s cubic-bezier(.16,.9,.24,1)}.in-ground.set{transition:none}
-.in-gar{transform:translateY(-62vh)}.in-gar.on{transform:none;transition:transform 1s cubic-bezier(.16,1,.3,1) .1s}
-.in-g>.in-sw{opacity:0}.in-g.on>.in-sw{opacity:1}
-.in-g .in-dr{position:absolute;left:0;top:0;transform:translateY(-70vh)}.in-g.on .in-dr{transform:none;transition:transform .85s cubic-bezier(.2,1.16,.36,1) var(--in,0s)}
-.in-h{animation:in-rise .75s cubic-bezier(.16,.9,.24,1) both .05s}.in-pull{animation:in-rise .75s cubic-bezier(.16,.9,.24,1) both .16s}.in-top{animation:in-fade .6s both}
-@keyframes in-rise{from{opacity:0;transform:translateY(26px)}}@keyframes in-fade{from{opacity:0}}
-
-/* leaving: the evening of the opening is the evening of the page, only the things in it go away */
-#intro.leave{pointer-events:none}
-#intro.leave .in-sky,#intro.leave .in-veil,#intro.leave .in-foot{opacity:0;transition:opacity .5s ease .1s}
-#intro.leave .in-gar,#intro.leave .in-goods,#intro.leave .in-off{transform:translateY(-110%);opacity:0;transition:transform .6s cubic-bezier(.5,0,.8,.4),opacity .4s .12s}#intro.leave .in-gar{transform:translateY(-420px)}
-#intro.leave .in-ground,#intro.leave .in-shadow{opacity:0;transform:translateY(40%);transition:transform .6s cubic-bezier(.5,0,.75,.3),opacity .42s .1s}
-#intro.leave .in-top,#intro.leave .in-pull,#intro.leave .in-snow{opacity:0;transition:opacity .26s;animation:none}
-#intro.leave .in-say{opacity:0;transform:translateY(-26px);transition:opacity .28s,transform .36s cubic-bezier(.5,0,.8,.4)}
-#intro.skip{opacity:0;pointer-events:none;transition:opacity .26s}
-@media(max-width:700px){.in-logo svg{height:26px}.in-top{padding-inline:14px;gap:8px}.in-top>div{gap:6px}.in-lang button{min-width:32px;min-height:32px;padding:0 6px;font-size:13px}.in-skip{min-height:40px;padding:0 13px;font-size:13.5px;white-space:nowrap}#intro[lang|=uz] .in-skip{padding:0 10px;font-size:12.5px}#intro[lang|=uz] .in-lang button{min-width:29px;padding:0 4px}.in-src{font-size:12px}.in-lamps i{width:7px;height:9px;margin-left:-3.5px;box-shadow:0 0 7px 2px rgb(255 214 130/.6),0 0 18px 6px rgb(255 190 92/.24)}}
-@media(max-width:374px){.in-lang button{min-width:28px;padding:0 4px}.in-skip{padding:0 10px}#intro[lang|=uz] .in-skip{white-space:normal}}
-@media(max-width:345px){.in-top{padding-inline:12px;gap:5px}.in-top>div{gap:5px}.in-logo svg{height:21px}.in-lang{padding:2px}.in-lang button,#intro[lang|=uz] .in-lang button{min-width:26px;padding:0 3px;font-size:12px}.in-skip,#intro[lang|=uz] .in-skip{padding:0 8px;font-size:12px}.in-label{font-size:14.5px;inset:0 12px 0 66px}}
-@media(max-height:480px){.in-veil{background:linear-gradient(180deg,rgb(11 40 38/.9) 0,rgb(11 40 38/.74) 27%,rgb(12 38 42/.12) 44%,rgb(10 30 38/.04) 72%,rgb(8 24 32/.72) 100%)}.in-top{padding-top:calc(8px + env(safe-area-inset-top))}.in-src{display:none}.in-slider{height:58px}.in-handle{width:48px;height:48px}.in-pull{bottom:10px}}
-@media(prefers-reduced-motion:reduce){#intro *{animation:none!important;transition:none!important}}

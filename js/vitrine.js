@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const N = window.NARX, esc = N.esc, t = N.t;
-  const V = { i: 0, auto: true }; // the place is kept while the visitor walks through the site
+  const KEPT = (window.NARX_FIRST && window.NARX_FIRST.kept) || {}, V = { i: KEPT.vi || 0, auto: KEPT.auto !== false }; // the place is kept while the visitor walks through the site, and when the page is loaded again
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   const ICON = { l: 'm15 5-7 7 7 7', r: 'm9 5 7 7-7 7' };
   const svg = (d, w) => '<svg width="' + (w || 20) + '" height="' + (w || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -21,7 +21,7 @@
     const good = (g, i) => { const d = Math.min((i - V.i + n) % n, (V.i - i + n) % n); return '<a class="vg' + (N.onWhite(g.p) ? ' wh' : '') + '" href="#p-' + esc(g.p.id) + '" data-i="' + i + '" draggable="false" aria-label="' + esc(N.cardName(g.p) + ', ' + N.pack(g.p) + '. ' + N.plText(g.st)) + '">' + N.pic(g.p, { w: 640, eager: d < 3 }) + '</a>'; };
     return '<div class="vit" id="vit" data-nosnow><div class="vit-room">' + LAMP +
       '<div class="vit-st" id="vitSt" role="group" aria-roledescription="' + esc(t('vt.role')) + '" aria-label="' + esc(t('h.shelfL')) + '">' + list.map(good).join('') + '</div>' +
-      '<button type="button" class="vit-ar l" data-v="-1" aria-label="' + esc(t('vt.prev')) + '">' + svg(ICON.l) + '</button><button type="button" class="vit-ar r" data-v="1" aria-label="' + esc(t('vt.next')) + '">' + svg(ICON.r) + '</button></div>' +
+      '<button type="button" class="vit-ar l" data-v="-1" aria-label="' + esc(t('vt.prev')) + '">' + svg(ICON.l) + '</button><button type="button" class="vit-ar r" data-v="1" aria-label="' + esc(t('vt.next')) + '">' + svg(ICON.r) + '</button></div><i class="vit-aw" aria-hidden="true"></i>' +
       '<div class="vit-ledge" aria-hidden="true"></div>' +
       '<div class="vit-info"><div class="vit-l"><div class="vit-tx" id="vitTx">' + info(x) + '</div><div class="vit-bt"><button type="button" class="vit-b" id="vitAdd" data-add="' + esc(x.p.id) + '">' + svg('M12 5v14M5 12h14', 17) + '<span>' + t('vt.add') + '</span></button><button type="button" class="vit-b sq" id="vitPlay" aria-label="' + esc(t(V.auto ? 'vt.pause' : 'vt.play')) + '">' + (V.auto ? PAUSE : PLAY) + '</button><span class="vit-c num" id="vitC">' + t('vt.of', { i: V.i + 1, n }) + '</span></div></div>' +
       '<div class="vit-r" id="vitPl">' + N.plHtml(x.st) + '</div></div>' + (foot || '') + '</div>';
@@ -30,7 +30,7 @@
   N.mountVitrine = function (list) {
     const root = document.getElementById('vit'); if (!root) return;
     const st = document.getElementById('vitSt'), tx = document.getElementById('vitTx'), add = document.getElementById('vitAdd'), play = document.getElementById('vitPlay'), cnt = document.getElementById('vitC');
-    const goods = Array.from(st.children), n = goods.length, line = N.mountPL(document.getElementById('vitPl').firstElementChild, list[V.i].st);
+    const goods = Array.from(st.children), n = goods.length, O = window.NARX_OPEN, late = !!(O && O.active), line = N.mountPL(document.getElementById('vitPl').firstElementChild, list[V.i].st, late ? { hold: true } : null);
     const R = list.map(x => ratio(x.p)), SC = [1, .66, .55, .48, .44, .42, .4];
     let W = 0, H = 0, timer = 0, seen = true, hold = false, drag = null;
 
@@ -60,7 +60,7 @@
     }
     const next = (d, hand) => { if (hand) stop(); show(V.i + d, hand); };
     function tick() { clearTimeout(timer); if (V.auto && !calm()) timer = setTimeout(() => { if (!root.isConnected) return; if (seen && !hold && !document.hidden && !drag && !document.body.classList.contains('intro-on')) next(1); tick(); }, 5200); }
-    if (window.NARX_OPEN && window.NARX_OPEN.active) window.NARX_OPEN.onopen.push(tick); // the first change comes a full pause after the opening screen
+    if (late) O.onopen.push(() => { if (root.isConnected) line.enter(60); tick(); }); // after the opening the prices are hung up; the first change comes a full pause later
     function stop() { if (!V.auto) return; V.auto = false; clearTimeout(timer); play.innerHTML = PLAY; play.setAttribute('aria-label', t('vt.play')); }
     function start() { V.auto = true; play.innerHTML = PAUSE; play.setAttribute('aria-label', t('vt.pause')); tick(); }
 

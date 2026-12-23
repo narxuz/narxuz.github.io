@@ -109,7 +109,7 @@
     praf = live ? requestAnimationFrame(blow) : 0;
   }
   // a mouse answers at once; a finger only after a real tap, so scrolling the page throws no snow. Sliders and the map are dragged, not pressed.
-  const DRAGGED = 'input[type=range],.in-slider,.loc-map', MAIN = '[data-add],.btn.lime,.btn.pri,.sbox .btn,.as-launch'; let tap = null;
+  const DRAGGED = 'input[type=range],.loc-map', MAIN = '[data-add],.btn.lime,.btn.pri,.sbox .btn,.as-launch'; let tap = null;
   const on = (type, fn) => addEventListener(type, fn, { passive: true, capture: true });
   const at = e => (e.target && e.target.closest ? e.target : document.body);
   on('pointerdown', e => {
@@ -121,10 +121,10 @@
 
   /* ----------------------------------------------------------- snow switch */
   const FLAKE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.2 6.5l15.6 11M4.2 17.5l15.6-11M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 9.6l3.4.9-.9 3.4M21 14.4l-3.4-.9.9-3.4M3 14.4l3.4-.9-.9-3.4M21 9.6l-3.4.9.9 3.4"/></svg>';
-  const btn = document.createElement('button');
+  const btn = document.createElement('button'), kept = document.getElementById('snowBtn'); // js/first.js may have put back the header with this button
   btn.type = 'button'; btn.className = 'tbtn snowbtn'; btn.id = 'snowBtn'; btn.innerHTML = FLAKE + '<span class="sr" id="snowBtnL"></span>';
   const tools = document.querySelector('header.top .tools');
-  if (tools) tools.insertBefore(btn, tools.querySelector('.langw') || tools.firstChild);
+  if (kept) kept.replaceWith(btn); else if (tools) tools.insertBefore(btn, tools.querySelector('.langw') || tools.firstChild);
   function label() {
     const on = snowWanted();
     btn.setAttribute('aria-pressed', String(on));
@@ -137,7 +137,7 @@
     if (S.opt.snow) { const r = btn.getBoundingClientRect(); puff(r.left + r.width / 2, r.top + r.height / 2, true); }
     if (N.toast) N.toast(t(S.opt.snow ? 'win.toastOn' : 'win.toastOff'));
   });
-  const setLang0 = N.setLang; N.setLang = function (l) { const r = setLang0.apply(this, arguments); label(); if (typeof relabelNY === 'function') relabelNY(); return r; };
+  (N.onLang = N.onLang || []).push(() => { label(); relabelNY(); });
   N.winter.apply = apply; N.winter.label = label; N.winter.puff = puff; N.winter.start = start; N.winter._state = () => ({ bursts: bursts.filter(b => b.on).length, running, worker: fall.inWorker, flakes: running ? ART.amount(W, H) : 0, zones: zones.length, W, H });
 
   /* ------------------------------------------------- hero: garland, pine, note */
@@ -359,7 +359,8 @@
     const [l, r] = [document.querySelector('.w-side.l'), document.querySelector('.w-side.r')];
     l.style.width = wl + 'px'; l.hidden = wl < 58; r.style.width = wr + 'px'; r.hidden = wr < 58;
   }
-  N.inTurn([decorateHero, headerLights, sides, forest, drawBits]);
+  decorateHero(); headerLights(); sides();
+  { const O = window.NARX_OPEN, far = () => { forest(); drawBits(); }; if (O && O.active) O.onclose.push(far); else far(); } // the foot of the page and the drawings for the flying snow can wait for the opening screen
   addEventListener('resize', () => { clearTimeout(sides._t); sides._t = setTimeout(sides, 150); });
   addEventListener('hashchange', () => setTimeout(sides, 60)); addEventListener('load', sides);
   new MutationObserver(() => { clearTimeout(sides._m); sides._m = setTimeout(sides, 80); }).observe(document.getElementById('app') || document.body, { childList: true });

@@ -106,7 +106,7 @@ ${basics.length ? `<section class="band" style="padding-top:0" aria-labelledby="
 ${N.bentoHtml()}`);
 
     N.bindSearch(document.getElementById('heroSearch'));
-    { const v = document.querySelector('#app .vit'); N.inTurn([() => { if (v && v.isConnected) N.mountVitrine(order); }]); }
+    N.mountVitrine(order);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(fitSign));
     N.later(() => {
     N.mountReceipts();

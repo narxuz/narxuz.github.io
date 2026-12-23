@@ -6,14 +6,14 @@
 /* ---------- hero ---------- */
 .hero{position:relative;background:linear-gradient(168deg,#0F3D2E 0,#0D3230 52%,#0B2A2E 100%);color:#fff;padding:clamp(26px,3vw,46px) 0 clamp(56px,6vw,92px);overflow:hidden;--logo-cut:#0F3D2E}
 .hero .wrap{position:relative;z-index:2;container-type:inline-size}
-.hero h1{font-size:min(86px,calc((100cqw - .5px)/var(--fit,18.2)));line-height:1;color:#fff;letter-spacing:-.004em;white-space:nowrap}
+.hero h1{font-size:min(86px,calc((100cqw - .5px)/var(--fit,18.2)));line-height:1;color:#fff;letter-spacing:-.004em;white-space:nowrap}.hero h1 span{display:inline-block}
 .hero .hg{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:0 clamp(20px,2.4vw,34px);align-items:center;margin-top:clamp(8px,1vw,14px)}
 .hero .sub{grid-column:1/-1;color:var(--on-band-mute);font-size:clamp(15px,1.2vw,17px);line-height:1.45;margin:0 0 clamp(12px,1.2vw,18px);max-width:none}
 .hero .sbox{max-width:none;color-scheme:light;background:#fff;color:#14231B;border-color:transparent}.hero .quick{display:flex;gap:7px;flex-wrap:wrap}
 .hero .quick a{min-height:38px;color:#fff;border-color:rgb(255 255 255/.24);background:rgb(255 255 255/.06)}.hero .quick a:hover{border-color:#fff}
 
 /* ---------- the window ---------- */
-.vit{--night:#0A211D;position:relative;margin-top:clamp(18px,1.7vw,28px);padding:9px;border-radius:24px;background:linear-gradient(#17483B,#0B2721);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 0 0 1px rgb(4 18 14/.6),0 0 130px 6px rgb(255 206 122/.26),0 46px 90px rgb(2 12 12/.5)}
+.vit{--night:#0A211D;position:relative;margin-top:calc(4.2% + var(--gap,5px));padding:9px;border-radius:24px;background:linear-gradient(#17483B,#0B2721);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 0 0 1px rgb(4 18 14/.6),0 0 130px 6px rgb(255 206 122/.26),0 46px 90px rgb(2 12 12/.5)}
 .vit-room{position:relative;height:clamp(226px,19.4vw,300px);border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;
   background:repeating-linear-gradient(90deg,rgb(140 86 20/.075) 0 1px,transparent 1px 86px),radial-gradient(62% 132% at 50% -8%,#FFFFFB 0,#FFF9E9 28%,#FEF0D0 56%,#F9E0B0 80%,#EFCB8C 100%)}
 .vit-room::before{content:"";position:absolute;z-index:0;inset:0;background:radial-gradient(31% 104% at 50% 4%,rgb(255 255 250/.95),rgb(255 252 236/.5) 46%,transparent 72%);pointer-events:none}
@@ -28,6 +28,11 @@
 .vg:focus-visible .pic{outline:3px solid #0F3D2E;outline-offset:6px;border-radius:12px}
 .vit-ar{position:absolute;z-index:31;top:50%;width:46px;height:46px;margin-top:-14px;display:grid;place-items:center;border:0;border-radius:50%;background:#fff;color:#0F2E25;cursor:pointer;box-shadow:0 6px 18px rgb(84 44 0/.28);transition:transform .2s var(--ease),background .2s}
 .vit-ar.l{left:18px}.vit-ar.r{right:18px}.vit-ar:hover{background:#0F3D2E;color:#fff}.vit-ar:active{transform:scale(.93)}.vit-ar:focus-visible{outline:3px solid #0F3D2E;outline-offset:3px}
+/* the awning: the very one of the little shop in the opening screen (tools/shop), so it stays when the shop melts into the page. The numbers say how much wider it is than the window,
+   how high, and how far its scallops hang over the upper edge of the window */
+.vit-aw{position:absolute;z-index:32;left:9px;right:9px;top:9px;height:0;pointer-events:none}
+.vit-aw::before{content:"";position:absolute;left:-1.87%;top:0;width:103.73%;height:0;padding-top:5.179%;transform:translateY(-80.55%);background:url(../brand/intro/awning-wide-plain.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 6px 5px rgb(66 34 0/.34))}
+.winter .vit-aw::before{padding-top:6.291%;transform:translateY(-83.99%);background-image:url(../brand/intro/awning-wide.webp)}.winter .vit{margin-top:calc(5.28% + var(--gap,5px))}
 /* the board the goods stand on */
 .vit-ledge{position:relative;z-index:2;height:17px;background:linear-gradient(#F3C98D 0,#D79A55 3px,#B87539 60%,#8E5527 100%);box-shadow:0 12px 18px rgb(0 0 0/.4)}
 .vit-ledge::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(91deg,transparent 0 58px,rgb(92 48 14/.22) 58px 59px,transparent 59px 143px,rgb(255 226 170/.2) 143px 144px,transparent 144px 210px)}
@@ -56,10 +61,12 @@
 .pl.xs .pl-tag{padding:15px 7px 7px}.pl.xs .pl-tag .tg-s{font-size:11px;gap:3px}.pl.xs .pl-tag b{font-size:22px}.pl.xs .pl-tag.low b{font-size:28px}.pl-tag.pl-mz,.pl-tag.pl-mz b{transition:none}
 @media(prefers-reduced-motion:reduce){.pl-tag,.pl-tag b,.vg,.vit-tx{transition:none}}
 
-/* ---------- first look after the opening: the sign, the search, the window lights up, goods and tags follow ---------- */
-body.revealing .hero h1 span{display:inline-block;animation:heroIn .7s var(--ease) both .2s}body.revealing .hero h1 span:nth-child(2){animation-delay:.3s}body.revealing .hero h1 span:nth-child(3){animation-delay:.4s}
-body.revealing .hero .hg>*{animation:heroIn .7s var(--ease) both .48s}body.revealing .hero .hg>:nth-child(2){animation-delay:.55s}body.revealing .hero .hg>:nth-child(3){animation-delay:.62s}
-body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{animation:vitLit .9s ease both .5s}@keyframes vitOn{from{box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 0 0 1px rgb(4 18 14/.6),0 0 0 0 transparent,0 46px 90px rgb(2 12 12/.5)}}@keyframes vitLit{0%{filter:brightness(.42) saturate(.7)}30%{filter:brightness(.98)}42%{filter:brightness(.6)}60%,100%{filter:none}}
+/* ---------- the first picture of the home page while the site is being loaded (without the opening screen): the evening, and the window with nothing in it yet ---------- */
+html.at-home:not(.ready) .loading{max-width:none;min-height:calc(100vh - 58px);align-content:start;gap:18px;padding:clamp(44px,3.7vw,64px) max(4vw,calc((100% - var(--page))/2)) 40px;background:linear-gradient(168deg,#0F3D2E 0,#0D3230 52%,#0B2A2E 100%)}
+html.at-home:not(.ready) .loading .skel{background:rgb(255 255 255/.09);animation:none}html.at-home:not(.ready) .loading .skel:nth-child(1){width:88%!important;height:clamp(40px,5vw,76px)!important}
+html.at-home:not(.ready) .loading .skel:nth-child(3){height:clamp(300px,31vw,470px)!important;border-radius:24px;background:linear-gradient(transparent 0 58%,rgb(9 36 34/.92) 58%),radial-gradient(62% 90% at 50% 0,#FFFFFB 0,#FFF9E9 28%,#FEF0D0 56%,#F9E0B0 80%,#EFCB8C 100%)}
+/* under the opening screen: what is only for the hand waits */
+.vit-ar{transition:transform .2s var(--ease),background .2s,color .2s,opacity .5s}html.intro-on .vit-ar,html.intro-in :is(.vit-info,.vit-f){opacity:0}
 
 @media(max-width:1000px){
   .hero h1{white-space:normal;font-size:clamp(40px,8.6vw,76px);line-height:.95}.hero h1 span{display:block}
@@ -70,17 +77,21 @@ body.revealing .vit{animation:vitOn .9s ease both .5s}body.revealing .vit-room{a
 @media(max-width:640px){
   .hero{padding-top:22px}.hero h1{font-size:clamp(36px,12.1vw,64px)}.hero .hg{margin-top:14px}
   .hero .sub,.hero .quick{display:none}.hero .sbox.big{padding:5px 5px 5px 15px;border-radius:16px}.hero .sbox.big input,.hero .sbox.big .btn{min-height:48px}
-  .vit{margin-inline:calc(-1 * max(4vw,16px) + 6px);padding:6px;border-radius:20px;margin-top:16px}.vit-room{height:196px;border-radius:14px 14px 0 0}.vit-st{top:38px}.vg{margin-left:calc(158px*-.56)}.vit-lamp{width:86px;top:-9px}
+  .vit{margin-inline:calc(-1 * max(4vw,16px) + 6px);padding:6px;border-radius:20px;margin-top:calc(11.7% + 6px)}.winter .vit{margin-top:calc(14.3% + 4px)}
+  .vit-aw{left:6px;right:6px;top:6px}.vit-aw::before{left:-2.19%;width:104.38%;padding-top:14.397%;transform:translateY(-81.37%);background-image:url(../brand/intro/awning-tall-plain.webp)}.winter .vit-aw::before{padding-top:16.981%;transform:translateY(-84.2%);background-image:url(../brand/intro/awning-tall.webp)}
+ .vit-room{height:196px;border-radius:14px 14px 0 0}.vit-st{top:38px}.vg{margin-left:calc(158px*-.56)}.vit-lamp{width:86px;top:-9px}
   .vit-ar{display:none}.vit-ledge{height:13px}.vit-info{display:flex;flex-direction:column;align-items:stretch;padding:15px 12px 14px;gap:12px}
   .vit-l{display:contents}.vit-bt{order:3}.vit-n{font-size:26px}.vit-s{margin-top:2px;font-size:13.5px;line-height:1.35}.vit-g{font-size:15px;margin-top:5px}.vit-f{padding:11px 12px 12px;font-size:13px;border-radius:0 0 14px 14px}
 }
 
 /* a phone with the browser's bars open: the cheapest shop is still named on the first screen */
-@media(max-width:640px) and (max-height:760px){.hero h1{font-size:clamp(34px,11.2vw,56px)}.hero .hg{margin-top:11px}.vit{margin-top:14px}.vit-room{height:168px}.vit-st{top:34px}.vg{margin-left:calc(134px*-.56)}.vit-lamp{width:74px}.vit-info{padding-top:12px}}
+@media(max-width:640px) and (max-height:760px){.hero h1{font-size:clamp(33px,10.7vw,54px)}.hero .hg{margin-top:10px}.vit{margin-top:calc(11.7% + 1px)}.winter .vit{margin-top:calc(14.3% - 3px)}.vit-room{height:148px}.vit-st{top:32px}.vg{margin-left:calc(116px*-.56)}.vit-lamp{width:70px}.vit-info{padding-top:10px}}
+@media(max-width:640px) and (max-height:656px){.vit-room{height:140px}.vit-st{top:31px}.vg{margin-left:calc(109px*-.56)}}
 
 /* low laptop screens: the price tags still show without scrolling */
-@media(min-width:1001px) and (max-height:800px){.hero{padding-top:24px}.hero .sbox.big{padding:5px 5px 5px 16px}.hero .sbox.big input,.hero .sbox.big .btn{min-height:46px}.vit{margin-top:18px}.vit-room{height:clamp(170px,27.5vh,232px)}.vit-st{top:46px}.vg{margin-left:calc((clamp(170px,27.5vh,232px) - 46px)*-.56)}.vit-info{padding-block:14px 14px}.vit-tx{min-height:112px}.pl-b{height:156px}}
-@media(min-width:1001px) and (max-height:700px){.hero .w-kicker{display:none}.vit-room{height:clamp(168px,29vh,210px)}.vit-st{top:42px}.vg{margin-left:calc((clamp(168px,29vh,210px) - 42px)*-.56)}.vit-lamp{width:88px}}
+@media(min-width:1001px) and (max-height:800px){.hero{padding-top:24px}.vit{--gap:-3px}.hero .sbox.big{padding:5px 5px 5px 16px}.hero .sbox.big input,.hero .sbox.big .btn{min-height:46px}.vit-room{height:clamp(168px,24.5vh,212px)}.vit-st{top:42px}.vg{margin-left:calc((clamp(168px,24.5vh,212px) - 42px)*-.56)}.vit-info{padding-block:14px 14px}.vit-tx{min-height:112px}.pl-b{height:156px}}
+@media(min-width:1001px) and (max-height:760px){.hero .w-kicker{display:none}}
+@media(min-width:1001px) and (max-height:700px){.hero .sub{display:none}.vit-lamp{width:88px}.pl-b{height:148px}}
 
 /* ---------- one list, two receipts ---------- */
 .rcband{padding-block:clamp(52px,6.4vw,100px) clamp(56px,6.6vw,104px);overflow:clip}

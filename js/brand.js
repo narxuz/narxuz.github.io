@@ -32,5 +32,10 @@
     o = o || {}; const r = o.r == null ? 14 : o.r;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="' + r + '" fill="' + C.forest + '"/><g transform="translate(8.6 7.6) scale(0.73)">' + symbol({ fg: C.paper, cutColor: C.forest }) + '</g></svg>';
   }
-  root.NARX_BRAND = { C, symbol, wordmark, horizontal, stacked, sym, appIcon };
+  // the logo of the header and the footer: the colours follow the text around it
+  function lockup(h, cut) {
+    const s = symbol({ fg: 'currentColor', cutColor: '__CUT__' }).replace('stroke="__CUT__"', 'style="stroke:' + (cut || 'var(--logo-cut, var(--bg))') + '"');
+    return '<svg class="logo-svg" height="' + h + '" viewBox="0 0 252 64" role="img" aria-label="NARX">' + s + '<g transform="translate(76 12) scale(1.1)">' + wordmark('currentColor') + '</g></svg>';
+  }
+  root.NARX_BRAND = { C, lockup, symbol, wordmark, horizontal, stacked, sym, appIcon };
 })(typeof window !== 'undefined' ? window : globalThis);

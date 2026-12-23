@@ -33,9 +33,9 @@
     return c;
   }
 
-  // o.extra(chain): more lines on a tag (old price, price per kilo, last day); the line grows as tall as it needs. o.span: [from, to] keeps the scale still, o.onplan(G) hears where the scale stands
+  // o.hold: the line stands without its tags until enter() hangs them up. o.extra(chain): more lines on a tag (old price, price per kilo, last day); the line grows as tall as it needs. o.span: [from, to] keeps the scale still, o.onplan(G) hears where the scale stands
   N.mountPL = function (host, st0, o0) {
-    const extra = o0 && o0.extra; let span0 = o0 && o0.span, drawn = '';
+    const extra = o0 && o0.extra; let span0 = o0 && o0.span, drawn = '', held = !!(o0 && o0.hold);
     const box = host.querySelector('.pl-b'), svg = host.querySelector('.pl-s'), say = host.querySelector('[data-pl-t]');
     const gT = mk('g', 'pl-t'), wire = mk('line', 'pl-w'), gap = mk('line', 'pl-g'), gS = mk('g', 'pl-str'), gD = mk('g', 'pl-d');
     svg.replaceChildren(gT, wire, gap, gS, gD);
@@ -85,7 +85,7 @@
       if (on.length > 1) { a = T[on[0]].x; z = T[on[on.length - 1]].x; }
       put(gap, { x1: a == null ? 0 : a, x2: z == null ? 0 : z, y1: G.y0, y2: G.y0 }); gap.style.opacity = a == null ? 0 : 1;
     }
-    function snap() { G.to.forEach(q => { const g = T[q.r]; Object.assign(g, { x: q.x, c: q.c, y: q.y, a: 0, o: 1, vx: 0, vc: 0, vy: 0, va: 0, shown: q.price }); g.b.textContent = N.fmt(q.price); }); Object.values(T).forEach(g => { if (!g.live) g.o = 0; }); paint(); }
+    function snap() { if (held) { Object.values(T).forEach(g => { g.live = false; g.o = 0; g.el.style.display = 'none'; g.str.style.opacity = g.dot.style.opacity = 0; }); gap.style.opacity = 0; return; } G.to.forEach(q => { const g = T[q.r]; Object.assign(g, { x: q.x, c: q.c, y: q.y, a: 0, o: 1, vx: 0, vc: 0, vy: 0, va: 0, shown: q.price }); g.b.textContent = N.fmt(q.price); }); Object.values(T).forEach(g => { if (!g.live) g.o = 0; }); paint(); }
     function step(now) {
       const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false;
       for (let s = 0; s < 2; s++) { const h = dt / 2;
@@ -113,13 +113,14 @@
         g.q = q; g.shown = q.price; g.el.style.width = '';
       });
       drawScale(); cancelAnimationFrame(raf); raf = 0;
-      if (move) { last = now; paint(); raf = requestAnimationFrame(step); } else snap();
+      if (move && !held) { last = now; paint(); raf = requestAnimationFrame(step); } else snap();
     }
+    function enter(delay) { if (!held) return; held = false; if (!cur || !box.isConnected) return; Object.values(T).forEach(g => { g.live = false; g.o = 0; }); set(cur, { delay }); }
     set(st0, { still: true });
     let W0 = box.clientWidth;
     const ro = window.ResizeObserver ? new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (Math.abs(box.clientWidth - W0) < 1) return; W0 = box.clientWidth; if (cur) set(cur, { still: true }); }) : null; if (ro) ro.observe(box);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected && !raf) set(cur, { still: true }); });
-    return { set, el: host };
+    return { set, enter, el: host };
   };
 
   /* ---------- where this price stands among all goods of the same kind ----------

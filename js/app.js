@@ -128,7 +128,7 @@
     document.getElementById('langSel').value = S.lang;
     const og = document.querySelector('meta[property="og:locale"]'); if (og) og.content = { en: 'en_US', ru: 'ru_RU', uz: 'uz_UZ' }[S.lang];
   }
-  N.setLang = function (l) { if (!['en', 'ru', 'uz'].includes(l)) return; S.lang = l; N.save(); N.rebuild(); applyLang(); N.badge(); route(); if (N.cart && N.cart.isOpen) N.cart.render(); };
+  N.setLang = function (l) { if (!['en', 'ru', 'uz'].includes(l)) return; S.lang = l; N.save(); N.rebuild(); applyLang(); N.badge(); route(); if (N.cart && N.cart.isOpen) N.cart.render(); (N.onLang || []).forEach(f => f()); };
 
   function openDrawer() {
     const links = [['home', 'nav.home'], ['compare', 'nav.search'], ['products', 'nav.products'], ['stores', 'nav.stores'], ['basket', 'nav.basket'], ['staples', 'nav.staples'], ['insights', 'nav.insights'], ['business', 'nav.business'], ['about', 'nav.about'], ['faq', 'nav.faq'], ['contact', 'nav.contact'], ['methodology', 'foot.data'], ['categories', 'nav.categories'], ['vs', 'cmp.title'], ['account', 'nav.account'], ['admin', 'nav.admin']].filter(([h]) => h !== 'admin' || N.team()).concat(N.team() ? [['collect', 'nav.collect']] : []);
@@ -185,8 +185,9 @@
   const labelCells = () => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, q = c; while ((q = q.previousElementSibling)) i += q.colSpan; const tb = c.closest('table'), hc = tb && tb.tHead && tb.tHead.rows[0] ? tb.tHead.rows[0].cells[i] : null; c.dataset.l = hc ? hc.textContent.replace(/[↑↓]/g, '').trim() : ''; } };
   new MutationObserver(labelCells).observe(document.getElementById('app'), { childList: true, subtree: true });
 
-  const again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type; N.whole = again && again !== 'navigate' && spots[at] > 200; // a page that is loaded again stands at the place where it was
-  applyLang(); N.badge(); route(); N.whole = false;
-  { const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (nav && nav.type !== 'navigate' && spots[at]) window.scrollTo(0, spots[at]); }
+  // a page that is loaded again stands at the place where it was; a page kept by js/first.js is already on the screen and is built in its place in one go
+  const kept = window.NARX_FIRST && window.NARX_FIRST.kept, again = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type, y = kept ? Math.round(scrollY) : again && again !== 'navigate' ? spots[at] || 0 : 0;
+  const near = kept && document.getElementById('locTeaser'), was = near ? near.innerHTML : ''; // the nearest shops come later from their own file: until then they stay as they were
+  N.whole = !!kept || y > 200; applyLang(); N.badge(); route(); N.whole = false; if (N.dress) N.dress(); if (was) { const e = document.getElementById('locTeaser'); if (e) e.innerHTML = was; } if (y) window.scrollTo(0, y);
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { N.loadStores().catch(() => { }); setTimeout(N.warmSearch, 900); }, { timeout: 3000 });
 })();

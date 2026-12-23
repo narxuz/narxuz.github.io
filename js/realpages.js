@@ -145,7 +145,7 @@ ${cross.length ? `<section class="card" aria-labelledby="xT"><h2 id="xT" class="
     const offers = rows.filter(r => r.fresh !== 'outdated');
     N.setLd({
       '@context': 'https://schema.org', '@type': 'Product', name: p.nameRu, brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined, category: N.C[p.cat] ? N.C[p.cat].name : undefined,
-      image: 'brand/og-image.png', offers: offers.length ? { '@type': 'AggregateOffer', priceCurrency: 'UZS', lowPrice: st.min, highPrice: st.max, offerCount: offers.length, offers: offers.map(r => ({ '@type': 'Offer', price: r.price, priceCurrency: 'UZS', seller: { '@type': 'Organization', name: r.s.ret.name }, url: r.o.sourceUrl, priceValidUntil: r.o.validUntil || undefined })) } : undefined
+      image: 'brand/og-image.jpg', offers: offers.length ? { '@type': 'AggregateOffer', priceCurrency: 'UZS', lowPrice: st.min, highPrice: st.max, offerCount: offers.length, offers: offers.map(r => ({ '@type': 'Offer', price: r.price, priceCurrency: 'UZS', seller: { '@type': 'Organization', name: r.s.ret.name }, url: r.o.sourceUrl, priceValidUntil: r.o.validUntil || undefined })) } : undefined
     });
     document.title = N.pname(p) + ' — ' + t('rd.titleSfx') + ' — NARX';
     N.setMeta(N.pname(p) + ' · ' + (st.count ? N.uzs(st.min) + ' ' + t('pp.at', { s: N.rname(st.best.s.ret) }) : t('c.noRecent')) + ' · ' + t('rd.metaSrc'));
