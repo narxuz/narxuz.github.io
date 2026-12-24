@@ -36,7 +36,7 @@
   // Source rows (js/real-rows.js) are loaded only for the team's tools; visitors get the finished catalogue (js/catalog.js), built from
   // the same rows by the same pipeline (tools/build-catalog.js).
   const rowsOf = k => (RAW[k] && RAW[k].rows) || [], countOf = k => RAW[k] ? RAW[k].meta.count || rowsOf(k).length : 0;
-  const BATCH = { korzinka: 'kz-993', kzday: 'kz-day-20261223', makro: 'mk-20261217', baraka: 'bk-20261217', magnit: 'mg-20261222' };
+  const BATCH = { korzinka: 'kz-993', kzday: 'kz-day-20261225', makro: 'mk-20261217', baraka: 'bk-20261224', magnit: 'mg-20261225' };
   const LABEL = { korzinka: 'Korzinka catalogue issue 993', kzday: 'Korzinka everyday prices, Tashkent', makro: 'Makro website promotions', baraka: 'Baraka Market discount catalogue', magnit: 'Magnit website, Tashkent City shop' };
   const FROM = { korzinka: 'fromKorzinka', kzday: 'fromKorzinkaDay', makro: 'fromMakro', baraka: 'fromBaraka', magnit: 'fromMagnit' }, SRC = Object.keys(BATCH).filter(k => RAW[k]);
   R.BATCHES = SRC.map(k => ({ id: BATCH[k], retailer: RAW[k].meta.retailer, source: k, sourceType: RAW[k].meta.retailer === 'korzinka' ? 'official_catalogue' : 'official_online', url: RAW[k].meta.url, collectedAt: RAW[k].meta.collectedAt, rows: countOf(k), label: LABEL[k], base: true }));

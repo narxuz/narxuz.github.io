@@ -92,6 +92,8 @@
   }
   // Resolve the package size from the retailer's own fields. Never guesses: disagreements are flagged.
   P.resolveSize = function (o) {
+    // two of the chain's own fields agree and a person looked at the row (SIZES in tools/build-raw.js)
+    if (o.sizeChecked) return { size: P.parseSize(o.sizeChecked), from: 'title', notes: [] };
     const nappy = /подгуз|трусики|taglik|trusik|huggies|moony/i.test((o.titleRu || '') + ' ' + (o.titleUz || ''));
     const notes = [];
     if (P.isPerKg(o.titleRu, o.typeFlag) || P.isPerKg(o.titleUz)) {
@@ -172,6 +174,8 @@
     ['Fairy', w('fairy')], ['Domestos', w('domestos')], ['Cif', w('cif')], ['Vanish', w('vanish')], ['Vernel', w('vernel')], ['Downy', w('downy')], ['Air Wick', w('air wick')], ['Grass', w('grass')], ['Crystal', w('crystal')], ['Chistin', /чистин/], ['Bolshaya Stirka', /большая стирка/], ['Losk', w('losk')], ['Finish', w('finish')], ['Calgon', w('calgon')], ['Loreva', w('loreva')], ['Crispi', w('crispi')], ['Wellnax', w('wellnax')], ['Pemolux', w('pemolux')], ['Sanita', w('sanita')], ['Symphony', w('symphony')], ['Somat', w('somat')], ['Sunlight', w('sunlight')], ['Papia', w('papia')], ['Selen', w('selen')], ['Polo', w('polo')], ['Zaina', w('zaina')], ['Elma', w('elma')], ['Familia', w('familia')],
     // body and hair care
     ['Old Spice', w('old spice')], ['Nivea', w('nivea')], ['Dove', w('dove')], ['Rexona', w('rexona')], ['Axe', w('axe')], ['Gillette', w('gillette')], ['Elseve', w('elseve')], ['L\'Oréal', /l['’]?or[eé]al/], ['Garnier', w('garnier')], ['Pantene', w('pantene')], ['Head & Shoulders', /head ?& ?shoulders/], ['Schauma', w('schauma')], ['Kerasys', w('kerasys')], ['Syoss', w('syoss')], ['Always', w('always')], ['Discreet', w('discreet')], ['Naturella', w('naturella')], ['Femini', w('femini')], ['Protex', w('protex')], ['Duru', w('duru')], ['Sensodyne', w('sensodyne')], ['Marvis', w('marvis')], ['Biomed', w('biomed')], ['Blend-a-med', /blend-?a-?med/], ['Oral-B', w('oral-?b')], ['BIC', w('bic')], ['Arko', w('arko')], ['Deonica', w('deonica')], ['Mitchum', w('mitchum')], ['Clear', w('clear')], ['Camay', w('camay')], ['Safeguard', w('safeguard')], ['My Muse', w('my muse')],
+    // new in the lists of 24 Dec 2026
+    ['Filippo Berio', w('filippo berio')], ['Mancini', w('mancini')], ['Madar', w('madar')], ['Ursu', w('ursu')], ['Compliment', w('compliment')], ['Milter', w('milter')], ['SimpaTea', w('simpatea')], ['Bon Pari', w('бон пари|bon pari')], ['Grand', w('grand (?:extra|gold)')], ['Caffito', w('caffito')], ['Cafe Mimi', w('cafe ?mimi')], ['Purina One', w('purina one')], ['ProBalance', w('probalance')], ['1st Diet', /1['’]?st diet/], ['Chaikofsky', w('чайкофский')],
     // others seen in the catalogues
     ['Zhokey', w('жокей|jokey|zhokey')], ['Jardin', w('jardin')], ['Kuntsevo', /кунцево/], ['Slavyanka', /славянка/], ['Konti', w('konti|bonjour')], ['Pure Love', w('pure love')], ['Moy Khleb', /мой хлеб/], ['Shah Gold', w('shah gold')], ['Printsessa Yava', /принцесса ява/], ['Printsessa Nuri', /принцесса нури/], ['Salom', w('salom')], ['Makiz', w('makiz')], ['Appetito', w('appetito')], ['Plavych', w('плавыч')], ['Parvoz', w('parvoz')], ['7Days', w('7 ?days')], ['Crack-It', /crack-?it/], ['Choco Break', w('choco break')], ['Malbi', w('malbi')], ['Alokozay', w('alokozay')], ['Nestogen', w('nestogen')], ['Bondi', /бонди|(?<![a-z])bondi/], ['Prokhvost', /pro[хx]вост/], ['Master Syrovar', /мастер сыровар/], ['Slivochnye Berega', /сливочные берега/], ['Pampushka', /пампушка/], ['Yupqa', w('yupqa')], ['Chaykovsky', /чайковский/], ['Balton', w('balton')], ['MB', /(?<![a-z])mb(?: |_)/]
   ];
@@ -190,6 +194,9 @@
   const TYPES = [
     ['nappies', /подгуз|трусики|taglik|trusik|huggies\s*№/, 'diapers', 'nappy', 'Nappies'],
     ['laundry', /капсулы для стирк/, 'laundry', 'laundry', 'Laundry', true],
+    ['tea', /смесь для чая/, 'tea', 'tea', 'Tea', true],
+    ['cocoa', /горячий шоколад/, 'coffee', 'coffee', 'Cocoa', true],
+    ['body-care', /бомбочк[аи] для ванн|набор compliment/, 'cosmetics', 'shampoo', 'Body and skin care', true],
     ['dishwasher', /ополаскиватель (?:для посуд|finish)/, 'cleaning', 'dish', 'Dishwasher products', true],
     ['wipes', /влажн[а-я]* (?:салфет|полотен)|салфетки влажн/, 'hygiene', 'pads', 'Wet wipes', true],
     ['soap', /мыло/, 'hygiene', 'soap', 'Soap', true],
@@ -205,7 +212,7 @@
     ['ice-cream', /фруктовый лед/, 'frozen', 'icecream', 'Ice cream', true],
     ['cleaner', /крем чистящ|(?:крем|кр)[ .]*(?:унив|чист)[^|]*sanita|sanita[^|]*крем|антиналет|блок[а-я]* для (?:унит|туал)/, 'cleaning', 'dish', 'Cleaning', true],
     ['margarine', /маргарин|^ спред/, 'dairy', 'butter', 'Margarine and spreads', true],
-    ['frozen-veg', /(?:овощи|смесь овощн)[^|]*заморож/, 'frozen', 'box', 'Frozen vegetables', true],
+    ['frozen-veg', /(?:овощи|смесь овощн|фасоль)[^|]*заморож/, 'frozen', 'box', 'Frozen vegetables', true],
     ['sausage', /рулет (?:из (?:мяс|говяд|птиц)|курин)|куриный деликатес|окорочка[^|]*копч|крылышки sherin/, 'sausages', 'sausage', 'Sausages and deli meat', true],
     ['nut-spread', /паста (?:кунжутн|из кешью|[^,|]*арахисов)/, 'sweets', 'jar', 'Nut and chocolate spreads', true],
     ['ready', /пюре картофельн|картофельное пюре/, 'ready', 'box', 'Ready meals and salads', true],
@@ -402,6 +409,7 @@
       // Korzinka Go (Korzinka's own online delivery app) is shown as Korzinka; its app-only offers keep the go_only condition
       src: 'korzinka', srcId: String(id), retailer: 'korzinka', store: go ? 'kzgo-cat' : 'kz-cat',
       titleRu: ru, titleUz: uz === 0 ? ru : uz, section: sec.ru, sectionEn: sec.en, sectionUz: sec.uz,
+      sizeChecked: (typeof window !== 'undefined' && window.NARX_SIZES || {})['kz-' + id] || null,
       typeFlag, param, price: per100 && actual > 0 ? actual * 10 : actual, old: per100 && old > 0 ? old * 10 : old, stated: tag, mechanic: label && meta.mechanics[label] ? label : null, setPrice,
       mechanicTag: label || null, badge: label && meta.badges && meta.badges[label] ? label : null, perUnit,
       validity: range ? Object.assign(range, { basis: 'item' }) : { from: meta.validFrom, until: meta.validUntil, basis: 'issue' },
